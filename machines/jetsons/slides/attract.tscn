@@ -70,58 +70,18 @@ expand_mode = 1
 [node name="Logo" type="TextureRect" parent="."]
 layout_mode = 0
 offset_left = 60.0
-offset_top = 100.0
+offset_top = 150.0
 offset_right = 940.0
-offset_bottom = 440.0
+offset_bottom = 490.0
 texture = ExtResource("logo")
 expand_mode = 1
-
-[node name="Start" type="Panel" parent="."]
-layout_mode = 0
-offset_left = 150.0
-offset_top = 560.0
-offset_right = 840.0
-offset_bottom = 710.0
-theme_override_styles/panel = SubResource("clock")
-
-[node name="Text" type="Label" parent="Start"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 690.0
-offset_bottom = 150.0
-theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 84
-text = "PRESS START"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Free" type="Label" parent="."]
-layout_mode = 0
-offset_left = 150.0
-offset_top = 740.0
-offset_right = 840.0
-offset_bottom = 820.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 46
-text = "FREE PLAY"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.27, 1)
-theme_override_constants/outline_size = 12
-theme_override_colors/font_shadow_color = Color(0, 0.04, 0.15, 0.5)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 6
-theme_override_constants/shadow_outline_size = 12
 
 [node name="TV" type="Control" parent="."]
 layout_mode = 0
 offset_left = 930.0
-offset_top = 170.0
+offset_top = 110.0
 offset_right = 1902.0
-offset_bottom = 899.0
+offset_bottom = 839.0
 
 [node name="Dark" type="ColorRect" parent="TV"]
 layout_mode = 0
@@ -150,3 +110,45 @@ offset_right = 972.0
 offset_bottom = 729.0
 texture = ExtResource("tv")
 expand_mode = 1
+
+[node name="Bar" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 920.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.05, 0.1, 0.27, 0.96)
+
+[node name="Line" type="ColorRect" parent="Bar"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 6.0
+color = Color(1, 0.97, 0.84, 1)
+
+[node name="Start" type="Label" parent="Bar"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 6.0
+offset_right = 1920.0
+offset_bottom = 160.0
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 100
+text = "PRESS START"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Free" type="Label" parent="Bar"]
+layout_mode = 0
+offset_left = 1500.0
+offset_top = 6.0
+offset_right = 1900.0
+offset_bottom = 160.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 40
+text = "FREE PLAY"
+horizontal_alignment = 2
+vertical_alignment = 1

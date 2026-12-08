@@ -1,5 +1,5 @@
 extends MPFSlide
-## The Jetsons HUD: score, player and ball, George's six buttons, the running
+## The Jetsons HUD: the score, all four players' scores, the ball, George's six buttons, the running
 ## episode (stage, goal, value, clock), the television, and which shots are lit.
 ## It reads the current player's values from MPF ten times a second.
 
@@ -45,8 +45,19 @@ func _read() -> void:
 	var p: Dictionary = MPF.game.player
 	if p.is_empty():
 		return
-	$Score.text = _commas(int(p.get("score", 0)))
-	$Player/Text.text = "PLAYER %d" % int(p.get("number", 1))
+	var score := _commas(int(p.get("score", 0)))
+	$Score.text = score
+	$Score.add_theme_font_size_override("font_size", 200 if score.length() <= 9 else 150)
+	var now := int(p.get("number", 1))
+	for n in range(1, 5):
+		var seat: Panel = $Players.get_node("P%d" % n)
+		var playing: bool = n <= MPF.game.players.size()
+		var up: bool = n == now
+		seat.modulate = Color(1, 1, 1, 1.0 if playing else 0.4)
+		seat.add_theme_stylebox_override("panel", _lit_box if up else _unlit_box)
+		seat.get_node("Num").add_theme_color_override("font_color", NAVY if up else ORANGE)
+		seat.get_node("Score").add_theme_color_override("font_color", NAVY if up else CREAM)
+		seat.get_node("Score").text = _commas(int(MPF.game.players[n - 1].get("score", 0))) if playing else ""
 	$Ball/Text.text = "BALL %d" % int(p.get("ball", 1))
 	$Won/Text.text = "EPISODES %d" % int(p.get("episodes_won", 0))
 

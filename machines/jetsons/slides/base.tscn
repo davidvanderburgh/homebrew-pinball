@@ -74,10 +74,10 @@ expand_mode = 1
 
 [node name="Logo" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 40.0
-offset_top = 18.0
-offset_right = 470.0
-offset_bottom = 196.0
+offset_left = 36.0
+offset_top = 22.0
+offset_right = 476.0
+offset_bottom = 192.0
 texture = ExtResource("logo")
 expand_mode = 1
 
@@ -85,7 +85,7 @@ expand_mode = 1
 layout_mode = 0
 offset_left = 480.0
 offset_top = 0.0
-offset_right = 1890.0
+offset_right = 1540.0
 offset_bottom = 250.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = SubResource("block")
@@ -100,67 +100,189 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 11
 theme_override_constants/shadow_outline_size = 22
 
-[node name="Player" type="Panel" parent="."]
-layout_mode = 0
-offset_left = 40.0
-offset_top = 262.0
-offset_right = 350.0
-offset_bottom = 332.0
-theme_override_styles/panel = SubResource("chip")
-
-[node name="Text" type="Label" parent="Player"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 310.0
-offset_bottom = 70.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = SubResource("block")
-theme_override_font_sizes/font_size = 40
-text = "PLAYER 1"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="Ball" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 366.0
-offset_top = 262.0
-offset_right = 626.0
-offset_bottom = 332.0
+offset_left = 1560.0
+offset_top = 46.0
+offset_right = 1880.0
+offset_bottom = 116.0
 theme_override_styles/panel = SubResource("chip")
 
 [node name="Text" type="Label" parent="Ball"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 260.0
+offset_right = 320.0
 offset_bottom = 70.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = SubResource("block")
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 38
 text = "BALL 1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Won" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 642.0
-offset_top = 262.0
-offset_right = 1050.0
-offset_bottom = 332.0
+offset_left = 1560.0
+offset_top = 132.0
+offset_right = 1880.0
+offset_bottom = 202.0
 theme_override_styles/panel = SubResource("chip")
 
 [node name="Text" type="Label" parent="Won"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 408.0
+offset_right = 320.0
 offset_bottom = 70.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = SubResource("block")
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 38
 text = "EPISODES 0"
 horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Players" type="Control" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 262.0
+offset_right = 1050.0
+offset_bottom = 332.0
+
+[node name="P1" type="Panel" parent="Players"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 245.0
+offset_bottom = 70.0
+theme_override_styles/panel = SubResource("chip")
+
+[node name="Num" type="Label" parent="Players/P1"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 40
+text = "1"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Score" type="Label" parent="Players/P1"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 0.0
+offset_right = 228.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 32
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="P2" type="Panel" parent="Players"]
+layout_mode = 0
+offset_left = 255.0
+offset_top = 0.0
+offset_right = 500.0
+offset_bottom = 70.0
+theme_override_styles/panel = SubResource("chip")
+
+[node name="Num" type="Label" parent="Players/P2"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 40
+text = "2"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Score" type="Label" parent="Players/P2"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 0.0
+offset_right = 228.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 32
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="P3" type="Panel" parent="Players"]
+layout_mode = 0
+offset_left = 510.0
+offset_top = 0.0
+offset_right = 755.0
+offset_bottom = 70.0
+theme_override_styles/panel = SubResource("chip")
+
+[node name="Num" type="Label" parent="Players/P3"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 40
+text = "3"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Score" type="Label" parent="Players/P3"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 0.0
+offset_right = 228.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 32
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="P4" type="Panel" parent="Players"]
+layout_mode = 0
+offset_left = 765.0
+offset_top = 0.0
+offset_right = 1010.0
+offset_bottom = 70.0
+theme_override_styles/panel = SubResource("chip")
+
+[node name="Num" type="Label" parent="Players/P4"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 0.0
+offset_right = 56.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 40
+text = "4"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Score" type="Label" parent="Players/P4"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 0.0
+offset_right = 228.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 32
+text = ""
+horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="TV" type="Control" parent="."]

@@ -74,10 +74,10 @@ expand_mode = 1
 
 [node name="Logo" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 90.0
-offset_right = 920.0
-offset_bottom = 442.0
+offset_left = 60.0
+offset_top = 100.0
+offset_right = 940.0
+offset_bottom = 440.0
 texture = ExtResource("logo")
 expand_mode = 1
 

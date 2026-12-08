@@ -8,6 +8,7 @@ data/
 # series rips, cut clips and other big media stay out of git
 /media/
 .venv-media/
-core/addons/
+core/addons/mpf-gmc/
 machines/*/addons
 .godot/
+override.cfg

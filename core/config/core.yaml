@@ -10,3 +10,18 @@ mpf:
 modes:
   - attract
   - game
+
+# What the HUD reads. An episode (pincore.staged) keeps these up to date.
+player_vars:
+  episode_ready: {initial_value: 0}
+  episode_on: {initial_value: 0}
+  episodes_won: {initial_value: 0}
+  episode_stage: {initial_value: 0}
+  episode_stages: {initial_value: 0}
+  episode_value: {initial_value: 0}
+  episode_time: {initial_value: -1}
+  episode_title: {initial_value: '', value_type: str}
+  episode_stage_title: {initial_value: '', value_type: str}
+  episode_goal: {initial_value: '', value_type: str}
+  episode_stat: {initial_value: '', value_type: str}
+  episode_lit: {initial_value: '', value_type: str}

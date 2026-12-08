@@ -1,0 +1,8 @@
+#config_version=6
+
+# Episode: The Space Car. Its rules are in code/space_car.py.
+
+mode:
+  start_events: start_episode_space_car
+  priority: 300
+  code: space_car.SpaceCar

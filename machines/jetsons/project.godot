@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 MPF="*res://addons/mpf-gmc/mpf_gmc.gd"
+Director="*res://addons/pincore/director.gd"
 
 [display]
 

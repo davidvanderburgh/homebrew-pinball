@@ -1,0 +1,65 @@
+"""Play a script of switch presses on the real display and save pictures of it.
+
+    python tools/shots.py jetsons <script file> <folder for the pictures>
+
+The game runs on virtual hardware with its Godot display, in a window that
+is kept off the screen and never takes the keyboard, so it can run while the
+PC is in use. The script's steps are in core/addons/pincore/director.gd.
+"""
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from assemble import ROOT, assemble
+from run import godot
+
+OVERRIDE = """; written by tools/shots.py for one run; safe to delete
+[display]
+window/size/no_focus=true
+window/size/borderless=true
+window/size/initial_position_type=0
+window/size/initial_position=Vector2i(-4000, -4000)
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+"""
+
+
+def main(game, script, folder):
+    project = ROOT / "machines" / game
+    folder = Path(folder).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    out = assemble(game)
+    env = dict(os.environ, PINBALL_SCRIPT=str(Path(script).resolve()), PINBALL_SHOTS=str(folder))
+    override = project / "override.cfg"
+    override.write_text(OVERRIDE)
+    log = open(folder / "mpf.log", "w")
+    try:
+        program = godot().replace("_win64.exe", "_win64_console.exe")     # the one that prints
+        display = subprocess.Popen([program, "--path", str(project)], env=env,
+                                   stdout=open(folder / "display.log", "w"), stderr=subprocess.STDOUT)
+        time.sleep(3)
+        game_proc = subprocess.Popen(
+            [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-v"],
+            stdout=log, stderr=subprocess.STDOUT)
+        try:
+            display.wait(timeout=300)
+        finally:
+            if display.poll() is None:
+                display.kill()
+            time.sleep(1)
+            if game_proc.poll() is None:
+                game_proc.kill()
+    finally:
+        override.unlink(missing_ok=True)
+        log.close()
+    made = sorted(p.name for p in folder.glob("*.png"))
+    print("\n".join(made) if made else "no pictures were made")
+    return 0 if made else 1
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        raise SystemExit(__doc__)
+    sys.exit(main(*sys.argv[1:]))

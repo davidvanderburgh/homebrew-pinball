@@ -1,16 +1,73 @@
 #config_version=6
 
-# Runs for the whole of every ball: the score screen and the plain scoring
-# that is always on. Episodes and multiballs run above it.
+# Runs for the whole of every ball: the HUD, the plain scoring that is always
+# on, the game's shots, and G-E-O-R-G-E lighting an episode at the scoop.
+# Episodes and multiballs run above it.
 
 mode:
   start_events: ball_starting
   priority: 100
 
+# The game's shots, left to right. Core code knows shots by these names only.
+mode_settings:
+  shots:
+    scoop:        {light: l_scoop_arrow}
+    captive:      {light: l_jackpot}
+    orbit_left:   {light: l_orbit_left_arrow}
+    ramp:         {light: l_ramp_arrow}
+    loop:         {light: l_elroy_arrow}
+    saucer:       {light: l_saucer_arrow}
+    orbit_right:  {light: l_orbit_right_arrow}
+
 slide_player:
   mode_base_started: base
 
+event_player:
+  # a shot made
+  balldevice_bd_scoop_ball_enter: shot_scoop
+  s_captive_ball_active: shot_captive
+  s_orbit_left_active: shot_orbit_left
+  s_ramp_active: shot_ramp
+  s_elroy_loop_active: shot_loop
+  balldevice_bd_saucer_ball_enter: shot_saucer
+  s_orbit_right_active: shot_orbit_right
+  # the scoop starts the lit episode
+  shot_scoop{current_player.episode_ready==1 and current_player.episode_on==0}: start_episode_space_car
+
+# G-E-O-R-G-E: all six targets light an episode at the scoop
+accruals:
+  george:
+    events:
+      - s_target_g1_active
+      - s_target_e1_active
+      - s_target_o_active
+      - s_target_r_active
+      - s_target_g2_active
+      - s_target_e2_active
+    events_when_complete: george_complete
+    reset_on_complete: true
+    disable_on_complete: false
+
 variable_player:
+  # the letters, for the HUD
+  s_target_g1_active: {george_1: {int: 1, action: set}, score: 1000}
+  s_target_e1_active: {george_2: {int: 1, action: set}, score: 1000}
+  s_target_o_active:  {george_3: {int: 1, action: set}, score: 1000}
+  s_target_r_active:  {george_4: {int: 1, action: set}, score: 1000}
+  s_target_g2_active: {george_5: {int: 1, action: set}, score: 1000}
+  s_target_e2_active: {george_6: {int: 1, action: set}, score: 1000}
+  george_complete:
+    episode_ready: {int: 1, action: set}
+    score: 10000
+  episode_started:
+    episode_ready: {int: 0, action: set}
+    george_1: {int: 0, action: set}
+    george_2: {int: 0, action: set}
+    george_3: {int: 0, action: set}
+    george_4: {int: 0, action: set}
+    george_5: {int: 0, action: set}
+    george_6: {int: 0, action: set}
+  # plain scoring
   s_sling_left_active: {score: 110}
   s_sling_right_active: {score: 110}
   s_pop_left_active: {score: 1000}
@@ -18,10 +75,25 @@ variable_player:
   s_pop_lower_active: {score: 1000}
   s_spinner_left_active: {score: 500}
   s_spinner_right_active: {score: 500}
-  s_orbit_left_active: {score: 5000}
-  s_orbit_right_active: {score: 5000}
-  s_ramp_active: {score: 7500}
-  s_elroy_loop_active: {score: 5000}
-  s_captive_ball_active: {score: 2500}
-  balldevice_bd_scoop_ball_enter: {score: 10000}
-  balldevice_bd_saucer_ball_enter: {score: 10000}
+  shot_orbit_left: {score: 5000}
+  shot_orbit_right: {score: 5000}
+  shot_ramp: {score: 7500}
+  shot_loop: {score: 5000}
+  shot_captive: {score: 2500}
+  shot_scoop: {score: 10000}
+  shot_saucer: {score: 10000}
+
+light_player:
+  s_target_g1_active: {l_target_g1: "on"}
+  s_target_e1_active: {l_target_e1: "on"}
+  s_target_o_active:  {l_target_o: "on"}
+  s_target_r_active:  {l_target_r: "on"}
+  s_target_g2_active: {l_target_g2: "on"}
+  s_target_e2_active: {l_target_e2: "on"}
+  episode_started:
+    l_target_g1: "off"
+    l_target_e1: "off"
+    l_target_o: "off"
+    l_target_r: "off"
+    l_target_g2: "off"
+    l_target_e2: "off"

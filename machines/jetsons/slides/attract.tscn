@@ -2,18 +2,13 @@
 
 [ext_resource type="Script" path="res://slides/attract.gd" id="script"]
 [ext_resource type="Script" path="res://slides/tv.gd" id="tvscript"]
+[ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
+[ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
 [ext_resource type="Texture2D" path="res://art/sky.png" id="sky"]
 [ext_resource type="Texture2D" path="res://art/logo.png" id="logo"]
 [ext_resource type="Texture2D" path="res://art/tv.png" id="tv"]
 [ext_resource type="Texture2D" path="res://art/button.png" id="button"]
 [ext_resource type="Texture2D" path="res://art/burst.png" id="burst"]
-
-[sub_resource type="SystemFont" id="block"]
-font_names = PackedStringArray("Berlin Sans FB", "Arial Rounded MT Bold")
-font_weight = 700
-
-[sub_resource type="SystemFont" id="hand"]
-font_names = PackedStringArray("Forte", "Brush Script MT", "Arial Black")
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 bg_color = Color(0.05, 0.1, 0.27, 0.9)
@@ -96,7 +91,7 @@ offset_top = 0.0
 offset_right = 690.0
 offset_bottom = 150.0
 theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
-theme_override_fonts/font = SubResource("block")
+theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 84
 text = "PRESS START"
 horizontal_alignment = 1
@@ -109,7 +104,7 @@ offset_top = 740.0
 offset_right = 840.0
 offset_bottom = 820.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = SubResource("block")
+theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 46
 text = "FREE PLAY"
 horizontal_alignment = 1

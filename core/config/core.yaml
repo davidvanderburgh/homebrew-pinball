@@ -1,0 +1,12 @@
+#config_version=6
+
+# Shared by every game. Nothing in core/ may name a game's switch, coil,
+# light or shot: a game reaches core through tags (start, left_flipper,
+# trough ...) and events only.
+
+mpf:
+  report_crashes: never
+
+modes:
+  - attract
+  - game

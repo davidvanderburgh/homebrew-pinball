@@ -1,0 +1,32 @@
+# Homebrew pinball
+
+Game software for home-built pinball machines on FAST Pinball hardware and
+the Mission Pinball Framework (MPF).
+
+- **Jetsons**: a Spooky Pinball Jetsons (2017) moved from its pinHeck board
+  to FAST boards and an LCD, with a new game written from the ground up.
+- **Futurama**: a scratch build, later, on the same hardware and the same core.
+
+## Layout
+
+| Folder | What |
+|---|---|
+| `core/` | Everything every game shares. It never names a game's switch, coil, light or shot. |
+| `machines/<game>/` | One game: its devices, its wiring, its modes, shows and assets. |
+| `tools/assemble.py` | Lays `core/` and one game over each other into `build/<game>`, the folder MPF runs and the folder that goes on the machine's disk. |
+| `tools/run.py` | Assembles a game and runs it, on virtual hardware unless `--real`. |
+| `tests/` | Games played on virtual hardware. |
+| `docs/research/` | What is known about each machine and its source material. |
+
+Inside a game, `config/devices.yaml` says what is on the playfield by name
+and `config/wiring_fast.yaml` says which board pin each name is on. Rewiring
+a machine touches the second file only.
+
+## Set up
+
+```
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pytest tests -q
+.venv\Scripts\python tools\run.py jetsons
+```

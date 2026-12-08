@@ -1,0 +1,195 @@
+#config_version=6
+
+# What is on the Jetsons playfield, by name. No board numbers here: those are
+# in wiring_fast.yaml.
+#
+# "stock N" is the number the Spooky game uses for the same part, from
+# Spooky's own switch, lamp and wiring charts (docs/research/jetsons_machine.md).
+# m = switch matrix 0-63, cab = cabinet input 0-15, coil = solenoid 0-23,
+# lamp = lamp matrix 0-63. Those numbers find the wire in the old harness.
+#
+# CHECK ON THE MACHINE marks what no chart settles.
+
+switches:
+  # cabinet
+  s_start:            {label: Start button, tags: start}                # stock cab 12
+  s_launch:           {label: Launch button}                            # stock cab 2
+  s_flipper_left:     {label: Left flipper button, tags: left_flipper}  # stock cab 4
+  s_flipper_right:    {label: Right flipper button, tags: right_flipper}  # stock cab 3
+  s_tilt:             {label: Tilt bob, tags: tilt_warning}             # stock cab 8
+  s_coin:             {label: Coin mech}                                # stock cab 7
+  s_door_open:        {label: Coin door open}                           # stock cab 1
+  s_service_red:      {label: Red service button}                       # stock cab 5
+  s_service_green:    {label: Green service button}                     # stock cab 6
+
+  # trough and shooter lane
+  # CHECK ON THE MACHINE: how many balls it holds (2 or 3) and which sensor is
+  # which place. The stock game reads the opto at the eject end and matrix
+  # switches 34 and 35; the chart also lists matrix 33 "Ball Trough 1".
+  s_trough_1:         {label: Trough 1 opto (eject end)}                # stock cab 10
+  s_trough_2:         {label: Trough 2}                                 # stock m 34
+  s_trough_3:         {label: Trough 3}                                 # stock m 35
+  s_trough_jam:       {label: Trough jam opto}                          # stock cab 11
+  s_shooter_lane:     {label: Shooter lane}                             # stock m 32
+
+  # flippers
+  s_flipper_left_eos:   {label: Left flipper end of stroke}             # stock m 13
+  s_flipper_right_eos:  {label: Right flipper end of stroke}            # stock m 36
+
+  # lower playfield
+  s_outlane_left:     {label: Left outlane, tags: playfield_active}     # stock m 12
+  s_inlane_left:      {label: Left inlane, tags: playfield_active}      # stock m 11
+  s_sling_left:       {label: Left slingshot}   # stock m 10
+  s_sling_right:      {label: Right slingshot}  # stock m 27
+  s_inlane_right:     {label: Right inlane, tags: playfield_active}     # stock m 28
+  s_outlane_right:    {label: Right outlane, tags: playfield_active}    # stock m 29
+  s_extra_ball:       {label: Extra ball target, tags: playfield_active}  # stock m 9
+
+  # shots, left to right
+  s_scoop:            {label: Left scoop opto}                          # stock cab 14 (and m 8)
+  s_captive_ball:     {label: Captive ball, tags: playfield_active}     # stock m 1
+  s_orbit_left:       {label: Left orbit, tags: playfield_active}       # stock m 37
+  s_elroy_loop:       {label: Elroy loop, tags: playfield_active}       # stock m 5
+  s_saucer:           {label: Right saucer}                             # stock m 6
+  s_orbit_right:      {label: Right orbit, tags: playfield_active}      # stock m 0
+
+  # targets
+  s_target_g1:        {label: Centre target G, tags: playfield_active}  # stock m 16
+  s_target_e1:        {label: Centre target E, tags: playfield_active}  # stock m 17
+  s_target_o:         {label: Centre target O, tags: playfield_active}  # stock m 18
+  s_target_r:         {label: Right target R, tags: playfield_active}   # stock m 24
+  s_target_g2:        {label: Right target G, tags: playfield_active}   # stock m 25
+  s_target_e2:        {label: Right target E, tags: playfield_active}   # stock m 26
+
+  # top lanes and pop bumpers
+  s_lane_left:        {label: Left top lane, tags: playfield_active}    # stock m 4
+  s_lane_middle:      {label: Middle top lane, tags: playfield_active}  # stock m 3
+  s_lane_right:       {label: Right top lane, tags: playfield_active}   # stock m 2
+  s_pop_left:         {label: Left pop bumper}  # stock m 20
+  s_pop_right:        {label: Right pop bumper}  # stock m 21
+  s_pop_lower:        {label: Lower pop bumper}  # stock m 19
+
+  # NEW: not on Spooky's chart. CHECK ON THE MACHINE whether the ramp and the
+  # two spinners have switches of their own. The new game wants all three.
+  s_ramp:             {label: Ramp made, tags: playfield_active}
+  s_spinner_left:     {label: Left orbit spinner, tags: playfield_active}
+  s_spinner_right:    {label: Right orbit spinner, tags: playfield_active}
+
+coils:
+  c_knocker:              {label: Knocker}                # stock coil 0
+  c_shaker:               {label: Shaker motor}           # stock coil 1
+  c_flipper_right_hold:   {label: Right flipper hold}     # stock coil 2  low winding
+  c_flipper_right_main:   {label: Right flipper power}    # stock coil 3  high winding
+  c_trough_load:          {label: Trough load}            # stock coil 4
+  c_plunger:              {label: Ball launch}            # stock coil 5
+  c_flipper_left_main:    {label: Left flipper power}     # stock coil 6  high winding
+  c_flipper_left_hold:    {label: Left flipper hold}      # stock coil 7  low winding
+  c_scoop:                {label: Scoop eject}            # stock coil 8
+  c_sling_left:           {label: Left slingshot}         # stock coil 9
+  c_sling_right:          {label: Right slingshot}        # stock coil 10
+  c_up_post:              {label: Orbit up post}          # stock coil 16
+  c_pop_lower:            {label: Lower pop bumper}       # stock coil 17
+  c_pop_left:             {label: Left pop bumper}        # stock coil 18
+  c_saucer:               {label: Saucer eject}           # stock coil 19
+  c_pop_right:            {label: Right pop bumper}       # stock coil 20
+
+lights:
+  # character names (stock lamp numbers)
+  l_george:             {label: George, tags: insert}                 # 16
+  l_jane:               {label: Jane, tags: insert}                   # 15
+  l_judy:               {label: Judy, tags: insert}                   # 7
+  l_elroy:              {label: Elroy, tags: insert}                  # 14
+  l_astro:              {label: Astro, tags: insert}                  # 6
+  l_rosie:              {label: Rosie, tags: insert}                  # 5
+  l_orbitty:            {label: Orbitty, tags: insert}                # 13
+  # J-A-N-E
+  l_jane_j:             {label: Jane J, tags: insert}                 # 0
+  l_jane_a:             {label: Jane A, tags: insert}                 # 1
+  l_jane_n:             {label: Jane N, tags: insert}                 # 9
+  l_jane_e:             {label: Jane E, tags: insert}                 # 8
+  # G-E-O-R-G-E targets
+  l_target_g1:          {label: Centre target G, tags: insert}        # 30
+  l_target_e1:          {label: Centre target E, tags: insert}        # 31
+  l_target_o:           {label: Centre target O, tags: insert}        # 32
+  l_target_r:           {label: Right target R, tags: insert}         # 12
+  l_target_g2:          {label: Right target G, tags: insert}         # 11
+  l_target_e2:          {label: Right target E, tags: insert}         # 10
+  # shots
+  l_scoop_arrow:        {label: Left scoop arrow, tags: insert}       # 3
+  l_scoop_s:            {label: Left scoop S, tags: insert}           # 4
+  l_orbit_left_arrow:   {label: Left orbit arrow, tags: insert}       # 25
+  l_astro_j:            {label: Astro J, tags: insert}                # 24
+  l_ramp_arrow:         {label: Ramp arrow, tags: insert}             # 27
+  l_judy_j:             {label: Judy J, tags: insert}                 # 26
+  l_elroy_arrow:        {label: Elroy loop arrow, tags: insert}       # 29
+  l_elroy_j:            {label: Elroy J, tags: insert}                # 28
+  l_jackpot:            {label: Jackpot (captive ball), tags: insert}  # 33
+  l_saucer_arrow:       {label: Saucer arrow, tags: insert}           # 35
+  l_saucer_c:           {label: Saucer C, tags: insert}               # 34
+  l_orbit_right_arrow:  {label: Right orbit arrow, tags: insert}      # 37
+  l_orbitty_j:          {label: Orbitty J, tags: insert}              # 36
+  # features
+  l_extra_ball:         {label: Extra ball, tags: insert}             # 2
+  l_jet_again:          {label: Jet again (shoot again), tags: insert}  # 20
+  l_jet_screamer:       {label: Jet Screamer, tags: insert}           # 17
+  l_orbit_city_mb:      {label: Orbit City Multiball, tags: insert}   # 18
+  l_spacely_cogswell_mb: {label: Spacely vs Cogswell Multiball, tags: insert}  # 19
+  # general lighting, flashers, cabinet
+  l_gi_left:            {label: Left general lighting, tags: gi}
+  l_gi_right:           {label: Right general lighting, tags: gi}
+  l_flasher_ramp:       {label: Ramp flasher, tags: flasher}
+  l_flasher_scoop:      {label: Scoop flasher, tags: flasher}
+  l_cabinet_left:       {label: Cabinet light left, tags: cabinet}
+  l_cabinet_right:      {label: Cabinet light right, tags: cabinet}
+  l_start_button:       {label: Start button light}
+
+flippers:
+  f_left:
+    main_coil: c_flipper_left_main
+    hold_coil: c_flipper_left_hold
+    activation_switch: s_flipper_left
+    eos_switch: s_flipper_left_eos
+  f_right:
+    main_coil: c_flipper_right_main
+    hold_coil: c_flipper_right_hold
+    activation_switch: s_flipper_right
+    eos_switch: s_flipper_right_eos
+
+autofire_coils:
+  ac_sling_left:   {coil: c_sling_left, switch: s_sling_left}
+  ac_sling_right:  {coil: c_sling_right, switch: s_sling_right}
+  ac_pop_left:     {coil: c_pop_left, switch: s_pop_left}
+  ac_pop_right:    {coil: c_pop_right, switch: s_pop_right}
+  ac_pop_lower:    {coil: c_pop_lower, switch: s_pop_lower}
+
+spinners:
+  sp_left:   {switch: s_spinner_left}
+  sp_right:  {switch: s_spinner_right}
+
+playfields:
+  playfield:
+    default_source_device: bd_shooter_lane
+    tags: default
+
+ball_devices:
+  bd_trough:
+    ball_switches: s_trough_1, s_trough_2, s_trough_3
+    jam_switch: s_trough_jam
+    eject_coil: c_trough_load
+    eject_targets: bd_shooter_lane
+    eject_timeouts: 3s
+    tags: trough, home, drain
+  bd_shooter_lane:
+    ball_switches: s_shooter_lane
+    eject_coil: c_plunger
+    player_controlled_eject_event: s_launch_active
+    eject_timeouts: 4s
+    tags: home
+  bd_scoop:
+    ball_switches: s_scoop
+    eject_coil: c_scoop
+    eject_timeouts: 3s
+  bd_saucer:
+    ball_switches: s_saucer
+    eject_coil: c_saucer
+    eject_timeouts: 3s

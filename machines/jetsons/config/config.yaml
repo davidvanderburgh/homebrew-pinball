@@ -1,0 +1,19 @@
+#config_version=6
+
+# The Jetsons (Spooky Pinball, 2017) on FAST hardware.
+#   core.yaml         what every game shares
+#   devices.yaml      what is on this playfield, by name
+#   wiring_fast.yaml  which board pin each name is on, and coil strengths
+
+config:
+  - core.yaml
+  - devices.yaml
+  - wiring_fast.yaml
+
+machine:
+  balls_installed: 3
+  min_balls: 2
+
+game:
+  balls_per_game: 3
+  max_players: 4

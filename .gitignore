@@ -6,5 +6,5 @@ __pycache__/
 logs/
 data/
 # series rips, cut clips and other big media stay out of git
-media/
+/media/
 .venv-media/

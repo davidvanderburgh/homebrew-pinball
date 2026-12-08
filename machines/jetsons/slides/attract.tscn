@@ -1,6 +1,58 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/mpf-gmc/classes/mpf_slide.gd" id="1"]
+[ext_resource type="Script" path="res://slides/attract.gd" id="script"]
+[ext_resource type="Script" path="res://slides/tv.gd" id="tvscript"]
+[ext_resource type="Texture2D" path="res://art/sky.png" id="sky"]
+[ext_resource type="Texture2D" path="res://art/logo.png" id="logo"]
+[ext_resource type="Texture2D" path="res://art/tv.png" id="tv"]
+[ext_resource type="Texture2D" path="res://art/button.png" id="button"]
+[ext_resource type="Texture2D" path="res://art/burst.png" id="burst"]
+
+[sub_resource type="SystemFont" id="block"]
+font_names = PackedStringArray("Berlin Sans FB", "Arial Rounded MT Bold")
+font_weight = 700
+
+[sub_resource type="SystemFont" id="hand"]
+font_names = PackedStringArray("Forte", "Brush Script MT", "Arial Black")
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.05, 0.1, 0.27, 0.9)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 0.97, 0.84, 1)
+corner_radius_top_left = 48
+corner_radius_top_right = 48
+corner_radius_bottom_right = 48
+corner_radius_bottom_left = 48
+shadow_color = Color(0, 0.05, 0.2, 0.35)
+shadow_size = 14
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="StyleBoxFlat" id="chip"]
+bg_color = Color(0.05, 0.1, 0.27, 0.9)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.45, 0.9, 0.92, 1)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_right = 34
+corner_radius_bottom_left = 34
+
+[sub_resource type="StyleBoxFlat" id="clock"]
+bg_color = Color(1, 0.58, 0.2, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 0.97, 0.84, 1)
+corner_radius_top_left = 90
+corner_radius_top_right = 90
+corner_radius_bottom_right = 90
+corner_radius_bottom_left = 90
 
 [node name="Attract" type="Control"]
 layout_mode = 3
@@ -9,33 +61,97 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1")
+script = ExtResource("script")
 
-[node name="Sky" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.05, 0.1, 0.3, 1)
-
-[node name="Title" type="Label" parent="."]
+[node name="Sky" type="TextureRect" parent="."]
 layout_mode = 0
-offset_top = 300.0
+offset_left = 0.0
+offset_top = 0.0
 offset_right = 1920.0
-offset_bottom = 560.0
-theme_override_font_sizes/font_size = 200
-text = "THE JETSONS"
-horizontal_alignment = 1
-vertical_alignment = 1
+offset_bottom = 1080.0
+texture = ExtResource("sky")
+expand_mode = 1
 
-[node name="Start" type="Label" parent="."]
+[node name="Logo" type="TextureRect" parent="."]
 layout_mode = 0
-offset_top = 700.0
-offset_right = 1920.0
-offset_bottom = 800.0
-theme_override_font_sizes/font_size = 70
+offset_left = 70.0
+offset_top = 90.0
+offset_right = 920.0
+offset_bottom = 442.0
+texture = ExtResource("logo")
+expand_mode = 1
+
+[node name="Start" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 150.0
+offset_top = 560.0
+offset_right = 840.0
+offset_bottom = 710.0
+theme_override_styles/panel = SubResource("clock")
+
+[node name="Text" type="Label" parent="Start"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 690.0
+offset_bottom = 150.0
+theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 84
 text = "PRESS START"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Free" type="Label" parent="."]
+layout_mode = 0
+offset_left = 150.0
+offset_top = 740.0
+offset_right = 840.0
+offset_bottom = 820.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = SubResource("block")
+theme_override_font_sizes/font_size = 46
+text = "FREE PLAY"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_constants/outline_size = 12
+theme_override_colors/font_shadow_color = Color(0, 0.04, 0.15, 0.5)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 6
+theme_override_constants/shadow_outline_size = 12
+
+[node name="TV" type="Control" parent="."]
+layout_mode = 0
+offset_left = 930.0
+offset_top = 170.0
+offset_right = 1902.0
+offset_bottom = 899.0
+
+[node name="Dark" type="ColorRect" parent="TV"]
+layout_mode = 0
+offset_left = 169.0
+offset_top = 108.0
+offset_right = 802.0
+offset_bottom = 583.0
+color = Color(0.02, 0.04, 0.1, 1)
+
+[node name="Clip" type="VideoStreamPlayer" parent="TV"]
+layout_mode = 0
+offset_left = 169.0
+offset_top = 108.0
+offset_right = 802.0
+offset_bottom = 583.0
+expand = true
+loop = true
+volume_db = -80.0
+script = ExtResource("tvscript")
+
+[node name="Set" type="TextureRect" parent="TV"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 972.0
+offset_bottom = 729.0
+texture = ExtResource("tv")
+expand_mode = 1

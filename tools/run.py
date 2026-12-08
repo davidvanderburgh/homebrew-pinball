@@ -32,6 +32,12 @@ def godot():
     return found
 
 
+def bring_in(project):
+    """Have Godot bring in new or changed pictures (it does this itself only in its editor)."""
+    subprocess.call([godot(), "--headless", "--import", "--path", str(project)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def main(argv):
     if not argv:
         raise SystemExit(__doc__)
@@ -51,6 +57,7 @@ def main(argv):
         project = ROOT / "machines" / game
         if not (project / "addons" / "mpf-gmc").is_dir():
             raise SystemExit("run tools/setup_gmc.py first")
+        bring_in(project)
         show = [godot(), "--path", str(project)]
         if "--headless" in rest:
             show.append("--headless")

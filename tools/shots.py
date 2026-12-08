@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from assemble import ROOT, assemble
-from run import godot
+from run import bring_in, godot
 
 OVERRIDE = """; written by tools/shots.py for one run; safe to delete
 [display]
@@ -32,6 +32,7 @@ def main(game, script, folder):
     folder.mkdir(parents=True, exist_ok=True)
     out = assemble(game)
     env = dict(os.environ, PINBALL_SCRIPT=str(Path(script).resolve()), PINBALL_SHOTS=str(folder))
+    bring_in(project)
     override = project / "override.cfg"
     override.write_text(OVERRIDE)
     log = open(folder / "mpf.log", "w")

@@ -12,3 +12,4 @@ core/addons/mpf-gmc/
 machines/*/addons
 .godot/
 override.cfg
+machines/*/clips/

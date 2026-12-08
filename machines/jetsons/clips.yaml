@@ -1,0 +1,24 @@
+# The clips the display's television plays. tools/media/clips.py cuts them.
+# Each piece: [part of the video's file name, start second, end second].
+#
+# The television looks for clips/<episode>/<stage>.ogv, then
+# clips/<episode>/episode.ogv, then clips/idle.ogv. Names are the titles in
+# lower case with _ for spaces.
+
+# between episodes: the show's opening
+idle:
+  - [S01E01, 13.8, 56.3]
+
+the_space_car/test_drive:
+  - [S01E01, 14.6, 18.4]
+  - [S01E01, 23.0, 27.9]
+
+the_space_car/traffic_jam:
+  - [S01E02, 72.0, 100.0]
+
+the_space_car/cops_on_your_tail:
+  - [S01E02, 112.1, 146.3]
+
+# George lands at work and folds the car into a briefcase
+the_space_car/park_it:
+  - [S01E01, 47.85, 53.9]

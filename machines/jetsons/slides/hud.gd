@@ -1,68 +1,105 @@
 extends MPFSlide
-## The Jetsons HUD: score, player and ball, the G-E-O-R-G-E letters, the
-## running episode (stage, goal, value, clock) and which shots are lit.
+## The Jetsons HUD: score, player and ball, George's six buttons, the running
+## episode (stage, goal, value, clock), the television, and which shots are lit.
 ## It reads the current player's values from MPF ten times a second.
 
 const SHOTS := ["scoop", "captive", "orbit_left", "ramp", "loop", "saucer", "orbit_right"]
-const LIT := Color(0.15, 0.9, 1.0)
-const UNLIT := Color(0.09, 0.14, 0.3)
-const LIT_TEXT := Color(0.02, 0.05, 0.15)
-const UNLIT_TEXT := Color(0.35, 0.42, 0.62)
-const LETTER_ON := Color(1.0, 0.82, 0.2)
-const LETTER_OFF := Color(0.16, 0.2, 0.38)
+const NAVY := Color(0.05, 0.1, 0.27)
+const CREAM := Color(1.0, 0.97, 0.84)
+const ORANGE := Color(1.0, 0.58, 0.2)
+const DIM_TEXT := Color(0.5, 0.62, 0.8)
+const BUTTON_OFF := Color(0.42, 0.45, 0.62)
 
 var _since := 1.0
+var _time := 0.0
+var _lit_box: StyleBoxFlat
+var _unlit_box: StyleBoxFlat
+var _lit := {}          # shot name: true while lit
+
+
+func _ready() -> void:
+	_unlit_box = $Shots/scoop.get_theme_stylebox("panel")
+	_lit_box = _unlit_box.duplicate()
+	_lit_box.bg_color = ORANGE
+	_lit_box.border_color = CREAM
+	$TV/Clip.show_clip(["idle"])
 
 
 func _process(delta: float) -> void:
+	_time += delta
 	_since += delta
-	if _since < 0.1:
-		return
-	_since = 0.0
+	if _since >= 0.1:
+		_since = 0.0
+		_read()
+	# lit things breathe and their stars turn
+	var beat := 0.5 + 0.5 * sin(_time * 5.0)
+	for shot in SHOTS:
+		var box: Panel = $Shots.get_node(shot)
+		box.self_modulate = Color(1, 1, 1).lerp(Color(1.25, 1.25, 1.1), beat) if shot in _lit else Color(1, 1, 1)
+		box.get_node("Burst").rotation = _time * 0.8
+	for n in range(1, 7):
+		$George/Buttons.get_node("B%d/Burst" % n).rotation = _time * 0.5 + n
+
+
+func _read() -> void:
 	var p: Dictionary = MPF.game.player
 	if p.is_empty():
 		return
 	$Score.text = _commas(int(p.get("score", 0)))
-	$Top/Player.text = "PLAYER %d" % int(p.get("number", 1))
-	$Top/Ball.text = "BALL %d" % int(p.get("ball", 1))
-	$Top/Won.text = "EPISODES %d" % int(p.get("episodes_won", 0))
+	$Player/Text.text = "PLAYER %d" % int(p.get("number", 1))
+	$Ball/Text.text = "BALL %d" % int(p.get("ball", 1))
+	$Won/Text.text = "EPISODES %d" % int(p.get("episodes_won", 0))
 
 	var in_episode: bool = int(p.get("episode_on", 0)) == 1
+	var ready: bool = int(p.get("episode_ready", 0)) == 1
 	$Episode.visible = in_episode
 	$George.visible = not in_episode
 	if in_episode:
-		$Episode/Title.text = str(p.get("episode_title", ""))
-		$Episode/Stage.text = "STAGE %d OF %d   -   %s" % [
-			int(p.get("episode_stage", 0)), int(p.get("episode_stages", 0)),
-			str(p.get("episode_stage_title", ""))]
+		var title := str(p.get("episode_title", ""))
+		var stage := str(p.get("episode_stage_title", ""))
+		$Episode/Title.text = title.capitalize()
+		$Episode/Stage.text = "STAGE %d OF %d  -  %s" % [
+			int(p.get("episode_stage", 0)), int(p.get("episode_stages", 0)), stage]
 		$Episode/Goal.text = str(p.get("episode_goal", ""))
-		$Episode/Value.text = "VALUE  %s" % _commas(int(p.get("episode_value", 0)))
+		$Episode/Value.text = _commas(int(p.get("episode_value", 0)))
 		$Episode/Stat.text = str(p.get("episode_stat", ""))
 		var left := int(p.get("episode_time", -1))
 		$Episode/Clock.visible = left >= 0
-		$Episode/Clock.text = str(left)
+		$Episode/Clock/Left.text = str(left)
+		$TV/Clip.show_clip(["%s/%s" % [_slug(title), _slug(stage)], "%s/episode" % _slug(title), "idle"])
 	else:
 		var spelled := 0
 		for n in range(1, 7):
-			var on: bool = int(p.get("george_%d" % n, 0)) == 1
+			var on: bool = ready or int(p.get("george_%d" % n, 0)) == 1
 			spelled += int(on)
-			$George/Letters.get_node("L%d" % n).add_theme_color_override(
-				"font_color", LETTER_ON if on else LETTER_OFF)
-		if int(p.get("episode_ready", 0)) == 1:
-			$George/Hint.text = "EPISODE LIT  -  SHOOT THE SCOOP"
-			for n in range(1, 7):
-				$George/Letters.get_node("L%d" % n).add_theme_color_override("font_color", LETTER_ON)
+			var button: Control = $George/Buttons.get_node("B%d" % n)
+			button.get_node("Burst").visible = on
+			button.get_node("Dome").modulate = Color(1, 1, 1) if on else BUTTON_OFF
+			button.get_node("Letter").add_theme_color_override("font_color", CREAM if on else DIM_TEXT)
+		if ready:
+			$George/Title.text = "Episode is lit!"
+			$George/Hint.text = "SHOOT THE SCOOP TO START IT"
 		else:
+			$George/Title.text = "Push the buttons, George!"
 			$George/Hint.text = "SPELL GEORGE TO LIGHT AN EPISODE  -  %d TO GO" % (6 - spelled)
+		$TV/Clip.show_clip(["idle"])
 
 	var lit := str(p.get("episode_lit", "")).split(",", false)
-	if not in_episode and int(p.get("episode_ready", 0)) == 1:
+	if not in_episode and ready:
 		lit = PackedStringArray(["scoop"])
+	_lit.clear()
 	for shot in SHOTS:
-		var box: ColorRect = $Shots.get_node(shot)
+		var box: Panel = $Shots.get_node(shot)
 		var on: bool = shot in lit
-		box.color = LIT if on else UNLIT
-		box.get_node("Name").add_theme_color_override("font_color", LIT_TEXT if on else UNLIT_TEXT)
+		if on:
+			_lit[shot] = true
+		box.add_theme_stylebox_override("panel", _lit_box if on else _unlit_box)
+		box.get_node("Name").add_theme_color_override("font_color", NAVY if on else DIM_TEXT)
+		box.get_node("Burst").visible = on
+
+
+func _slug(text: String) -> String:
+	return text.to_lower().replace(" ", "_")
 
 
 func _commas(n: int) -> String:

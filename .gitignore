@@ -8,3 +8,6 @@ data/
 # series rips, cut clips and other big media stay out of git
 /media/
 .venv-media/
+core/addons/
+machines/*/addons
+.godot/

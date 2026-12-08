@@ -74,6 +74,20 @@ class TestBoot(JetsonsCase):
         self.assertIsNone(self.machine.game)
         self.assertModeRunning("attract")
 
+    def test_shots_score_while_a_ball_is_in_play(self):
+        self.start()
+        self.assertModeRunning("base")
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.hit_and_release_switch("s_ramp")
+        self.hit_and_release_switch("s_pop_left")
+        self.advance_time_and_run(1)
+        self.assertEqual(8500, self.machine.game.player.score)
+        self.hit_switch_and_run("s_scoop", 5)            # the scoop takes the ball and kicks it out
+        self.assertEqual(18500, self.machine.game.player.score)
+        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)
+        self.assertEqual(1, self.machine.playfield.balls)
+
     def test_flippers_work_only_in_a_game(self):
         self.home()
         self.assertFalse(self.machine.flippers["f_left"]._enabled)

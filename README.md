@@ -24,9 +24,20 @@ a machine touches the second file only.
 
 ## Set up
 
+Needs Python 3.13, git and Godot 4.7 (`winget install GodotEngine.GodotEngine`).
+
 ```
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python tools\setup_gmc.py
 .venv\Scripts\python -m pytest tests -q
 .venv\Scripts\python tools\run.py jetsons
 ```
+
+The last line opens the game's display and plays it on virtual hardware.
+Keys stand in for switches (`machines/jetsons/gmc.cfg`): 1 Start, Space
+Launch, Z and / flippers, the home row A to J for the seven shots, F1 to F3
+drain a ball into the trough, Esc quits.
+
+To make or change a screen, open `machines/jetsons` in the Godot editor.
+Slides are in `slides/` there and in each mode's own `slides/` folder.

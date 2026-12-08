@@ -1,0 +1,27 @@
+#config_version=6
+
+# Runs for the whole of every ball: the score screen and the plain scoring
+# that is always on. Episodes and multiballs run above it.
+
+mode:
+  start_events: ball_starting
+  priority: 100
+
+slide_player:
+  mode_base_started: base
+
+variable_player:
+  s_sling_left_active: {score: 110}
+  s_sling_right_active: {score: 110}
+  s_pop_left_active: {score: 1000}
+  s_pop_right_active: {score: 1000}
+  s_pop_lower_active: {score: 1000}
+  s_spinner_left_active: {score: 500}
+  s_spinner_right_active: {score: 500}
+  s_orbit_left_active: {score: 5000}
+  s_orbit_right_active: {score: 5000}
+  s_ramp_active: {score: 7500}
+  s_elroy_loop_active: {score: 5000}
+  s_captive_ball_active: {score: 2500}
+  balldevice_bd_scoop_ball_enter: {score: 10000}
+  balldevice_bd_saucer_ball_enter: {score: 10000}

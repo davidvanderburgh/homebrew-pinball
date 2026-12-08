@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 KEPT = {"data", "logs"}          # MPF's own folders in a machine folder
-SKIP = {"__pycache__"}
+SKIP = {"__pycache__", ".godot", "addons"}   # the last two are Godot's, not MPF's
 
 
 def _files(base):

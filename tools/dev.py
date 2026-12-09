@@ -1,8 +1,8 @@
 """Boot a game on this PC and open its dev console.
 
-    python tools/dev.py jetsons                the game, its display window and the console in your browser
+    python tools/dev.py jetsons                the game, its display window and the console in a window of its own
     python tools/dev.py jetsons --no-display   without the display window (the console alone drives it)
-    python tools/dev.py jetsons --no-browser   do not open the browser: go to http://localhost:8052 yourself
+    python tools/dev.py jetsons --no-browser   do not open the console's window: go to http://localhost:8052 yourself
     python tools/dev.py jetsons --quiet        no sound from the display
     python tools/dev.py jetsons -- -v          anything after -- goes to mpf
 
@@ -11,7 +11,8 @@ launched leaves the shooter lane and a scoop kicks its ball back out. Three
 things start and stop together:
   - MPF, the game itself (its log is build/dev/mpf.log);
   - the display, in a window: the keys in machines/<game>/gmc.cfg are the switches;
-  - the dev console (tools/devconsole.py), a browser page with the live
+  - the dev console (tools/devconsole.py), in a window of its own (Edge's app
+    window, as the Spike 2 emulator's playfield uses; never your Chrome), with the live
     playfield drawing, a button for every switch, and every event, mode and
     value as the game changes them.
 Close the display window or press Ctrl+C here to end it.
@@ -20,12 +21,34 @@ import os
 import subprocess
 import sys
 import time
-import webbrowser
+import tempfile
 
 from assemble import ROOT, assemble
 from run import bring_in, godot
 
 WEB = 8052
+
+
+def app_window(url, title_size=(1560, 940)):
+    """Open the console in a window of its own: Edge's app mode, with a profile kept for this tool alone.
+
+    The same way the Spike 2 emulator opens its playfield. Edge is on every Windows PC, so this never
+    lands in the browser someone works in. Returns the process, or None if no Edge was found.
+    """
+    edge = None
+    for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LOCALAPPDATA")):
+        path = os.path.join(base or "", "Microsoft", "Edge", "Application", "msedge.exe")
+        if os.path.isfile(path):
+            edge = path
+            break
+    if not edge:
+        return None
+    profile = os.path.join(tempfile.gettempdir(), "pinball-dev-console")
+    # msImplicitSignin: without it Edge signs a new profile in to the Windows account and says so in a pop-up
+    return subprocess.Popen([edge, "--app=" + url, "--user-data-dir=" + profile, "--no-first-run",
+                             "--no-default-browser-check", "--disable-extensions", "--disable-features=msImplicitSignin",
+                             "--window-size=%d,%d" % title_size],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def main(argv):
@@ -66,7 +89,8 @@ def main(argv):
         running.append(game_proc)
         if "--no-browser" not in rest:
             time.sleep(1.5)
-            webbrowser.open("http://localhost:%d" % WEB)
+            if app_window("http://localhost:%d" % WEB) is None:
+                print("Edge was not found: open http://localhost:%d in a browser" % WEB)
         while all(p.poll() is None for p in running):          # any one ending ends the lot
             time.sleep(0.5)
     except KeyboardInterrupt:

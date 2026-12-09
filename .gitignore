@@ -15,3 +15,6 @@ override.cfg
 machines/*/clips/
 machines/*/sounds/
 machines/*/thumbs/
+
+# shortcuts hold this PC's paths
+*.lnk

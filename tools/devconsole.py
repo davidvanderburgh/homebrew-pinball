@@ -4,8 +4,9 @@ tools/pfview.py serves it (http://localhost:8052) and tools/dev.py starts the lo
 
     python tools/dev.py jetsons
 
-The page has the live playfield drawing (click a switch to close it), a button
-for every switch, the same keys the display window uses (machines/<game>/gmc.cfg),
+The page is styled as the Spike 2 emulator's virtual playfield and uses its
+keys. It has the live playfield drawing (click a switch to close it), a row
+for every switch with its key (machines/<game>/gmc.cfg, shared with the display window),
 and live panels: every MPF event as it is posted, the modes running, the
 current player's values and the machine's values. A box posts any event by
 name. Nothing here is in the game: it listens on MPF's display link (BCP) and
@@ -105,7 +106,7 @@ def layout(field, game):
         if name not in drawn:
             drawn.add(name)
             switches.append({"name": name, "at": None, "by": "cabinet", "holds": False})
-    return {"game": game, "switches": switches, "keys": board}
+    return {"game": game, "title": "The %s: dev console" % game.title(), "switches": switches, "keys": board}
 
 
 def state(field, since):
@@ -145,47 +146,103 @@ def act(field, what, query):
 
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Dev console</title>
+<link rel="icon" href="/favicon.ico">
 <style>
+/* The Spike 2 emulator's virtual playfield design: its dark tokens, IBM Plex, one amber accent. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: local("IBM Plex Sans"), url(/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: local("IBM Plex Sans SemiBold"), url(/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Condensed"; font-weight: 600; font-display: swap; src: local("IBM Plex Sans Condensed SemiBold"), url(/fonts/ibm-plex-sans-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: local("IBM Plex Mono"), url(/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: local("IBM Plex Mono Medium"), url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
+:root {
+  color-scheme: dark;
+  --bg: #15171a; --bg-2: #1b1e22; --panel: #22262b; --panel-2: #2a2f35; --panel-3: #323841;
+  --line: #333940; --line-2: #414951; --ink: #e9eae7; --ink-2: #b7bbb9; --ink-3: #8b9196;
+  --accent: #e8a33d; --accent-ink: #1b1d1f; --accent-soft: rgba(232,163,61,.14);
+  --ok: #6fc07a; --err: #f0705f; --info: #7fb0e6; --key: #7ecbff; --field: #101010;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+}
 * { box-sizing: border-box; }
-body { margin:0; background:#060a1c; color:#fff7d6; font:13px/1.35 "Segoe UI", system-ui, sans-serif; height:100vh; display:flex; overflow:hidden; }
-#field { height:100vh; flex:none; position:relative; }
-#field img { height:100vh; display:block; cursor:crosshair; }
-#mid { width:300px; flex:none; overflow:auto; padding:10px; border-left:1px solid #1c2c66; border-right:1px solid #1c2c66; }
-#right { flex:1; min-width:0; display:flex; flex-direction:column; }
-h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#73e6eb; margin:12px 0 6px; }
-h2:first-child { margin-top:0; }
-button { background:#13235c; color:#fff7d6; border:1px solid #2a3f86; border-radius:6px; padding:5px 8px; margin:2px; cursor:pointer; font:inherit; }
-button:hover { border-color:#73e6eb; } button.on { background:#ffdb4d; color:#0d1a45; border-color:#ffdb4d; }
-button.big { padding:8px 12px; font-weight:600; } button kbd { opacity:.6; font:11px Consolas, monospace; margin-left:5px; }
-input { background:#0d1a45; color:#fff7d6; border:1px solid #2a3f86; border-radius:6px; padding:5px 8px; font:inherit; }
-#status { padding:6px 10px; background:#0d1a45; border-bottom:1px solid #1c2c66; display:flex; gap:14px; align-items:center; }
-#status b { color:#ffdb4d; } .dot { width:9px; height:9px; border-radius:50%; display:inline-block; background:#f2615a; margin-right:5px; } .dot.up { background:#5ee08a; }
-#tabs { display:flex; gap:2px; padding:6px 10px 0; } #tabs button { border-radius:6px 6px 0 0; margin:0; } #tabs button.on { background:#2fb7ac; border-color:#2fb7ac; }
-#bar { padding:6px 10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-.pane { flex:1; overflow:auto; padding:0 10px 10px; display:none; font:12px/1.5 Consolas, "Cascadia Mono", monospace; } .pane.on { display:block; }
-.line { white-space:nowrap; } .line .t { color:#5c6fa8; } .line .k { display:inline-block; width:62px; }
-.event .k { color:#73e6eb; } .switch .k { color:#ffdb4d; } .mode .k { color:#ff9433; } .player .k { color:#c79bff; } .machine .k { color:#8fb4ff; } .sent .k { color:#5ee08a; }
-.line .d { color:#b9c6e8; } table { border-collapse:collapse; width:100%; } td { padding:2px 8px 2px 0; vertical-align:top; border-bottom:1px solid #131f4c; }
-td.v { color:#ffdb4d; word-break:break-all; } tr.fresh td { background:#1c2c66; }
-small { color:#7d8fc4; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+body { font-family: var(--sans); font-size: 13px; line-height: 1.4; overflow: hidden; -webkit-font-smoothing: antialiased; }
+#app { height: 100%; display: flex; flex-direction: column; border-top: 4px solid var(--accent); }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; }
+.eyebrow { font-family: var(--cond); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--ink-3); font-weight: 600; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); font-family: var(--cond); font-weight: 600; font-size: 13px; letter-spacing: .01em; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--panel-3); border-color: var(--ink-3); } .btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.sm { height: 24px; padding: 0 9px; font-size: 12px; }
+input[type=text] { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 12.5px var(--mono); padding: 0 8px; }
+input[type=checkbox] { accent-color: var(--accent); margin: 0 4px 0 0; }
+label { display: inline-flex; align-items: center; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+
+.pf-body { flex: 1 1 auto; display: flex; min-height: 0; }
+.pf-main { flex: 0 0 auto; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.pf-stagewrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+.pf-stage { height: 100%; background: var(--field); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+.pf-stage img { height: 100%; display: block; cursor: crosshair; user-select: none; -webkit-user-drag: none; }
+.pf-status { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px 4px 12px; border-top: 1px solid var(--line); background: var(--bg-2); }
+.pf-status .sp { flex: 1 1 0; }
+.pf-rig { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--accent); color: #111; font: 600 12px var(--cond); letter-spacing: .02em; white-space: nowrap; }
+.pf-rig.down { background: var(--ink-3); }
+.pf-status .txt { font: 12px var(--mono); color: var(--ink-2); white-space: nowrap; }
+.pf-status .txt b { color: var(--accent); font-weight: 500; }
+
+.pf-panel { flex: 0 0 292px; width: 292px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--bg-2); padding: 12px 10px 16px; display: flex; flex-direction: column; gap: 12px; user-select: none; }
+.pf-sec .eyebrow { margin: 0 4px 5px; }
+.krow { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 5px; cursor: pointer; }
+.krow:hover { background: var(--panel); }
+.krow.on { background: var(--accent-soft); } .krow.on .lab { color: var(--accent); }
+.kchip { flex: 0 0 46px; text-align: center; font: 500 11.5px var(--mono); color: var(--key); border: 1px solid var(--line-2); border-radius: 4px; padding: 1px 0; background: var(--panel); }
+.kchip.none { color: var(--ink-3); border-style: dashed; }
+.krow .lab { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hint { font-size: 11.5px; color: var(--ink-3); margin: 0 4px; line-height: 1.45; }
+
+.pf-log { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); }
+.tabs { flex: 0 0 auto; display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.tab { height: 28px; padding: 0 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: transparent; color: var(--ink-3); font: 600 13px var(--cond); cursor: pointer; }
+.tab:hover { color: var(--ink); } .tab.on { color: var(--ink); background: var(--bg); border-color: var(--line); margin-bottom: -1px; }
+.bar { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 7px 10px; flex-wrap: wrap; }
+.bar .sp { flex: 1 1 0; }
+.pane { flex: 1 1 auto; overflow: auto; padding: 0 10px 10px; display: none; font: 12px/1.5 var(--mono); }
+.pane.on { display: block; }
+.line { white-space: nowrap; } .line .t { color: var(--ink-3); } .line .k { display: inline-block; width: 62px; }
+.event .k { color: var(--info); } .switch .k { color: var(--key); } .mode .k { color: var(--accent); } .player .k { color: #c08cf0; } .machine .k { color: #6fcf8a; } .sent .k { color: var(--ok); }
+.line .d { color: var(--ink-3); }
+table { border-collapse: collapse; width: 100%; } td { padding: 2px 10px 2px 0; vertical-align: top; border-bottom: 1px solid var(--bg-2); color: var(--ink-2); }
+td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var(--accent-soft); }
 </style></head><body>
-<div id="field"><img id="pf" src="/stream" alt="playfield"></div>
-<div id="mid"></div>
-<div id="right">
-  <div id="status"><span><span class="dot" id="dot"></span><span id="link">waiting for the game</span></span><span id="note"></span><span id="score"></span></div>
-  <div id="tabs"></div>
-  <div id="bar">
-    <input id="filter" placeholder="show only lines with…" size="26">
-    <label><input type="checkbox" id="quiet" checked> hide timer and switch chatter</label>
-    <label><input type="checkbox" id="follow" checked> follow</label>
-    <button id="clear">Clear</button>
-    <span style="flex:1"></span>
-    <input id="post" placeholder="post an event by name" size="26"><button id="send">Post</button>
+<div id="app">
+ <div class="pf-body">
+  <div class="pf-main">
+   <div class="pf-stagewrap"><div class="pf-stage"><img id="pf" src="/stream" alt="playfield"></div></div>
+   <div class="pf-status">
+    <span class="pf-rig down" id="rig">waiting for the game</span>
+    <span class="txt" id="note"></span><span class="txt" id="score"></span>
+    <span class="sp"></span>
+    <button class="btn sm" id="drain" title="Send a ball home to the trough (B)">Drain a ball</button>
+   </div>
   </div>
-  <div class="pane on" id="log"></div>
-  <div class="pane" id="modes"></div>
-  <div class="pane" id="values"></div>
-  <div class="pane" id="machine"></div>
+  <div class="pf-panel" id="keys"></div>
+  <div class="pf-log">
+   <div class="tabs" id="tabs"></div>
+   <div class="bar">
+    <input type="text" id="filter" placeholder="show only lines with…" size="24">
+    <label><input type="checkbox" id="quiet" checked>hide timer and switch chatter</label>
+    <label><input type="checkbox" id="follow" checked>follow</label>
+    <button class="btn sm" id="clear">Clear</button>
+    <span class="sp"></span>
+    <input type="text" id="post" placeholder="post an event by name" size="24"><button class="btn sm primary" id="send">Post</button>
+   </div>
+   <div class="pane on" id="log"></div>
+   <div class="pane" id="modes"></div>
+   <div class="pane" id="values"></div>
+   <div class="pane" id="machine"></div>
+  </div>
+ </div>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -194,48 +251,57 @@ let layout = {switches: [], keys: {}}, seen = 0, held = {}, last = {}, lastM = {
 const NOISY = /^(timer_|sw_|s_.*_(active|inactive)$|.*_tick$|balldevice_.*_(ok_to_receive|ball_count_changed)|flipper_|.*_hit$|machine_var_|player_(score|[a-z_]+)$|bcp_)/;
 const tabs = {log: "Events", modes: "Modes", values: "Player", machine: "Machine"};
 for (const [id, name] of Object.entries(tabs)) {
-  const b = document.createElement("button"); b.textContent = name; b.dataset.id = id; if (id === "log") b.className = "on";
-  b.onclick = () => { document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === id)); document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b)); };
+  const b = document.createElement("button"); b.textContent = name; b.className = "tab" + (id === "log" ? " on" : "");
+  b.onclick = () => { document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === id)); document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b)); };
   $("tabs").appendChild(b);
 }
 const sw = (name, state) => get(`/do/switch?name=${encodeURIComponent(name)}&state=${state}`);
+const SHOWN = {LEFT: "Left", RIGHT: "Right", UP: "Up", DOWN: "Down", SPACE: "Space", SEMICOLON: ";", COMMA: ",", PERIOD: ".", SLASH: "/", APOSTROPHE: "'", ENTER: "Enter"};
 function keyOf(name) { for (const [k, v] of Object.entries(layout.keys)) if (v[0] === name) return k; return ""; }
-function pretty(name) { return name.replace(/^s_/, "").replace(/_/g, " "); }
+function pretty(name) { const t = name.replace(/^s_/, "").replace(/_/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); }
+function press(s) { sw(s.name, s.holds || s.by === "drain" ? "on" : "hit"); }
 function build() {
   const groups = [["Cabinet", s => s.by === "cabinet"], ["Shots", s => ["left", "right"].includes(s.by) && !/target|extra/.test(s.name)],
-    ["Targets", s => /target|extra/.test(s.name)], ["Lanes and rollovers", s => ["fall", "pass"].includes(s.by)],
-    ["Bumpers and slings", s => s.by === "bounce"], ["Ball", s => ["drain", "lane"].includes(s.by)]];
-  const mid = $("mid"); mid.innerHTML = "";
-  const top = document.createElement("div");
-  top.innerHTML = '<h2>Ball</h2><button class="big" id="drain">Drain a ball</button><div><small>Click the playfield to close the nearest switch. Keys are the same as the display window\'s.</small></div>';
-  mid.appendChild(top); $("drain").onclick = () => get("/do/drain");
+    ["Targets", s => /target|extra/.test(s.name)], ["Lanes and spinners", s => ["fall", "pass"].includes(s.by)],
+    ["Bumpers and slingshots", s => s.by === "bounce"], ["Balls", s => ["drain", "lane"].includes(s.by)]];
+  const panel = $("keys"); panel.innerHTML = "";
   for (const [title, pick] of groups) {
     const list = layout.switches.filter(pick); if (!list.length) continue;
-    const h = document.createElement("h2"); h.textContent = title; mid.appendChild(h);
+    list.sort((a, b) => (keyOf(a.name) ? 0 : 1) - (keyOf(b.name) ? 0 : 1));
+    const sec = document.createElement("div"); sec.className = "pf-sec"; sec.innerHTML = `<div class="eyebrow">${title}</div>`;
     for (const s of list) {
-      const b = document.createElement("button"); b.dataset.sw = s.name;
-      const k = keyOf(s.name); b.innerHTML = pretty(s.name) + (k ? `<kbd>${k}</kbd>` : "");
-      const holdable = /flipper/.test(s.name);
-      if (holdable) { b.onmousedown = () => sw(s.name, "on"); b.onmouseup = b.onmouseleave = () => sw(s.name, "off"); }
-      else b.onclick = () => sw(s.name, s.holds || s.by === "drain" ? "on" : "hit");
-      mid.appendChild(b);
+      const k = keyOf(s.name), row = document.createElement("div"); row.className = "krow"; row.dataset.sw = s.name;
+      row.innerHTML = `<span class="kchip${k ? "" : " none"}">${k ? (SHOWN[k] || k) : "click"}</span><span class="lab">${pretty(s.name)}</span>`;
+      if (/flipper/.test(s.name)) { row.onmousedown = () => sw(s.name, "on"); row.onmouseup = row.onmouseleave = () => sw(s.name, "off"); }
+      else row.onclick = () => press(s);
+      sec.appendChild(row);
     }
+    if (title === "Balls") { const r = document.createElement("div"); r.className = "krow"; r.innerHTML = '<span class="kchip">B</span><span class="lab">Drain a ball</span>'; r.onclick = () => get("/do/drain"); sec.appendChild(r); }
+    panel.appendChild(sec);
   }
+  const hint = document.createElement("div"); hint.className = "hint";
+  hint.textContent = "Click the playfield to close the nearest switch. The keys are the Spike 2 emulator's, and the display window uses them too.";
+  panel.appendChild(hint);
 }
+$("drain").onclick = () => get("/do/drain");
 $("pf").onclick = e => {
   const r = e.target.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 540 - 20) / 500 * 100, y = ((e.clientY - r.top) / r.height * 1080 - 20) / 1040 * 200;
   let best = null, gap = 6;
   for (const s of layout.switches) { if (!s.at) continue; const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < gap) { gap = d; best = s; } }
-  if (best) sw(best.name, best.holds || best.by === "drain" ? "on" : "hit");
+  if (best) press(best);
 };
-const CODES = {Slash: "SLASH", Space: "SPACE", Period: "PERIOD", Comma: "COMMA"};
+const CODES = {ArrowLeft: "LEFT", ArrowRight: "RIGHT", ArrowUp: "UP", ArrowDown: "DOWN", Slash: "SLASH", Space: "SPACE", Period: "PERIOD", Comma: "COMMA", Semicolon: "SEMICOLON", Quote: "APOSTROPHE", Enter: "ENTER"};
 function keyName(e) { if (CODES[e.code]) return CODES[e.code]; if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3); if (/^Digit\d$/.test(e.code)) return e.code.slice(5); if (/^F\d+$/.test(e.code)) return e.code; return ""; }
 addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" || e.repeat) return;
-  const k = layout.keys[keyName(e)]; if (!k) return; e.preventDefault();
+  if (e.target.tagName === "INPUT" && e.target.type === "text") return;
+  if (e.repeat) { if (layout.keys[keyName(e)]) e.preventDefault(); return; }
+  const name = keyName(e);
+  if (name === "B" && !layout.keys.B) { e.preventDefault(); get("/do/drain"); return; }
+  const k = layout.keys[name]; if (!k) return; e.preventDefault();
   held[e.code] = k[0]; sw(k[0], "on");
 });
 addEventListener("keyup", e => { const name = held[e.code]; if (!name) return; delete held[e.code]; const k = layout.keys[keyName(e)]; if (!(k && k[1])) sw(name, "off"); });
+addEventListener("blur", () => { for (const name of Object.values(held)) sw(name, "off"); held = {}; });
 $("send").onclick = () => { const v = $("post").value.trim(); if (v) get("/do/event?name=" + encodeURIComponent(v)); };
 $("post").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
 $("clear").onclick = () => { $("log").innerHTML = ""; };
@@ -251,7 +317,7 @@ async function tick() {
   const s = await get("/state?since=" + seen);
   if (s.count !== undefined) {
     if (s.count < seen) { seen = 0; }
-    $("dot").className = "dot" + (s.connected ? " up" : ""); $("link").textContent = s.connected ? "game connected" : "waiting for the game";
+    $("rig").className = "pf-rig" + (s.connected ? "" : " down"); $("rig").textContent = s.connected ? layout.game + " · virtual hardware" : "waiting for the game";
     $("note").innerHTML = "<b>" + esc(s.note || "") + "</b>";
     $("score").textContent = s.values && s.values.score !== undefined ? "score " + Number(s.values.score).toLocaleString() : "";
     const log = $("log"), f = $("filter").value.toLowerCase(), quiet = $("quiet").checked, frag = document.createDocumentFragment();
@@ -270,10 +336,10 @@ async function tick() {
     $("modes").innerHTML = "<table>" + (s.modes || []).slice().sort((a, b) => b[1] - a[1]).map(m => `<tr><td>${esc(m[0])}</td><td class="v">priority ${m[1]}</td></tr>`).join("") + "</table>";
     table($("values"), s.values || {}, last); table($("machine"), s.machine || {}, lastM);
     const on = new Set(s.on || []);
-    document.querySelectorAll("button[data-sw]").forEach(b => b.classList.toggle("on", on.has(b.dataset.sw)));
+    document.querySelectorAll(".krow[data-sw]").forEach(b => b.classList.toggle("on", on.has(b.dataset.sw)));
   }
   setTimeout(tick, 200);
 }
-get("/layout").then(l => { layout = l; document.title = "Dev console: " + l.game; build(); tick(); });
+get("/layout").then(l => { layout = l; document.title = l.title || ("Dev console: " + l.game); build(); tick(); });
 </script></body></html>
 """

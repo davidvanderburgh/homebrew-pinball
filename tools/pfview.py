@@ -35,9 +35,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 WIDE, TALL, PAD = 540, 1080, 20
 S = 2                               # drawn this many times larger, then shrunk: smooth lines
 FPS = 30
-PAPER, GRID, GRID_MAJOR = (7, 13, 34), (14, 24, 56), (22, 37, 82)
-EDGE, INK, DIM, FAINT = (64, 201, 180), (255, 247, 214), (112, 128, 170), (58, 76, 126)
-CORAL, YELLOW, STEEL = (242, 97, 90), (255, 219, 77), (226, 230, 238)
+# The Spike 2 emulator's virtual playfield colours: a dark field, grey line work, blue switches, red coils,
+# magenta for a coil firing, amber for what is picked out. Lamps keep their own colours.
+PAPER, GRID, GRID_MAJOR = (16, 16, 16), (22, 23, 25), (31, 33, 36)
+EDGE, INK, DIM, FAINT = (139, 145, 150), (233, 234, 231), (139, 145, 150), (70, 76, 83)
+CORAL, YELLOW, STEEL = (240, 112, 95), (126, 203, 255), (210, 214, 218)
+AMBER, FIRE, FILL, HOLE, KEY_DIM = (232, 163, 61), (236, 72, 200), (27, 30, 34), (6, 6, 6), (62, 104, 134)
 FAST, SLOW = 300.0, 170.0           # map units a second: a shot, and a ball rolling back to a flipper
 
 
@@ -256,13 +259,13 @@ class Field:
         d.rounded_rectangle((x0, y0, x1, y1), 16 * S, outline=INK, width=2 * S)
         arch = [(50 - 50 * math.cos(math.radians(a)), 47 - 45 * math.sin(math.radians(a))) for a in range(0, 181, 3)]
         self.line(d, arch, INK, 1.5)
-        self.text(d, (3, 2.6), "THE %s" % self.game.upper(), self.small, EDGE, "lm")
+        self.text(d, (3, 2.6), "THE %s" % self.game.upper(), self.small, AMBER, "lm")
         self.text(d, (3, 5.4), "PLAYFIELD SCHEMATIC", fill=DIM, anchor="lm")
         self.text(d, (97, 2.6), "NOT TO SCALE", fill=DIM, anchor="rm")
         self.text(d, (97, 5.4), "POSITIONS BY EYE", fill=DIM, anchor="rm")
         # the apron
         apron = [(0.6, 180), (34, 193.5), (66, 193.5), (92, 180), (92, 199.4), (0.6, 199.4)]
-        d.polygon([self.xy(p) for p in apron], fill=(10, 18, 46))
+        d.polygon([self.xy(p) for p in apron], fill=(21, 23, 26))
         self.line(d, apron[:4], EDGE, 1.2)
 
         # lanes on the playfield first, the ramp (which passes over them) after
@@ -276,7 +279,7 @@ class Field:
                 if spec.get("rails"):
                     half = spec["rails"] / 2.0
                     left, right = beside(pts, half), beside(pts, -half)
-                    colour = CORAL if is_over else EDGE
+                    colour = AMBER if is_over else EDGE
                     od.polygon([self.xy(p) for p in left + right[::-1]], fill=colour + ((46,) if is_over else (20,)))
                     im.paste(Image.alpha_composite(im.convert("RGBA"), over).convert("RGB"))
                     od.rectangle((0, 0) + over.size, fill=(0, 0, 0, 0))
@@ -293,23 +296,23 @@ class Field:
                                 self.circle(d, flare, 0.8, fill=PAPER, outline=STEEL, width=0.8)
                     if is_over:                                    # the ramp's cross ribs, like the clear plastic's
                         for n in range(6, len(pts) - 2, 7):
-                            self.line(d, [left[n], right[n]], (150, 74, 80), 0.5)
-                        self.line(d, [left[0], right[0]], CORAL, 2.0)        # the flap at its entrance
-                self.dashes(d, pts + [tuple(p) for p in spec.get("tail") or []], FAINT if spec.get("rails") else (48, 64, 110), 0.6)
+                            self.line(d, [left[n], right[n]], (120, 88, 40), 0.5)
+                        self.line(d, [left[0], right[0]], AMBER, 2.0)        # the flap at its entrance
+                self.dashes(d, pts + [tuple(p) for p in spec.get("tail") or []], FAINT if spec.get("rails") else (60, 65, 71), 0.6)
                 step = 16 if spec.get("rails") else 12
                 for n in range(step // 2, len(pts) - 1, step):              # which way the ball runs
                     self.arrow(d, pts[n], pts[n + 1], 1.1, DIM if spec.get("rails") else FAINT)
                 label = spec.get("label")
                 if label:
-                    self.text(d, label["at"], label["text"], fill=CORAL if is_over else EDGE)
-        self.dashes(d, self.launch, (48, 64, 110), 0.6)
+                    self.text(d, label["at"], label["text"], fill=AMBER if is_over else INK)
+        self.dashes(d, self.launch, (60, 65, 71), 0.6)
         for n in range(8, len(self.launch) - 1, 14):
             self.arrow(d, self.launch[n], self.launch[n + 1], 1.1, FAINT)
 
         # pop bumpers and slingshots
         for pop in m.get("pops", []):
-            self.circle(d, pop, 5.6, fill=(12, 22, 54), outline=INK, width=1.3)
-            self.circle(d, pop, 4.0, outline=EDGE, width=0.8)
+            self.circle(d, pop, 5.6, fill=FILL, outline=INK, width=1.3)
+            self.circle(d, pop, 4.0, outline=CORAL, width=0.8)
             self.circle(d, pop, 1.6, outline=DIM, width=0.8)
             for a in range(0, 360, 45):
                 self.line(d, [(pop[0] + 4.0 * math.cos(math.radians(a)), pop[1] + 4.0 * math.sin(math.radians(a))),
@@ -317,7 +320,7 @@ class Field:
         if m.get("pops"):
             self.text(d, (sum(p[0] for p in m["pops"]) / len(m["pops"]), 37.5), "POP BUMPERS", fill=DIM)
         for tri in m.get("slings", []):
-            d.polygon([self.xy(p) for p in tri], fill=(12, 22, 54), outline=INK, width=int(1.3 * S))
+            d.polygon([self.xy(p) for p in tri], fill=FILL, outline=INK, width=int(1.3 * S))
             cx, cy = sum(p[0] for p in tri) / 3.0, sum(p[1] for p in tri) / 3.0
             inner = [(cx + (p[0] - cx) * 0.55, cy + (p[1] - cy) * 0.55) for p in tri]
             d.polygon([self.xy(p) for p in inner], outline=FAINT)
@@ -342,21 +345,21 @@ class Field:
             elif kind == "scoop":
                 x, y = self.xy(at)
                 w, h = self.u(5.2), self.u(4.4)
-                d.rounded_rectangle((x - w, y - h, x + w, y + h), self.u(2.2), fill=(4, 8, 22), outline=INK, width=int(1.4 * S))
-                d.rounded_rectangle((x - w * 0.62, y - h * 0.6, x + w * 0.62, y + h * 0.6), self.u(1.4), outline=EDGE, width=S)
+                d.rounded_rectangle((x - w, y - h, x + w, y + h), self.u(2.2), fill=HOLE, outline=INK, width=int(1.4 * S))
+                d.rounded_rectangle((x - w * 0.62, y - h * 0.6, x + w * 0.62, y + h * 0.6), self.u(1.4), outline=CORAL, width=S)
             elif kind == "saucer":
                 size = mech.get("size", 4.6)
-                self.circle(d, at, size, fill=(4, 8, 22), outline=INK, width=1.4)
-                self.circle(d, at, size * 0.65, outline=EDGE, width=0.8)
+                self.circle(d, at, size, fill=HOLE, outline=INK, width=1.4)
+                self.circle(d, at, size * 0.65, outline=CORAL, width=0.8)
             elif kind == "toy":                                    # a model that stands over the playfield: a dashed outline
                 w, h = mech["wide"] / 2.0, mech["tall"] / 2.0
                 box = [(at[0] - w, at[1] - h), (at[0] + w, at[1] - h), (at[0] + w, at[1] + h), (at[0] - w, at[1] + h), (at[0] - w, at[1] - h)]
-                self.dashes(d, box, (110, 124, 170), 0.7, 1.6, 1.2)
-                self.text(d, (at[0], at[1] - h + 2.2), mech.get("label", ""), fill=(132, 146, 190))
-                self.text(d, (at[0], at[1] - h + 4.6), mech.get("note", ""), fill=(132, 146, 190))
+                self.dashes(d, box, (104, 110, 116), 0.7, 1.6, 1.2)
+                self.text(d, (at[0], at[1] - h + 2.2), mech.get("label", ""), fill=(120, 126, 132))
+                self.text(d, (at[0], at[1] - h + 4.6), mech.get("note", ""), fill=(120, 126, 132))
             elif kind == "captive":
                 a, b = mech["from"], mech["to"]
-                for colour, wide in ((INK, 5.2), ((4, 8, 22), 4.4)):          # a short lane closed at both ends
+                for colour, wide in ((INK, 5.2), (HOLE, 4.4)):          # a short lane closed at both ends
                     d.line([self.xy(a), self.xy(b)], fill=colour, width=int(self.u(wide)))
                     for end in (a, b):
                         self.circle(d, end, wide / 2.0, fill=colour)
@@ -365,18 +368,18 @@ class Field:
                 at = ((a[0] + b[0]) / 2.0 - 9, (a[1] + b[1]) / 2.0 + 1.5)
             elif kind == "spinner":
                 self.line(d, [(at[0] - 3.4, at[1]), (at[0] + 3.4, at[1])], STEEL, 0.8)
-                self.bar(d, at, 4.4, 0, (30, 44, 92), STEEL, 2.0)
+                self.bar(d, at, 4.4, 0, (42, 47, 53), STEEL, 2.0)
             elif kind == "post":
                 self.circle(d, at, 1.5, fill=PAPER, outline=STEEL, width=1.0)
                 self.line(d, [(at[0] - 1.0, at[1]), (at[0] + 1.0, at[1])], STEEL, 0.6)
                 self.line(d, [(at[0], at[1] - 1.0), (at[0], at[1] + 1.0)], STEEL, 0.6)
             elif kind == "launcher":
                 x, y = self.xy(at)
-                d.rectangle((x - self.u(1.9), y - self.u(2.0), x + self.u(1.9), y + self.u(5.5)), fill=(12, 22, 54), outline=STEEL, width=S)
+                d.rectangle((x - self.u(1.9), y - self.u(2.0), x + self.u(1.9), y + self.u(5.5)), fill=FILL, outline=STEEL, width=S)
                 self.arrow(d, (at[0], at[1] - 3.5), (at[0], at[1] - 8), 1.6, STEEL)
             elif kind == "trough":
                 x, y = self.xy(at)
-                d.rounded_rectangle((x - self.u(11), y - self.u(2.2), x + self.u(11), y + self.u(2.2)), self.u(2.2), fill=(4, 8, 22), outline=STEEL, width=S)
+                d.rounded_rectangle((x - self.u(11), y - self.u(2.2), x + self.u(11), y + self.u(2.2)), self.u(2.2), fill=HOLE, outline=STEEL, width=S)
             label, note = mech.get("label"), mech.get("note")
             if kind == "scoop":
                 self.text(d, (at[0], at[1] + 6.4), label or "", fill=DIM)
@@ -439,7 +442,7 @@ class Field:
         at, label = lamp["at"], lamp.get("name", "")
         color = self.lights.get(name, (0, 0, 0))
         lit = max(color) > 20
-        dark, edge = (20, 30, 70), INK if lit else FAINT
+        dark, edge = (34, 38, 43), INK if lit else FAINT
         fill = color if lit else dark
         if lit:                                        # the glow round a lit insert
             self.circle(d, at, 5.0 if lamp.get("big") else 3.6, fill=tuple(PAPER[n] + (color[n] - PAPER[n]) // 4 for n in range(3)))
@@ -483,17 +486,17 @@ class Field:
         for n, pop in enumerate(m.get("pops", [])):
             name = ("s_pop_left", "s_pop_right", "s_pop_lower")[n] if n < 3 else ""
             if hot(name, 0.18):
-                self.circle(d, pop, 6.6, outline=CORAL, width=1.6)
-                self.circle(d, pop, 4.0, fill=CORAL)
+                self.circle(d, pop, 6.6, outline=FIRE, width=1.6)
+                self.circle(d, pop, 4.0, fill=FIRE)
         for name, tri in zip(("s_sling_left", "s_sling_right"), m.get("slings", [])):
             if hot(name, 0.18):
-                d.polygon([self.xy(p) for p in tri], fill=CORAL, outline=INK)
+                d.polygon([self.xy(p) for p in tri], fill=FIRE, outline=INK)
         for mech in m.get("mechs", []):
             if mech["kind"] == "shaker":
                 x, y = self.xy(mech["at"])
                 on = now < self.shaking
                 d.rounded_rectangle((x - self.u(7), y - self.u(1.9), x + self.u(7), y + self.u(1.9)), self.u(1.9),
-                                    fill=CORAL if on else (12, 22, 54), outline=CORAL if on else FAINT, width=S)
+                                    fill=CORAL if on else FILL, outline=CORAL if on else FAINT, width=S)
                 d.text((x, y), mech.get("label", "SHAKER"), font=self.tiny, fill=PAPER if on else DIM, anchor="mm")
         # switches: targets are bars, lanes are slots, a ball device shows its ball, the rest are diamonds
         banks = [mech for mech in m.get("mechs", []) if mech["kind"] in ("bank", "standup")]
@@ -502,21 +505,21 @@ class Field:
             x, y = self.xy(at)
             if "target" in name or name == "s_extra_ball":
                 bank = min(banks, key=lambda b: math.hypot(b["at"][0] - at[0], b["at"][1] - at[1])) if banks else {}
-                self.bar(d, at, 4.4, bank.get("turn", 0), YELLOW if on else (30, 44, 92), YELLOW if on else INK, 1.5)
+                self.bar(d, at, 4.4, bank.get("turn", 0), YELLOW if on else (42, 47, 53), INK if on else KEY_DIM, 1.5)
             elif by == "drain":
                 self.circle(d, at, 1.9, fill=STEEL if self.switches.get(name, 0) else None, outline=STEEL if self.switches.get(name, 0) else FAINT, width=0.8)
             elif spot.get("holds"):
                 if self.switches.get(name, 0):
                     self.circle(d, at, 2.0, fill=STEEL, outline=PAPER)
                 elif on:                                           # just kicked out
-                    self.circle(d, at, 5.6, outline=CORAL, width=1.6)
+                    self.circle(d, at, 5.6, outline=FIRE, width=1.6)
             elif by in ("fall", "pass", "lane", "bounce"):
                 if by != "bounce":
                     w, h = self.u(0.75), self.u(2.2)
-                    d.rounded_rectangle((x - w, y - h, x + w, y + h), w, fill=YELLOW if on else PAPER, outline=YELLOW if on else DIM, width=S)
+                    d.rounded_rectangle((x - w, y - h, x + w, y + h), w, fill=YELLOW if on else PAPER, outline=INK if on else KEY_DIM, width=S)
             else:
                 r = self.u(1.5)
-                d.polygon([(x, y - r), (x + r, y), (x, y + r), (x - r, y)], fill=YELLOW if on else PAPER, outline=YELLOW if on else DIM)
+                d.polygon([(x, y - r), (x + r, y), (x, y + r), (x - r, y)], fill=YELLOW if on else PAPER, outline=INK if on else KEY_DIM)
         for side, flip in m["flippers"].items():
             up = self.switches.get("s_flipper_" + side, 0) or now - self.flipped.get(side, 0) < 0.18
             self.flipper(d, flip, side, up)
@@ -631,6 +634,14 @@ async def web(reader, writer, field):
                 await asyncio.sleep(1 / FPS)
         except (ConnectionError, asyncio.CancelledError):
             pass
+    elif path == "/favicon.ico" or path.startswith("/fonts/"):
+        # the game's icon, and the page's fonts (IBM Plex, in tools/devfonts)
+        file = (ROOT / "machines" / field.game / "art" / "icon.ico" if path == "/favicon.ico"
+                else ROOT / "tools" / "devfonts" / pathlib.PurePosixPath(path).name)
+        if file.is_file():
+            answer(file.read_bytes(), "image/x-icon" if path == "/favicon.ico" else "font/woff2")
+        else:
+            writer.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
     elif path == "/layout":
         answer(json.dumps(devconsole.layout(field, field.game)).encode(), "application/json")
     elif path == "/state":

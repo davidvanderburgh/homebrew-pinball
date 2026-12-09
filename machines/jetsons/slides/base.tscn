@@ -360,6 +360,14 @@ text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
 
+[node name="Land" type="ColorRect" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 850.0
+offset_bottom = 640.0
+color = Color(1, 1, 1, 0)
+
 [node name="Set" type="NinePatchRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 0.0

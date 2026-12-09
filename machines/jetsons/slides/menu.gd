@@ -5,9 +5,10 @@ extends Control
 ##
 ## hud.gd calls show_menu(menu, pick, variant) with the picker's values:
 ## menu is "WHO:TITLE|colour|blurb/TITLE|colour|blurb;WHO:...", pick the
-## character and variant which of their episodes. When the menu comes up it
-## spins the ring and lands on that episode (the picker draws it at random, so
-## no episode is favoured); after that each flipper press glides one card.
+## character and variant which of their episodes. When the menu comes up the
+## machine tunes in: every card shows static while the ring spins, then the
+## static clears on the episode it lands on (the picker draws it at random, so
+## no episode is favoured). After that each flipper press glides one card.
 ##
 ## A card shows the episode's thumbnail (res://thumbs/<name>.png, made by
 ## tools/media/thumbs.py) and, once the ring has settled on it, loops the first
@@ -19,8 +20,17 @@ const STEP := 236.0                   # from one card's middle to the next
 const BIG := 1.14                     # the chosen card's size; the others are SMALL
 const SMALL := 0.78
 const GLIDE := 0.38                   # seconds one step takes
-const SPIN := 3.2                     # seconds the opening spin takes
-const TURNS := 2                      # times round the ring the spin goes before it lands
+const SPIN := 1.7                     # seconds the opening spin takes (the picker locks the flippers for 1.8)
+const TURNS := 1                      # times round the ring the spin goes before it lands
+const STATIC := """shader_type canvas_item;
+float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	float t = floor(TIME * 24.0);
+	float snow = grain(floor(UV * vec2(96.0, 76.0)) + t);
+	float band = smoothstep(0.0, 0.12, abs(fract(UV.y * 1.5 - TIME * 1.7) - 0.5) - 0.3);
+	float line = 0.85 + 0.15 * sin(UV.y * 260.0);
+	COLOR = vec4(vec3(mix(0.12, 1.0, snow) * mix(0.55, 1.0, band) * line), COLOR.a);
+}"""
 const LOOP := 5.9                     # seconds of the clip the chosen card repeats (its first scene)
 const NAVY := Color(0.05, 0.1, 0.27)
 const CREAM := Color(1.0, 0.97, 0.84)
@@ -36,6 +46,8 @@ var _info: Array[Dictionary] = []     # per card: who, title, name, color, blurb
 var _chosen := -1                     # the card the picker says is chosen
 var _named := -1                      # the card whose name and blurb are showing
 var _fresh := true                    # the menu has just come up: spin
+var _tuning := false                  # the opening spin is on: static on every card, no names
+var _snow: ShaderMaterial
 var _move: Tween
 var _time := 0.0
 var _settle := 0.0                    # seconds until the chosen card starts its clip
@@ -48,6 +60,10 @@ var _hole: Control                    # holds the video, clipped to the card's s
 
 
 func _ready() -> void:
+	var shader := Shader.new()
+	shader.code = STATIC
+	_snow = ShaderMaterial.new()
+	_snow.shader = shader
 	var by := CARD.x / ART
 	_hole = Control.new()
 	_hole.clip_contents = true
@@ -117,7 +133,7 @@ func _lay_out() -> void:
 		card.get_node("Bar").modulate.a = (0.75 + 0.25 * sin(_time * 5.0)) if pulsing else 1.0
 	$Back.position.x = -150.0 + 90.0 * cos(at * TAU / count)                  # the backdrop drifts behind
 	var front := posmod(roundi(at), count)
-	if front != _named:
+	if front != _named and not _tuning:
 		_named = front
 		var info := _info[front]
 		$Who.text = info["who"]
@@ -174,6 +190,13 @@ func _card(info: Dictionary) -> Control:
 	shot.position = screen.position
 	shot.size = screen.size
 	card.add_child(shot)
+	var snow := ColorRect.new()            # static, while the machine is tuning in
+	snow.name = "Static"
+	snow.material = _snow
+	snow.position = screen.position
+	snow.size = screen.size
+	snow.visible = _tuning
+	card.add_child(snow)
 	var frame := TextureRect.new()
 	frame.name = "Frame"
 	frame.texture = _frame
@@ -213,7 +236,33 @@ func _go(index: int) -> void:
 func _spin(index: int) -> void:
 	var count := _cards.size()
 	at = index - TURNS * count - count / 2.0
+	_tune(true)
 	_glide(float(index), SPIN, Tween.TRANS_QUART)
+	_move.tween_callback(_tune.bind(false))
+
+
+## Tuning in: static on every screen and no names, so it is plain the machine is choosing. Off: the
+## static clears with a flash and the episode it landed on is named.
+func _tune(on: bool) -> void:
+	_tuning = on
+	for card in _cards:
+		var snow: ColorRect = card.get_node("Static")
+		snow.visible = true
+		snow.modulate.a = 1.0
+		if not on:
+			var clear := create_tween()
+			clear.tween_property(snow, "modulate:a", 0.0, 0.25)
+			clear.tween_callback(snow.hide)
+	$Title.text = "Tuning in..." if on else "Choose your episode"
+	$How.visible = not on
+	$Count.visible = not on
+	if on:
+		$Who.text = ""
+		$Blurb.text = "The set is picking where you start"
+	else:
+		_named = -1                                   # name the one it landed on
+		$Land.color.a = 0.8
+		create_tween().tween_property($Land, "color:a", 0.0, 0.4)
 
 
 func _glide(to: float, seconds: float, curve: Tween.TransitionType) -> void:

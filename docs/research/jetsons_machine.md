@@ -419,8 +419,9 @@ Elsewhere on the playfield, as far as the photos show:
 
 ### The display
 
-- The stock display is a small panel in the speaker board, under the backglass. Measured off the photo its
-  opening is about twice as wide as it is tall (roughly 2:1), not 16:9.
+- The stock display is a small panel in the speaker board, under the backglass. It is exactly 2:1: 294 of the
+  295 videos in the stock code (Jetsons_Code.zip, DMD folder) are 128x64 pixels, 8-bit colour, and one is 128x32.
+  So the opening is twice as wide as it is tall, not 16:9.
 - The backglass shows the show's logo, so the HUD does not need it.
 - A larger monitor will sit behind the opening and only the part behind the cut-out will show (David,
   2026-12-08). The HUD is drawn in a 1920x960 visible window; `machines/jetsons/display.cfg` places it on the

@@ -1,7 +1,7 @@
 extends Control
 ## The part of the monitor that shows through the cabinet's cut-out. Everything
-## on the display is drawn inside this, 1920 wide by 960 tall (the cut-out is
-## about twice as wide as it is tall), and this places and sizes it on the
+## on the display is drawn inside this, 1920 wide by 960 tall (the stock display
+## is 128x64, exactly twice as wide as it is tall), and this places and sizes it on the
 ## monitor from res://display.cfg:
 ##
 ##   [visible]

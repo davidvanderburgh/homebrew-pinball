@@ -32,6 +32,8 @@ player_vars:
   profile_entry: {initial_value: '', value_type: str}
   profile_choosing: {initial_value: 0}
   trophy_last: {initial_value: '', value_type: str}       # NAME|text of the last trophy won
+  locks_state: {initial_value: '', value_type: str}       # shot:1,shot:0 while balls are being locked (pincore.stages)
+  locks_note: {initial_value: '', value_type: str}        # what the next multiball still needs (pincore.picker)
   intro_on: {initial_value: 0}                            # 1 while a player's intro plays (pincore.picker)
   challenge: {initial_value: 0}                           # 1 in a challenge game (pincore.challenge)
   coop: {initial_value: 0}                                # 1 in a co-op game (pincore.picker)

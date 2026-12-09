@@ -37,7 +37,7 @@ BASE_MODE = "base"
 #: player values the HUD reads, and what they are between episodes
 HUD = {"episode_on": 0, "episode_title": "", "episode_stage": 0, "episode_stages": 0,
        "episode_stage_title": "", "episode_goal": "", "episode_value": 0,
-       "episode_time": -1, "episode_stat": "", "episode_lit": ""}
+       "episode_time": -1, "episode_stat": "", "episode_lit": "", "locks_state": ""}
 
 
 class Stage:

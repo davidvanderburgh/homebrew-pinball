@@ -1,11 +1,14 @@
 """Jet Screamer Live: the multiball that playing both of the others lights, as the playfield says.
 
-Every shot is lit for a jackpot, any order, each worth more than the last.
+SOUND CHECK: lock one ball, in the scoop or the saucer, and a second is served with it.
+
+Then every shot is lit for a jackpot, any order, each worth more than the last.
 Collect all seven and the scoop is the ENCORE: a super jackpot, and the first
 encore adds a third ball. Then every shot lights again. It lasts until one
 ball is left.
 """
 from pincore.staged import Stage, StagedMode
+from pincore.stages import park
 
 EVERY = ("scoop", "captive", "orbit_left", "ramp", "loop", "saucer", "orbit_right")
 JACKPOT, STEP, ENCORE = 2000000, 250000, 10000000
@@ -54,5 +57,6 @@ class JetScreamer(StagedMode):
     voice = "cheer"
     music = "music_bed_7"
     multiball = "mb_jetscreamer"
-    resumes = 0
-    stages = (Concert,)
+    resumes = 1
+    stages = (park("SOUND CHECK", "LOCK A BALL IN THE SCOOP OR THE SAUCER", ("scoop", "saucer"),
+                   need=1, points=2000000), Concert)

@@ -12,6 +12,6 @@ multiballs:
     ball_count: 2
     ball_count_type: total
     shoot_again: 12s
-    start_events: mode_jetscreamer_started
+    start_events: jetscreamer_multiball_start
     add_a_ball_events: jetscreamer_add_a_ball
     add_a_ball_shoot_again: 8s

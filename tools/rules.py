@@ -146,6 +146,7 @@ def main(game):
         bonus=rows([(i["label"].title() + (" (whole game)" if i.get("keep") else " (this ball)"), money(i["each"]) + " each")
                     for i in bonus["items"]]),
         most_x=bonus["most_x"], first=after[0],
+        extra_at=" and ".join(str(n) for n in settings["extra_ball"]["at"]),
         trophies=rows([(t["name"].title(), t["text"]) for t in settings.get("trophies", [])]))
     out = ROOT / "docs" / "rules" / (game + "_rules.html")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -202,7 +203,7 @@ A drain keeps your place once: the next ball carries on at the stage reached. A 
 <table><tr><th>Character</th><th>Episode</th><th>Stage 1</th><th>Stage 2</th><th>Stage 3</th></tr>%(episodes)s</table>
 
 <h2>The multiballs</h2>
-<p>A multiball takes the place of the next episode. Jackpots score as they are made, and it ends when one ball is left. The first starts at %(first)s characters lit.</p>
+<p>A multiball takes the place of the next episode. Each opens by <b>locking balls</b> at the scoop and the saucer: the locks are virtual, so the ball comes straight back out, and a lock made is kept through a drain. The display shows the locks, and before any are open, what the next multiball still needs. Jackpots score as they are made, and it ends when one ball is left. The first starts at %(first)s characters lit.</p>
 <div class=cards>%(wizards)s</div>
 
 <div class=two>
@@ -220,6 +221,11 @@ Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
 <li>Hold <b>both flippers while pressing Start</b>, or turn on the operator setting "Co-op play".</li>
 <li>Up to four players share one season: episodes won, multiballs played and the episode in progress pass from each player's ball to the next player's.</li>
 <li>Only the first player chooses an episode. Scores stay each player's own.</li>
+</ul></div>
+<div><h2>Extra ball</h2>
+<ul>
+<li>Lit at the <b>lower left target</b> when a player has won %(extra_at)s episodes, once for each.</li>
+<li>Hit the target while it is lit for an extra ball: Jet Again lights, and that player shoots again.</li>
 </ul></div>
 <div><h2>Saved players</h2>
 <ul>

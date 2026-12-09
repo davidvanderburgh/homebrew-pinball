@@ -1,6 +1,8 @@
 """Spacely vs Cogswell: the three-ball multiball after three characters.
 
-The two bosses each own a side of the playfield: Spacely the left (scoop,
+BOARD MEETING: lock a ball with each boss, Spacely's scoop and Cogswell's saucer.
+
+Then the two bosses each own a side of the playfield: Spacely the left (scoop,
 captive ball, left orbit), Cogswell the right (saucer, right orbit, Elroy's
 loop). Only the side of the boss who is behind is lit, so jackpots alternate
 left, right, left. Each one in a row is worth more (up to six times); a shot
@@ -9,6 +11,7 @@ starts again. At three in a row the ramp lights for the MERGER, a super
 jackpot of the whole run. It lasts until one ball is left.
 """
 from pincore.staged import Stage, StagedMode
+from pincore.stages import park
 
 SIDES = {"SPACELY": ("scoop", "captive", "orbit_left"), "COGSWELL": ("saucer", "orbit_right", "loop")}
 JACKPOT, MERGER, TOP = 2000000, 5000000, 6
@@ -66,5 +69,6 @@ class Rivals(StagedMode):
     voice = "cheer"
     music = "music_bed_4"
     multiball = "mb_rivals"
-    resumes = 0
-    stages = (TugOfWar,)
+    resumes = 1
+    stages = (park("BOARD MEETING", "LOCK A BALL WITH EACH BOSS: THE SCOOP AND THE SAUCER", ("scoop", "saucer"),
+                   points=3000000), TugOfWar)

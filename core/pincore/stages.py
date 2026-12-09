@@ -152,6 +152,53 @@ class _Finish(Stage):
             self.mode.win(self.mode.value * self.times)
 
 
+class _Park(Stage):
+    """Lock balls to start a multiball. The locks are VIRTUAL: nothing on the playfield keeps a ball.
+
+    Each listed shot is lit; a ball made there is counted as locked and comes straight back out as it
+    always does. With `need` locked the mode's multiball starts (on `<mode>_multiball_start`) and serves
+    its balls from the trough. Locks made are kept through a drain, as the episode's place is. For the
+    display: player values locks_state ("shot:1,shot:0", 1 for a lock made there) and locks_need.
+    """
+    shots, need, points = (), 2, 3000000
+
+    def start(self):
+        self.memory.setdefault("locked", [])
+        self._show()
+
+    def _open(self):
+        return [shot for shot in self.shots if shot not in self.memory["locked"]]
+
+    def _show(self):
+        self.light(*self._open())
+        self.mode.player["locks_state"] = ",".join("%s:%d" % (shot, shot in self.memory["locked"]) for shot in self.shots)
+        self.mode.player["locks_need"] = self.need
+
+    def shot(self, name):
+        locked = self.memory["locked"]
+        if name not in self._open() or len(locked) >= self.need:
+            return
+        locked.append(name)
+        self.jackpot(self.points)
+        self._show()
+        if len(locked) >= self.need:
+            self.light()
+            self.say(goal="LOCKED  -  HERE THEY COME")
+            self.mode.delay.add(1500, self._go, "park_go")       # a moment to see the last lock land
+        else:
+            left = self.need - len(locked)
+            self.say(goal="%d LOCKED  -  %d MORE: THE %s" % (len(locked), left, " OR THE ".join(s.upper() for s in self._open())))
+
+    def _go(self):
+        self.mode.player["locks_state"] = ""
+        self.mode.machine.events.post("%s_multiball_start" % self.mode.name)
+        self.done()
+
+
+def park(title, goal, shots, need=None, points=3000000):
+    """Lock `need` balls (virtual locks) at these shots, one each, to start the mode's multiball."""
+    return _stage(_Park, title, goal, shots=tuple(shots), need=need or len(shots), points=points)
+
 def collect(title, goal, shots, need=3, points=1000000, seconds=0):
     """Make `need` of these shots, any of them, repeats allowed."""
     return _stage(_Collect, title, goal, shots=tuple(shots), need=need, points=points, seconds=seconds)

@@ -7,6 +7,8 @@ extends MPFSlide
 ##                score, a dot for each episode they have won and, for the
 ##                player at the flippers (the lit one), the ball number
 ## An award or a new stage takes the television over for a moment (`_card`).
+## Nothing on it changes without moving: a number rolls up to its new value, words slide out and in, a
+## button or a lock pops and throws a ring, points float up from what earned them, a loss shakes.
 ## It reads MPF ten times a second.
 
 const NAVY := Color(0.05, 0.1, 0.27)
@@ -26,6 +28,17 @@ var _said := ""         # what the last card announced
 var _won := -1          # episodes won when last looked
 var _value := 0         # the running episode's value when last looked
 var _title := ""        # and its title
+var _dt := 0.0
+var _scores := [0.0, 0.0, 0.0, 0.0]     # the score showing in each seat, rolling up to the real one
+var _worth := 0.0                       # the episode value showing ...
+var _worth_to := -1                     # ... and where it is going; -1 while that tile shows words
+var _dots := [0, 0, 0, 0]               # dots showing in each seat
+var _george := [false, false, false, false, false, false]
+var _spelled := 0
+var _locks := ""                        # the locks when last looked
+var _extra := ""                        # "player:lit:count" of the extra ball when last looked
+var _clock := -1
+var _seat := 0
 var _intro := false     # the intro is playing
 var _homes := {}        # where each piece of the HUD lives, for the fanfare to bring it back to
 var _fly: Tween
@@ -44,7 +57,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_dt = delta
 	_since += delta
+	if _worth_to >= 0:                               # the episode value rolls up to what it is worth now
+		_worth = _roll(_worth, float(_worth_to), delta)
+		$View/Worth/Main.text = _commas(int(round(_worth)))
+		$View/Worth/Main.add_theme_font_size_override("font_size", _fit($View/Worth/Main, 50, 0.0))
 	if _since >= 0.1:
 		_since = 0.0
 		_read()
@@ -81,8 +99,13 @@ func _seats(up: int, playing: int) -> void:
 			dot.visible = d <= done.size()
 			if dot.visible:
 				dot.self_modulate = Color.html(done[d - 1])
+				if d > _dots[n - 1] and _dots[n - 1] < 8:        # a new dot: an episode just won
+					_pop(dot, 3.0, 0.8)
+					_ring(dot, Color.html(done[d - 1]))
+		_dots[n - 1] = done.size()
 		if in_game:
-			score.text = _commas(int(MPF.game.players[n - 1].get("score", 0)))
+			_scores[n - 1] = _roll(_scores[n - 1], float(int(MPF.game.players[n - 1].get("score", 0))), _dt)
+			score.text = _commas(int(round(_scores[n - 1])))
 			score.add_theme_font_size_override("font_size", _fit(score, 56 if is_up else 42, 8.0))
 			score.add_theme_color_override("font_color", NAVY if is_up else CREAM)
 		else:
@@ -123,6 +146,10 @@ func _read() -> void:
 		return
 	_up = int(p.get("number", 1))
 	_ball = int(p.get("ball", 1))
+	if _up != _seat:                                 # the turn passes: that player's screen jumps
+		if _seat != 0:
+			_pop($View/Bar.get_node("P%d" % _up), 1.12, 0.6)
+		_seat = _up
 	var won := int(p.get("episodes_won", 0))
 
 	_menu(p)
@@ -142,6 +169,14 @@ func _read() -> void:
 	if in_episode:
 		_value = value
 		var title := str(p.get("episode_title", ""))
+		if _worth_to < 0 or title != _title:         # a new episode: its value starts where it is
+			_worth = float(value)
+		elif value > _worth_to:                      # a shot built it: the points float up off the tile
+			_float("+" + _commas(value - _worth_to), $View/Worth, Color(1.0, 0.86, 0.3))
+			_pop($View/Worth/Main, 1.16, 0.45)
+		elif value < _worth_to:                      # it was cut: the tile shakes
+			_shake($View/Worth)
+		_worth_to = value
 		_title = title
 		var stage := str(p.get("episode_stage_title", ""))
 		var goal := str(p.get("episode_goal", ""))
@@ -149,14 +184,18 @@ func _read() -> void:
 		var left := int(p.get("episode_time", -1))
 		$View/Now/Head.text = "NOW SHOWING"
 		$View/Now/Clock.text = "0:%02d" % left if left >= 0 else ""
-		$View/Now/Main.text = title.capitalize()
-		$View/Now/Sub.text = "%s\n%s" % [stage_of, stage]
+		if left != _clock:                           # the last five seconds tick, bigger and red
+			var late: bool = left >= 0 and left <= 5
+			$View/Now/Clock.add_theme_color_override("font_color", Color(0.95, 0.38, 0.35) if late else Color(1.0, 0.58, 0.2))
+			if late:
+				_pop($View/Now/Clock, 1.7, 0.5)
+			_clock = left
+		_swap($View/Now/Main, title.capitalize())
+		_swap($View/Now/Sub, "%s\n%s" % [stage_of, stage])
 		$View/Goal/Head.text = "GOAL"
-		$View/Goal/Main.text = goal
+		_swap($View/Goal/Main, goal)
 		$View/Worth/Head.text = "EPISODE VALUE"
-		$View/Worth/Main.text = _commas(value)
-		$View/Worth/Main.add_theme_font_size_override("font_size", _fit($View/Worth/Main, 50, 0.0))
-		$View/Worth/Sub.text = str(p.get("episode_stat", ""))
+		_swap($View/Worth/Sub, str(p.get("episode_stat", "")))
 		$View/TV/Clip.show_clip(["%s/%s" % [_slug(title), _slug(stage)], "%s/episode" % _slug(title), "idle"])
 		if stage != _said:
 			_said = stage
@@ -164,15 +203,16 @@ func _read() -> void:
 	else:
 		$View/Now/Head.text = "NOW SHOWING"
 		$View/Now/Clock.text = ""
-		$View/Now/Main.text = "Episode is lit!" if ready else "Station break"
-		$View/Now/Sub.text = "" if ready else "NO EPISODE ON THE AIR"
+		_worth_to = -1
+		_swap($View/Now/Main, "Episode is lit!" if ready else "Station break")
+		_swap($View/Now/Sub, "" if ready else "NO EPISODE ON THE AIR")
 		$View/Goal/Head.text = "SHOOT"
-		$View/Goal/Main.text = "THE SCOOP TO START THE EPISODE" if ready else "THE SIX TARGETS TO SPELL GEORGE"
+		_swap($View/Goal/Main, "THE SCOOP TO START THE EPISODE" if ready else "THE SIX TARGETS TO SPELL GEORGE")
 		$View/Worth/Head.text = "COMING UP"
 		var coming := str(p.get("episode_next", ""))
 		$View/Worth/Main.text = coming if coming != "" else "A NEW EPISODE"
 		$View/Worth/Main.add_theme_font_size_override("font_size", _fit($View/Worth/Main, 50, 0.0))
-		$View/Worth/Sub.text = ""
+		_swap($View/Worth/Sub, "")
 		$View/TV/Clip.show_clip(["idle"])
 		if ready and _said != "lit":
 			_said = "lit"
@@ -189,12 +229,28 @@ func _read() -> void:
 		button.get_node("Burst").visible = lit
 		button.get_node("Dome").modulate = Color(1, 1, 1) if lit else BUTTON_OFF
 		button.get_node("Letter").add_theme_color_override("font_color", CREAM if lit else DIM_TEXT)
-	$View/George/Hint.text = "SPELL GEORGE: +2,000,000 TO THE EPISODE" if spelled < 6 else "BOOST!"
+		if lit and not _george[n - 1]:               # a letter hit: its button jumps and throws a ring
+			_pop(button, 1.5, 0.6)
+			_ring(button, CREAM)
+		_george[n - 1] = lit
+	if _spelled >= 5 and spelled == 0:               # all six: the row does a wave and the boost floats up
+		for n in range(1, 7):
+			var each: Control = $View/George/Buttons.get_node("B%d" % n)
+			each.pivot_offset = each.size / 2.0
+			var wave := create_tween()
+			wave.tween_interval(0.07 * n)
+			wave.tween_property(each, "scale", Vector2.ONE * 1.45, 0.12).set_trans(Tween.TRANS_SINE)
+			wave.tween_property(each, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_float("BOOST!  +2,000,000", $View/George/Buttons, Color(1.0, 0.58, 0.2), 46)
+	_spelled = spelled
+	var hint := "SPELL GEORGE: +2,000,000 TO THE EPISODE"
 
 	# skill shots: on for a few seconds after the launch
 	if int(p.get("skill_on", 0)) == 1:
 		var lane: String = ["LEFT", "MIDDLE", "RIGHT"][clampi(int(p.get("skill_lane", 0)), 0, 2)]
-		$View/George/Hint.text = "SKILL SHOT: THE %s TOP LANE\nFLIPPERS MOVE IT  -  RAMP FOR THE SUPER" % lane
+		hint = "SKILL SHOT: THE %s TOP LANE\nFLIPPERS MOVE IT  -  RAMP FOR THE SUPER" % lane
+	_swap($View/George/Hint, hint)
+	_locks_and_extra(p)
 	var skills := "%d:%d" % [_up, int(p.get("skill_count", 0))]
 	if _skills != "" and skills != _skills and skills.get_slice(":", 0) == _skills.get_slice(":", 0):
 		var made := str(p.get("skill_last", "")).split("|")
@@ -211,6 +267,147 @@ func _read() -> void:
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
 		$View/Now/Head.text = "NOW SHOWING  -  CHALLENGE"
+
+
+## Ball locks, and the extra ball. A dome for each place a ball can be locked: lit while one is there. Under
+## them, what to do: lock more, or (with nothing to lock yet) what the next multiball still needs. The
+## extra ball takes that line while it is lit.
+func _locks_and_extra(p: Dictionary) -> void:
+	var state := str(p.get("locks_state", ""))
+	var kept := [false, false]
+	var was := [false, false]
+	var bits := state.split(",", false)
+	var before := _locks.split(",", false)
+	for n in range(2):
+		var lock: Control = $View/George/Locks.get_node("L%d" % (n + 1))
+		if n < bits.size():
+			lock.get_node("Name").text = bits[n].get_slice(":", 0).to_upper()
+			kept[n] = bits[n].get_slice(":", 1) == "1"
+		if n < before.size():
+			was[n] = before[n].get_slice(":", 1) == "1"
+		lock.get_node("Dome").modulate = Color(1, 1, 1) if kept[n] else BUTTON_OFF
+		lock.get_node("Name").add_theme_color_override("font_color", CREAM if kept[n] else DIM_TEXT)
+		if state != _locks:
+			if kept[n] and not was[n]:               # a ball locked: the dome drops in and rings
+				lock.pivot_offset = lock.size / 2.0
+				lock.position.y = -30.0
+				var drop := create_tween()
+				drop.tween_property(lock, "position:y", 30.0, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+				_pop(lock.get_node("Dome"), 1.7, 0.7)
+				_ring(lock, Color(1.0, 0.86, 0.3))
+				_float("LOCKED!", lock, Color(1.0, 0.86, 0.3), 40)
+			elif was[n] and not kept[n] and state != "":    # a lock lost
+				_shake(lock)
+	_locks = state
+	var need := int(p.get("locks_need", 0)) - int(kept[0]) - int(kept[1])
+	var note := str(p.get("locks_note", ""))
+	var lit: bool = int(p.get("extra_lit", 0)) == 1
+	if lit:
+		note = "EXTRA BALL IS LIT\nTHE LOWER LEFT TARGET"
+	elif state != "":
+		note = "LOCK %d MORE TO START THE MULTIBALL" % need if need > 0 else "LOCKED: HERE THEY COME"
+	_swap($View/George/Locks/Note, note)
+	$View/George/Locks/Note.add_theme_color_override("font_color",
+			Color(1.0, 0.86, 0.3).lerp(CREAM, 0.5 + 0.5 * sin(_time * 7.0)) if lit else CREAM)
+	var extra := "%d:%d:%d" % [_up, int(lit), int(p.get("extra_count", 0))]
+	if _extra != "" and extra != _extra and extra.get_slice(":", 0) == _extra.get_slice(":", 0):
+		if int(extra.get_slice(":", 2)) > int(_extra.get_slice(":", 2)):
+			_card("JET AGAIN", "EXTRA BALL", "YOU SHOOT AGAIN")
+		elif lit:
+			_card("TWO EPISODES WON" if int(p.get("episodes_won", 0)) < 6 else "SIX EPISODES WON", "EXTRA BALL IS LIT", "SHOOT THE LOWER LEFT TARGET")
+	_extra = extra
+
+
+# ---- how things move ----
+## A number on its way to what it should be: most of the way each moment, so big jumps roll and small ones snap.
+func _roll(shown: float, to: float, delta: float) -> float:
+	if absf(to - shown) < maxf(1.0, absf(to) * 0.0004):
+		return to
+	return lerpf(shown, to, minf(1.0, delta * 9.0))
+
+
+## A jump: at once bigger, then springing back.
+func _pop(node: Control, size: float = 1.3, seconds: float = 0.5) -> void:
+	node.pivot_offset = node.size / 2.0
+	node.scale = Vector2.ONE * size
+	create_tween().tween_property(node, "scale", Vector2.ONE, seconds).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## New words: the old slide out to the left, the new arrive from the right.
+func _swap(label: Label, words: String) -> void:
+	if str(label.get_meta("to", label.text)) == words:
+		return
+	label.set_meta("to", words)
+	if not label.has_meta("home"):
+		label.set_meta("home", label.position.x)
+	var home: float = label.get_meta("home")
+	if label.has_meta("move"):
+		var old: Tween = label.get_meta("move")
+		if old and old.is_valid():
+			old.kill()
+	var move := create_tween()
+	move.tween_property(label, "modulate:a", 0.0, 0.1)
+	move.parallel().tween_property(label, "position:x", home - 28.0, 0.1)
+	move.tween_callback(func() -> void:
+		label.text = words
+		label.position.x = home + 28.0)
+	move.tween_property(label, "modulate:a", 1.0, 0.18)
+	move.parallel().tween_property(label, "position:x", home, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	label.set_meta("move", move)
+
+
+## Words that rise off something and fade: points earned, a lock made.
+func _float(words: String, over: Control, color: Color, size: int = 38) -> void:
+	var label := Label.new()
+	label.text = words
+	label.add_theme_font_override("font", $View/Worth/Main.get_theme_font("font"))
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", NAVY)
+	label.add_theme_constant_override("outline_size", 10)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.size = Vector2(520, 60)
+	label.z_index = 40
+	var middle: Vector2 = over.global_position - $View.global_position + over.size / 2.0
+	label.position = middle - Vector2(260, 20)
+	label.pivot_offset = label.size / 2.0
+	label.scale = Vector2.ONE * 0.5
+	$View.add_child(label)
+	var rise := create_tween().set_parallel(true)
+	rise.tween_property(label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	rise.tween_property(label, "position:y", label.position.y - 110.0, 1.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	rise.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.7)
+	rise.chain().tween_callback(label.queue_free)
+
+
+## A starburst that opens out from something and fades.
+func _ring(over: Control, color: Color) -> void:
+	var ring := TextureRect.new()
+	ring.texture = load("res://art/burst.png")
+	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ring.size = Vector2(200, 200)
+	ring.pivot_offset = ring.size / 2.0
+	ring.position = over.global_position - $View.global_position + over.size / 2.0 - ring.size / 2.0
+	ring.modulate = color
+	ring.scale = Vector2.ONE * 0.3
+	ring.z_index = 39
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$View.add_child(ring)
+	var open := create_tween().set_parallel(true)
+	open.tween_property(ring, "scale", Vector2.ONE * 1.7, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	open.tween_property(ring, "rotation", 0.9, 0.55)
+	open.tween_property(ring, "modulate:a", 0.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	open.chain().tween_callback(ring.queue_free)
+
+
+## A quick side-to-side: something was lost.
+func _shake(node: Control) -> void:
+	if not node.has_meta("rest"):
+		node.set_meta("rest", node.position.x)
+	var rest: float = node.get_meta("rest")
+	var shake := create_tween()
+	for push in [14.0, -12.0, 9.0, -6.0, 3.0, 0.0]:
+		shake.tween_property(node, "position:x", rest + push, 0.045)
 
 
 ## A game begins. The opening fills the whole display with the logo on it; then the picture pulls back into

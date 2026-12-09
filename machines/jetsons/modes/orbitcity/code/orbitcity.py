@@ -1,55 +1,21 @@
 """Orbit City Multiball: the wizard mode for lighting all seven characters, as the playfield promises.
 
-PARK THE CARS: the scoop and the saucer each take a ball and keep it, and a
-new ball is served. With both parked, all three are let go together.
+PARK THE CARS: a ball in the scoop and a ball in the saucer are each a lock. They are virtual: the
+ball comes straight back out. With both made, three balls are served.
 
 THE CITY TOUR: one shot is lit and it moves across the playfield, left to
 right. Each is a jackpot multiplied by the balls in play, so keeping all three
 alive is worth three times as much. A whole tour is a super jackpot and turns
 the tour round. It lasts until one ball is left.
 
-A drain while parking lets the parked balls go; the next ball starts the
-parking again.
+Locks made are kept through a drain.
 """
 from pincore.staged import Stage, StagedMode
+from pincore.stages import park
 
 TOUR = ("scoop", "captive", "orbit_left", "ramp", "loop", "saucer", "orbit_right")
-PARKS = {"scoop": "bd_scoop", "saucer": "bd_saucer"}
+PARKS = ("scoop", "saucer")
 PARKED, JACKPOT, SUPER = 5000000, 4000000, 30000000
-
-
-class Park(Stage):
-    title = "PARK THE CARS"
-    goal = "PARK A BALL IN THE SCOOP AND ONE IN THE SAUCER"
-
-    def start(self):
-        self.mode.machine.events.post("orbitcity_parking_open")
-        self._show()
-
-    def _empty(self):
-        devices = self.mode.machine.ball_devices
-        return [shot for shot, device in PARKS.items() if not devices[device].balls]
-
-    def _show(self):
-        self.light(*self._empty())
-
-    def _go(self):
-        self.mode.machine.events.post("orbitcity_multiball_start")
-        self.done()
-
-    def parked(self, total):
-        """A ball has been kept. Serve another, or with both kept, let them all go."""
-        self.jackpot(PARKED)
-        if total >= len(PARKS):
-            self.light()
-            self.say(goal="BOTH PARKED  -  HERE THEY COME")
-            self.mode.machine.playfield.add_ball(player_controlled=False)      # the third ball, from the trough
-            # the parked two a moment later, so the second has settled where it was parked
-            self.mode.delay.add(1000, self._go, "orbitcity_go")
-            return
-        self.mode.machine.playfield.add_ball(player_controlled=False)
-        self._show()
-        self.say(goal="ONE PARKED  -  PARK THE OTHER IN THE %s" % " OR ".join(s.upper() for s in self._empty()))
 
 
 class Tour(Stage):
@@ -92,12 +58,4 @@ class OrbitCity(StagedMode):
     music = "music_bed_1"
     multiball = "mb_orbitcity"
     resumes = 1
-    stages = (Park, Tour)
-
-    def mode_start(self, **kwargs):
-        self.add_mode_event_handler("ball_hold_bh_orbitcity_held_ball", self._parked)
-        super().mode_start(**kwargs)
-
-    def _parked(self, total_balls_held=0, **kwargs):
-        if isinstance(self.stage, Park):
-            self.stage.parked(total_balls_held)
+    stages = (park("PARK THE CARS", "LOCK A BALL IN THE SCOOP AND ONE IN THE SAUCER", PARKS, points=PARKED), Tour)

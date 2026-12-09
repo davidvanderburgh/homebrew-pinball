@@ -39,6 +39,11 @@ and uses this class as its code. Then, for each player:
     one of each character), and with every episode won the `after: all`
     wizard starts: the finale. After it everything can be won again;
   - the boost_event adds `boost` to the running episode's value;
+  - EXTRA BALL: `extra_ball: {at: [2, 6], target: <event>, light: <lamp>, again: <lamp>}` lights the
+    extra ball target when the player has won that many episodes; hitting it while lit gives an extra
+    ball (the `again` lamp is on while one is owed). Player values extra_lit and extra_count;
+  - for the display, locks_note says what the next multiball still needs (a multiball opens by
+    locking balls: pincore.stages.park), so a player with no locks to make knows how to earn them;
   - CO-OP: with the operator setting "Co-op play" on, or both flippers held
     as the first ball is served, the players of a game share one season:
     episodes won, wizard modes played and the episode in progress (with its
@@ -175,6 +180,10 @@ class Picker(Mode):
         self.add_mode_event_handler(choose.get("start", "s_launch_active"), self._chosen)
         for event in ("episode_won", "episode_lost"):
             self.add_mode_event_handler(event, self._ended, priority=-10)
+        extra = self.settings.get("extra_ball") or {}
+        if extra:
+            self.add_mode_event_handler("episode_won", self._extra_due, priority=-20)
+            self.add_mode_event_handler(extra["target"], self._extra_hit)
         self.add_mode_event_handler("episode_started", self._paint_soon, priority=-10)
         if self.settings.get("boost_event"):
             self.add_mode_event_handler(self.settings["boost_event"], self._boost)
@@ -378,6 +387,51 @@ class Picker(Mode):
         self.player["episode_next"] = self._title(entry["modes"][variant])
         self._begin(entry["modes"][variant], entry.get("light"))
 
+    # ---- the extra ball ----
+    def _extra_due(self, **kwargs):
+        """An episode was won: is that the count that lights the extra ball?"""
+        marks = self.player["extra_marks"]
+        if not isinstance(marks, list):
+            marks = self.player["extra_marks"] = []
+        won = self.player["episodes_won"] or 0
+        for at in (self.settings.get("extra_ball") or {}).get("at", []):
+            if won >= at and at not in marks:
+                marks.append(at)
+                self.player["extra_lit"] = 1
+                fx(self.machine, "lit")
+                self.machine.events.post("extra_ball_lit")
+        self._paint()
+
+    def _extra_hit(self, **kwargs):
+        if self.player["extra_lit"] != 1:
+            return
+        self.player["extra_lit"] = 0
+        self.player.extra_balls += 1
+        self.player["extra_count"] = (self.player["extra_count"] or 0) + 1
+        fx(self.machine, "jackpot")
+        say(self.machine, "bravo", must=True)
+        shake(self.machine, 0.8)
+        flash(self.machine, "insert", "white", times=6)
+        self.machine.events.post("extra_ball_collected")
+        self._paint()
+
+    def _locks_note(self):
+        """What the next multiball still needs, for a player with no locks to make yet."""
+        lit = self._lit()
+        for wizard in self.wizards:
+            if self._state(wizard["mode"]):
+                continue
+            title, after = self._title(wizard["mode"]), wizard["after"]
+            if isinstance(after, (list, tuple)):
+                left = [self._title(mode) for mode in after if not self._state(mode)]
+                return "PLAY %s FOR %s" % (" AND ".join(left), title) if left else "%s IS NEXT" % title
+            if after == "all":
+                return "WIN EVERY EPISODE FOR %s" % title
+            if lit >= after:
+                return "%s IS NEXT" % title
+            return "LIGHT %d MORE CHARACTER%s FOR %s" % (after - lit, "" if after - lit == 1 else "S", title)
+        return ""
+
     def _boost(self, **kwargs):
         running = self._running()
         if running:
@@ -397,6 +451,15 @@ class Picker(Mode):
         self.delay.add(int(BLINK * 1000 / (2 if self._running() else 1)), self._blink, "picker_blink")
 
     def _paint(self):
+        self.player["locks_note"] = self._locks_note()
+        extra = self.settings.get("extra_ball") or {}
+        for lamp, on in ((extra.get("light"), self.player["extra_lit"] == 1 and self._phase),
+                         (extra.get("again"), self.player.extra_balls > 0)):
+            lamp = self.machine.lights.get(lamp or "")
+            if lamp and on:
+                lamp.color("white", key=KEY + "_extra", priority=self.priority)
+            elif lamp:
+                lamp.remove_from_stack_by_key(KEY + "_extra")
         running = self._running()
         choosing = self.player["episode_choosing"] == 1
         pick = self.player["episode_pick"] or 0

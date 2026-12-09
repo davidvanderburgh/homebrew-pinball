@@ -12,4 +12,4 @@ multiballs:
     ball_count: 3
     ball_count_type: total
     shoot_again: 15s
-    start_events: mode_finale_started
+    start_events: finale_multiball_start

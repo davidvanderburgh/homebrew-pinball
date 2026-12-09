@@ -12,4 +12,4 @@ multiballs:
     ball_count: 3
     ball_count_type: total
     shoot_again: 12s
-    start_events: mode_rivals_started
+    start_events: rivals_multiball_start

@@ -342,14 +342,25 @@ def hud(path):
     m = Monitor(s, "George", 4, 6, col, BAR_Y - 6 + 2)
     s.label("Title", "George", m.x, m.y + 6, m.wd, 70, 33, "Push the buttons, George!", ORANGE, 1, "hand")
     cell = m.wd / 3.0
-    s.box("Buttons", "George", m.x, m.y + 100, m.wd, 400)
+    s.box("Buttons", "George", m.x, m.y + 84, m.wd, 300)
     for n, letter in enumerate("GEORGE", 1):
         b = "George/Buttons/B%d" % n
-        s.box("B%d" % n, "George/Buttons", ((n - 1) % 3) * cell, ((n - 1) // 3) * 200, cell, 200)
+        s.box("B%d" % n, "George/Buttons", ((n - 1) % 3) * cell, ((n - 1) // 3) * 150, cell, 150)
         s.picture("Burst", b, cell / 2 - 86, -14, 172, 172, "burst", "pivot_offset = Vector2(86, 86)\n")
         s.picture("Dome", b, cell / 2 - 62, 24, 124, 98, "button")
         s.label("Letter", b, cell / 2 - 62, 16, 124, 90, 66, letter, CREAM, 1, "block", 10)
-    s.label("Hint", "George", m.x, m.y + 520, m.wd, m.ht - 520, 30, "6 MORE TO LIGHT AN EPISODE", CREAM, 1, "block", 0, True)
+    s.label("Hint", "George", m.x, m.y + 380, m.wd, 92, 21, "", CREAM, 1, "block", 0, True)
+    # ball locks: a dome for each place a ball can be locked, lit when one is, and what to do about it
+    s.box("Locks", "George", m.x, m.y + 484, m.wd, m.ht - 484)
+    s.label("Head", "George/Locks", 0, 0, m.wd, 28, 21, "BALL LOCKS", TEAL, 1)
+    for n in range(2):
+        lx = m.wd * (0.27 + 0.46 * n)
+        d = "George/Locks/L%d" % (n + 1)
+        s.box("L%d" % (n + 1), "George/Locks", lx - 70, 30, 140, 108)
+        s.picture("Ring", d, 70 - 62, -8, 124, 124, "burst", "pivot_offset = Vector2(62, 62)\nmodulate = Color(1, 1, 1, 0)\n")
+        s.picture("Dome", d, 70 - 46, 6, 92, 72, "button")
+        s.label("Name", d, 0, 80, 140, 26, 18, ("SCOOP", "SAUCER")[n], CREAM, 1)
+    s.label("Note", "George/Locks", 0, 140, m.wd, m.ht - 484 - 140, 20, "", CREAM, 1, "block", 0, True)
     m.close()
 
     # right column: three tiles, each one thing to know - what is on, what to shoot, what it is worth

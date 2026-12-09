@@ -679,6 +679,8 @@ async def run(args):
         field.jpeg = buf.getvalue()
         if out and field.note != "waiting for the game":
             (out / "pf" / ("%d.jpg" % int(time.time() * 1000))).write_bytes(field.jpeg)
+        if field.log.stop:                          # the console's Stop button: end, and tools/dev.py ends the rest
+            break
         if field.over:
             quiet += 1
             if out and quiet > FPS:
@@ -686,6 +688,8 @@ async def run(args):
             if not out:                             # watching, not recording: wait for the next game
                 field.over, quiet = False, 0
         await asyncio.sleep(max(0.001, 1 / FPS - (time.monotonic() - began)))
+    if not out:
+        return
     frames = sorted((out / "pf").glob("*.jpg"), key=lambda f: int(f.stem))
     if frames:
         listing = out / "pf" / "frames.txt"

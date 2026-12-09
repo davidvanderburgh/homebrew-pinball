@@ -4,6 +4,7 @@
     python tools/dev.py jetsons --no-display   without the display window (the console alone drives it)
     python tools/dev.py jetsons --no-browser   do not open the console's window: go to http://localhost:8052 yourself
     python tools/dev.py jetsons --quiet        no sound from the display
+    python tools/dev.py jetsons --base 5150    a second session beside one already running: other ports
     python tools/dev.py jetsons -- -v          anything after -- goes to mpf
 
 The game runs on virtual hardware: its coils move virtual balls, so a ball
@@ -60,15 +61,23 @@ def main(argv):
         extra = rest[rest.index("--") + 1:]
         rest = rest[:rest.index("--")]
     project = ROOT / "machines" / game
-    out = assemble(game)
+    base = int(rest[rest.index("--base") + 1]) if "--base" in rest else 5050
+    web, field_port = (WEB, 5052) if base == 5050 else (base + 3002, base + 2)
+    if base == 5050:
+        out, link = assemble(game), "playfield_view"
+    else:                               # its own copy of the game, told where this session's display and console are
+        out, link = assemble(game, ROOT / "build" / ("dev-%d" % base)), "playfield_alt"
+        (out / "config" / "playfield_alt.yaml").write_text(
+            (project / "config" / "playfield_view.yaml").read_text().replace("5050", str(base)).replace("5052", str(field_port)))
     logs = ROOT / "build" / "dev"
     logs.mkdir(parents=True, exist_ok=True)
     running = []
     override = project / "override.cfg"
     try:
         # with no display window the console answers in the display's place: MPF stops if its display is not there
-        stand_in = ["--stand-in", "5050"] if "--no-display" in rest else []
-        console = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game, "--web", str(WEB)] + stand_in,
+        stand_in = ["--stand-in", str(base)] if "--no-display" in rest else []
+        console = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game, "--web", str(web),
+                                    "--port", str(field_port)] + stand_in,
                                    stdout=open(logs / "console.log", "w"), stderr=subprocess.STDOUT)
         running.append(console)
         if "--no-display" not in rest:
@@ -82,15 +91,15 @@ def main(argv):
             running.append(subprocess.Popen([godot(), "--path", str(project)],
                                             stdout=open(logs / "display.log", "w"), stderr=subprocess.STDOUT))
             time.sleep(3)               # the display listens before MPF calls it
-        cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", "config,playfield_view"]
-        print("dev console: http://localhost:%d    logs: %s" % (WEB, logs))
+        cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", "config," + link]
+        print("dev console: http://localhost:%d    logs: %s" % (web, logs))
         print("Ctrl+C here, or closing the display window, ends it.")
         game_proc = subprocess.Popen(cmd + extra, stdout=open(logs / "mpf.log", "w"), stderr=subprocess.STDOUT)
         running.append(game_proc)
         if "--no-browser" not in rest:
             time.sleep(1.5)
-            if app_window("http://localhost:%d" % WEB) is None:
-                print("Edge was not found: open http://localhost:%d in a browser" % WEB)
+            if app_window("http://localhost:%d" % web) is None:
+                print("Edge was not found: open http://localhost:%d in a browser" % web)
         while all(p.poll() is None for p in running):          # any one ending ends the lot
             time.sleep(0.5)
     except KeyboardInterrupt:

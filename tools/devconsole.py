@@ -1,16 +1,26 @@
-"""The dev console: one browser page to play a game on a desk PC and watch everything it does.
+"""The dev console: play a game on a desk PC and watch everything it does.
 
 tools/pfview.py serves it (http://localhost:8052) and tools/dev.py starts the lot:
 
     python tools/dev.py jetsons
 
-The page is styled as the Spike 2 emulator's virtual playfield and uses its
-keys. It has the live playfield drawing (click a switch to close it), a row
-for every switch with its key (machines/<game>/gmc.cfg, shared with the display window),
-and live panels: every MPF event as it is posted, the modes running, the
-current player's values and the machine's values. A box posts any event by
-name. Nothing here is in the game: it listens on MPF's display link (BCP) and
-closes switches through it, exactly as the display does.
+The page is the Spike 2 emulator's virtual playfield window, laid out and
+worked the same way, so the habits carry over:
+  - the playfield, with a switch closed by clicking it (held while the mouse is);
+  - the side panel: BALLS first (where the balls are, the trough's dots, and
+    Plunge / Drain / Reset balls), the coin door, then KEYBOARD, the list of
+    keys with a green dot beside each switch that is made;
+  - the same keys (machines/<game>/gmc.cfg, shared with the display window).
+Beside that, what the emulator's window has no need of: every MPF event as it
+is posted, the modes running, the current player's values and the machine's,
+and a box to post any event by name.
+
+Nothing here is in the game: it listens on MPF's display link (BCP) and closes
+switches through it, exactly as the display does.
+
+PLUNGE on this page presses the game's launch button while a ball is in the
+shooter lane: on the emulator Plunge moves the ball out of the lane, and here
+the game's own autolauncher does that when its button is pressed.
 """
 import collections
 import configparser
@@ -18,8 +28,14 @@ import json
 import pathlib
 import time
 
+from ruamel.yaml import YAML
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 KEPT = 3000                     # log lines kept for the page
+#: the cabinet's switches, in the order the emulator's key panel lists them; the rest are PLAYFIELD
+CABINET = ("service", "start", "coin", "launch", "tilt", "door")
+SHOWN = {"LEFT": "Left", "RIGHT": "Right", "UP": "Up", "DOWN": "Down", "SPACE": "Space", "ENTER": "Enter",
+         "BACKSPACE": "Bksp", "SEMICOLON": ";", "COMMA": ",", "PERIOD": ".", "SLASH": "/", "APOSTROPHE": "'"}
 
 
 class Log:
@@ -27,6 +43,7 @@ class Log:
 
     def __init__(self):
         self.lines = collections.deque(maxlen=KEPT)
+        self.notes = collections.deque(maxlen=3)        # what the BALLS buttons last said
         self.count = 0
         self.began = time.monotonic()
         self.modes = []             # [name, priority], as MPF last listed them
@@ -34,6 +51,7 @@ class Log:
         self.player = 1
         self.machine = {}
         self.send = None            # set while the game is connected: send(command, **params)
+        self.stop = False           # the page's Stop button was pressed
 
     def add(self, kind, name, detail=""):
         self.count += 1
@@ -95,60 +113,141 @@ def keys(game):
     return out
 
 
+def labels(game):
+    """Each switch's own name, from the game's device list."""
+    path = ROOT / "machines" / game / "config" / "devices.yaml"
+    try:
+        switches = YAML(typ="safe").load(path.read_text(encoding="utf-8")).get("switches") or {}
+    except (OSError, AttributeError):
+        return {}
+    return {name: (spec or {}).get("label") or name for name, spec in switches.items()}
+
+
+def _kind(field, name):
+    """How the page treats a switch: its `by` on the drawing, or cabinet."""
+    spot = (field.map.get("switches") or {}).get(name)
+    return spot.get("by", "") if spot else "cabinet"
+
+
 def layout(field, game):
-    """What the page needs once: every switch with its place and kind, and the keys."""
-    switches = []
-    for name, spot in (field.map.get("switches") or {}).items():
-        switches.append({"name": name, "at": spot["at"], "by": spot.get("by", ""), "holds": bool(spot.get("holds"))})
-    drawn = {s["name"] for s in switches}
-    board = keys(game)
-    for key, (name, held) in board.items():            # cabinet buttons and the like: not on the drawing
-        if name not in drawn:
-            drawn.add(name)
-            switches.append({"name": name, "at": None, "by": "cabinet", "holds": False})
-    return {"game": game, "title": "The %s: dev console" % game.title(), "switches": switches, "keys": board}
+    """What the page needs once: the key panel's rows, every drawn switch, and the trough."""
+    names, board = labels(game), keys(game)
+    drawn = field.map.get("switches") or {}
+    rows, seen = [], set()
+    for key, (name, held) in board.items():
+        if name in seen:                              # a second key for one switch: Enter / KP Ent
+            next(r for r in rows if r["name"] == name)["keys"] += "/" + SHOWN.get(key, key)
+            continue
+        seen.add(name)
+        spot = drawn.get(name) or {}
+        cabinet = name not in drawn and any(word in name for word in CABINET)
+        rows.append({"name": name, "keys": SHOWN.get(key, key), "code": key, "label": names.get(name, name),
+                     "cabinet": cabinet, "stays": bool(held), "by": spot.get("by", "cabinet")})
+    order = {word: n for n, word in enumerate(CABINET)}
+    rows.sort(key=lambda r: (0, min((n for word, n in order.items() if word in r["name"]), default=9)) if r["cabinet"] else (1, 0))
+    switches = [{"name": name, "at": spot["at"], "by": spot.get("by", ""), "holds": bool(spot.get("holds")),
+                 "label": names.get(name, name), "keys": next((r["keys"] for r in rows if r["name"] == name), "")}
+                for name, spot in drawn.items()]
+    trough = [name for name, spot in drawn.items() if spot.get("by") == "drain"]
+    door = next((r for r in rows if "door" in r["name"]), None)
+    return {"game": game, "title": "The %s: virtual playfield" % game.title(), "rows": rows, "switches": switches,
+            "trough": list(range(1, len(trough) + 1)), "door": door["keys"] if door else "",
+            "door_switch": door["name"] if door else "", "keys": board}
+
+
+def balls(field):
+    """Where the balls are, from the switches: (the trough's flags, in the lane, held, in play)."""
+    drawn = field.map.get("switches") or {}
+    on = field.switches
+    flags = [bool(on.get(name, 0)) for name, spot in drawn.items() if spot.get("by") == "drain"]
+    lane = sum(1 for name, spot in drawn.items() if spot.get("by") == "lane" and on.get(name, 0))
+    held = sum(1 for name, spot in drawn.items() if spot.get("holds") and on.get(name, 0))
+    return flags, lane, held, max(0, len(flags) - sum(flags) - lane - held)
 
 
 def state(field, since):
     log = field.log
+    flags, lane, held, in_play = balls(field)
+    line = "balls %d/%d trough" % (sum(flags), len(flags)) + ("   lane %d" % lane if lane else "") + "   in play %d" % in_play
+    if held:
+        line += "   held %d" % held
     return {"lines": log.since(since), "count": log.count, "modes": log.modes, "player": log.player,
             "values": log.players.get(log.player, {}), "machine": log.machine,
             "on": sorted(name for name, on in field.switches.items() if on), "note": field.note,
-            "connected": log.send is not None}
+            "connected": log.send is not None, "ball": line if log.send else "balls -   waiting for the game",
+            "dots": flags, "drain": in_play > 0, "notes": list(log.notes)}
+
+
+def _launch(field, game_keys):
+    """The switch that launches a ball: the one on the Space bar, as the emulator's Action button is."""
+    return (game_keys.get("SPACE") or [""])[0] or next((n for n in field.switches if "launch" in n), "")
 
 
 def act(field, what, query):
     """Something the page asked for. Returns a short answer."""
     log = field.log
+    if what == "stop":
+        log.stop = True
+        return {"ok": True}
     if log.send is None:
+        log.notes.append("the game is not connected yet")
         return {"ok": False, "why": "the game is not connected"}
     name = (query.get("name") or [""])[0]
+    drawn = field.map.get("switches") or {}
+
+    def tap(switch):
+        log.send("switch", name=switch, state=1)
+        field.loop.call_later(0.12, lambda: log.send and log.send("switch", name=switch, state=0))
+
     if what == "switch":
         how = (query.get("state") or ["hit"])[0]
         if how == "hit":
-            log.send("switch", name=name, state=1)
-            field.loop.call_later(0.12, lambda: log.send and log.send("switch", name=name, state=0))
+            tap(name)
         else:
             log.send("switch", name=name, state=1 if how == "on" else 0)
     elif what == "event":
         log.send("trigger", name=name)
         log.add("sent", name, "posted from the console")
-    elif what == "drain":
-        empty = [n for n, spot in (field.map.get("switches") or {}).items()
-                 if spot.get("by") == "drain" and not field.switches.get(n, 0)]
-        if not empty:
-            return {"ok": False, "why": "every ball is home already"}
-        log.send("switch", name=empty[0], state=1)
+    elif what == "ball":
+        flags, lane, held, in_play = balls(field)
+        if name == "plunge":
+            launch = _launch(field, keys(field.game))
+            if not lane:
+                log.notes.append("no ball in the shooter lane - nothing to plunge")
+            elif not launch:
+                log.notes.append("this game has no launch button on the Space bar")
+            else:
+                tap(launch)
+                log.notes.append("launch button pressed (ball launched)")
+        elif name == "drain":
+            empty = [n for n, spot in drawn.items() if spot.get("by") == "drain" and not field.switches.get(n, 0)]
+            if not in_play or not empty:
+                log.notes.append("no ball in play - nothing to drain")
+            else:
+                log.send("switch", name=empty[0], state=1)
+                log.notes.append("ball drained to the trough")
+        elif name == "reset":
+            for n, spot in drawn.items():
+                if spot.get("by") == "drain":
+                    log.send("switch", name=n, state=1)
+                elif spot.get("by") == "lane" or spot.get("holds"):
+                    log.send("switch", name=n, state=0)
+            log.notes.append("every ball back in the trough")
+    elif what == "door":
+        door = (query.get("name") or [""])[0]
+        if door:
+            log.send("switch", name=door, state=0 if field.switches.get(door, 0) else 1)
     else:
         return {"ok": False, "why": "unknown"}
     return {"ok": True}
 
 
-PAGE = r"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Dev console</title>
+PAGE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>virtual playfield</title>
 <link rel="icon" href="/favicon.ico">
 <style>
-/* The Spike 2 emulator's virtual playfield design: its dark tokens, IBM Plex, one amber accent. */
+/* The virtual playfield's page, in Pinball Asset Decryptor's own design, as the Spike 2 emulator's window:
+   the app's dark tokens, IBM Plex, one amber accent; blue keys, green made-dots, white for a key held. */
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: local("IBM Plex Sans"), url(/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: local("IBM Plex Sans SemiBold"), url(/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "IBM Plex Sans Condensed"; font-weight: 600; font-display: swap; src: local("IBM Plex Sans Condensed SemiBold"), url(/fonts/ibm-plex-sans-condensed-latin-600-normal.woff2) format("woff2"); }
@@ -159,54 +258,88 @@ PAGE = r"""<!DOCTYPE html>
   --bg: #15171a; --bg-2: #1b1e22; --panel: #22262b; --panel-2: #2a2f35; --panel-3: #323841;
   --line: #333940; --line-2: #414951; --ink: #e9eae7; --ink-2: #b7bbb9; --ink-3: #8b9196;
   --accent: #e8a33d; --accent-ink: #1b1d1f; --accent-soft: rgba(232,163,61,.14);
-  --ok: #6fc07a; --err: #f0705f; --info: #7fb0e6; --key: #7ecbff; --field: #101010;
+  --ok: #6fc07a; --warn: #e0b34a; --err: #f0705f; --info: #7fb0e6; --key: #7ecbff; --field: #101010;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --sans: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
   --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --rig-c: #8b9196;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
-body { font-family: var(--sans); font-size: 13px; line-height: 1.4; overflow: hidden; -webkit-font-smoothing: antialiased; }
-#app { height: 100%; display: flex; flex-direction: column; border-top: 4px solid var(--accent); }
+body { font-family: var(--sans); font-size: 13px; line-height: 1.4; overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; }
+#app { height: 100%; display: flex; flex-direction: column; position: relative; border-top: 4px solid var(--rig-c); }
+button { font: inherit; color: inherit; }
 ::-webkit-scrollbar { width: 11px; height: 11px; }
 ::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; }
-.eyebrow { font-family: var(--cond); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--ink-3); font-weight: 600; }
+::-webkit-scrollbar-track { background: transparent; }
+.mono { font-family: var(--mono); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); font-family: var(--cond); font-weight: 600; font-size: 13px; letter-spacing: .01em; cursor: pointer; white-space: nowrap; }
-.btn:hover { background: var(--panel-3); border-color: var(--ink-3); } .btn:active { transform: translateY(1px); }
+.btn:hover:not(:disabled) { background: var(--panel-3); border-color: var(--ink-3); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.sm { height: 24px; padding: 0 9px; font-size: 12px; }
-input[type=text] { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 12.5px var(--mono); padding: 0 8px; }
-input[type=checkbox] { accent-color: var(--accent); margin: 0 4px 0 0; }
-label { display: inline-flex; align-items: center; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.btn.danger { color: var(--err); border-color: var(--err); background: transparent; }
+.btn.danger:hover:not(:disabled) { background: rgba(240,112,95,.14); border-color: var(--err); }
+input.sel { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 12.5px var(--mono); padding: 0 8px; user-select: text; }
+.pf-rig { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--rig-c); color: #111; font: 600 12px var(--cond); letter-spacing: .02em; white-space: nowrap; }
 
+/* frame */
 .pf-body { flex: 1 1 auto; display: flex; min-height: 0; }
-.pf-main { flex: 0 0 auto; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
-.pf-stagewrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
-.pf-stage { height: 100%; background: var(--field); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
-.pf-stage img { height: 100%; display: block; cursor: crosshair; user-select: none; -webkit-user-drag: none; }
+.pf-main { flex: 0 0 auto; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .pf-status { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px 4px 12px; border-top: 1px solid var(--line); background: var(--bg-2); }
+.pf-status > * { flex-shrink: 0; }
 .pf-status .sp { flex: 1 1 0; }
-.pf-rig { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--accent); color: #111; font: 600 12px var(--cond); letter-spacing: .02em; white-space: nowrap; }
-.pf-rig.down { background: var(--ink-3); }
-.pf-status .txt { font: 12px var(--mono); color: var(--ink-2); white-space: nowrap; }
-.pf-status .txt b { color: var(--accent); font-weight: 500; }
+.pf-status .txt { font: 12px var(--mono); color: var(--ink-2); white-space: pre; }
+.pf-stagewrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; padding: 8px; }
+.pf-stage { position: relative; height: 100%; flex: 0 0 auto; background: var(--field); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
+.pf-stage img { height: 100%; display: block; -webkit-user-drag: none; }
+.pf-trough { display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px 3px; background: rgba(16,16,16,.92); border: 1px solid #3a3a3a; border-radius: 6px; }
+.pf-trough .balls { display: flex; gap: 3px; }
+.pf-trough .cell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 2px; cursor: default; }
+.pf-trough .ball { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #555; }
+.pf-trough .ball.on { background: #d8d8d8; border-color: #fff; }
+.pf-trough .n { font: 9px var(--mono); color: #8a8a8a; }
+.pf-trough .cap { font: 11px var(--mono); color: #ddd; white-space: nowrap; }
 
-.pf-panel { flex: 0 0 292px; width: 292px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--bg-2); padding: 12px 10px 16px; display: flex; flex-direction: column; gap: 12px; user-select: none; }
-.pf-sec .eyebrow { margin: 0 4px 5px; }
-.krow { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 5px; cursor: pointer; }
-.krow:hover { background: var(--panel); }
-.krow.on { background: var(--accent-soft); } .krow.on .lab { color: var(--accent); }
-.kchip { flex: 0 0 46px; text-align: center; font: 500 11.5px var(--mono); color: var(--key); border: 1px solid var(--line-2); border-radius: 4px; padding: 1px 0; background: var(--panel); }
-.kchip.none { color: var(--ink-3); border-style: dashed; }
-.krow .lab { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hint { font-size: 11.5px; color: var(--ink-3); margin: 0 4px; line-height: 1.45; }
+/* the key panel */
+.pf-panel { flex: 0 0 330px; width: 330px; overflow-y: auto; border-left: 1px solid var(--line); background: var(--bg-2); padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 14px; }
+.kp-sec { display: flex; flex-direction: column; gap: 4px; }
+.kp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.kp-head .h { font: 600 12.5px var(--mono); color: var(--key); letter-spacing: .04em; }
+.kp-head .s { font-size: 11px; color: var(--ink-3); }
+.kp-group { font: 600 10.5px var(--mono); color: #8a8a8a; margin: 6px 0 1px; letter-spacing: .06em; }
+.kp-row { display: grid; grid-template-columns: 8px auto 1fr auto; align-items: center; gap: 8px; height: 19px; padding: 0 6px; border-radius: 4px; font: 12px var(--mono); }
+.kp-row .d { width: 6px; height: 6px; border-radius: 50%; }
+.kp-row .d.on { background: #00c853; }
+.kp-row .k { font-weight: 500; color: var(--key); text-align: right; min-width: 42px; }
+.kp-row .l { color: #d8d8d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-row .x { color: #666; }
+.kp-row.click { cursor: pointer; }
+.kp-row.click:hover { background: rgba(255,255,255,.06); }
+.kp-row.hit { background: #e8e8e8; }
+.kp-row.hit .k, .kp-row.hit .l, .kp-row.hit .x { color: #000; }
+.kp-hint { font-size: 11px; color: var(--ink-3); }
+.kp-door { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #2e7d32; background: #1a2e1a; cursor: pointer; font: 12px var(--mono); }
+.kp-door .k { color: var(--key); font-weight: 500; }
+.kp-door .t { flex: 1; text-align: center; color: #d8d8d8; }
+.kp-door.open { background: #33270f; border-color: #c07000; }
+.kp-ball { font: 12.5px var(--mono); color: #e8e8ea; }
+.kp-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kp-btns .btn { background: #33507a; border-color: #456ba1; color: #eaf2ff; }
+.kp-btns .btn:hover:not(:disabled) { background: #456ba1; }
+.kp-btns .btn:disabled { background: #2a2e35; border-color: #2a2e35; color: #6b7280; opacity: 1; }
+.kp-note { font: 11px/1.45 var(--mono); color: #8a93a2; min-height: calc(3 * 1.45em); }
+.kp-note .m { display: block; }
+.pf-tip { position: fixed; z-index: 50; pointer-events: none; background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 9px; font: 11.5px/1.45 var(--mono); white-space: pre; box-shadow: 0 8px 22px rgba(0,0,0,.45); max-width: 440px; }
 
-.pf-log { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); }
+/* what the emulator's window has no need of: the game's events and values */
+.pf-log { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg); user-select: text; }
 .tabs { flex: 0 0 auto; display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); background: var(--bg-2); }
 .tab { height: 28px; padding: 0 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: transparent; color: var(--ink-3); font: 600 13px var(--cond); cursor: pointer; }
 .tab:hover { color: var(--ink); } .tab.on { color: var(--ink); background: var(--bg); border-color: var(--line); margin-bottom: -1px; }
 .bar { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 7px 10px; flex-wrap: wrap; }
-.bar .sp { flex: 1 1 0; }
+.bar .sp { flex: 1 1 0; } .bar label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); cursor: pointer; } .bar label input { accent-color: var(--accent); margin: 0; }
 .pane { flex: 1 1 auto; overflow: auto; padding: 0 10px 10px; display: none; font: 12px/1.5 var(--mono); }
 .pane.on { display: block; }
 .line { white-space: nowrap; } .line .t { color: var(--ink-3); } .line .k { display: inline-block; width: 62px; }
@@ -218,24 +351,24 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
 <div id="app">
  <div class="pf-body">
   <div class="pf-main">
-   <div class="pf-stagewrap"><div class="pf-stage"><img id="pf" src="/stream" alt="playfield"></div></div>
+   <div class="pf-stagewrap"><div class="pf-stage"><img id="pf" src="/stream" alt="playfield" draggable="false"></div></div>
    <div class="pf-status">
-    <span class="pf-rig down" id="rig">waiting for the game</span>
-    <span class="txt" id="note"></span><span class="txt" id="score"></span>
+    <span class="pf-rig" id="rig">waiting for the game</span>
+    <span class="txt" id="note"></span>
     <span class="sp"></span>
-    <button class="btn sm" id="drain" title="Send a ball home to the trough (B)">Drain a ball</button>
+    <button class="btn sm danger" id="stop" title="End the game, the display and this window">Stop</button>
    </div>
   </div>
-  <div class="pf-panel" id="keys"></div>
+  <aside class="pf-panel" id="panel"></aside>
   <div class="pf-log">
    <div class="tabs" id="tabs"></div>
    <div class="bar">
-    <input type="text" id="filter" placeholder="show only lines with…" size="24">
+    <input class="sel" type="text" id="filter" placeholder="show only lines with…" size="22">
     <label><input type="checkbox" id="quiet" checked>hide timer and switch chatter</label>
     <label><input type="checkbox" id="follow" checked>follow</label>
     <button class="btn sm" id="clear">Clear</button>
     <span class="sp"></span>
-    <input type="text" id="post" placeholder="post an event by name" size="24"><button class="btn sm primary" id="send">Post</button>
+    <input class="sel" type="text" id="post" placeholder="post an event by name" size="22"><button class="btn sm primary" id="send">Post</button>
    </div>
    <div class="pane on" id="log"></div>
    <div class="pane" id="modes"></div>
@@ -244,88 +377,150 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
   </div>
  </div>
 </div>
+<div id="tip" class="pf-tip" hidden></div>
 <script>
 const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const get = (path) => fetch(path).then(r => r.json()).catch(() => ({}));
-let layout = {switches: [], keys: {}}, seen = 0, held = {}, last = {}, lastM = {};
+const api = (what, name, extra) => get(`/do/${what}?name=${encodeURIComponent(name || "")}${extra || ""}`);
+const sw = (name, state) => api("switch", name, "&state=" + state);
+let L = {rows: [], switches: [], trough: [], keys: {}}, seen = 0, last = {}, lastM = {};
 const NOISY = /^(timer_|sw_|s_.*_(active|inactive)$|.*_tick$|balldevice_.*_(ok_to_receive|ball_count_changed)|flipper_|.*_hit$|machine_var_|player_(score|[a-z_]+)$|bcp_)/;
-const tabs = {log: "Events", modes: "Modes", values: "Player", machine: "Machine"};
-for (const [id, name] of Object.entries(tabs)) {
-  const b = document.createElement("button"); b.textContent = name; b.className = "tab" + (id === "log" ? " on" : "");
+
+// ---- the tabs of the log -----------------------------------------------------
+for (const [id, name] of Object.entries({log: "Events", modes: "Modes", values: "Player", machine: "Machine"})) {
+  const b = el("button", "tab" + (id === "log" ? " on" : ""), name);
   b.onclick = () => { document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === id)); document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b)); };
   $("tabs").appendChild(b);
 }
-const sw = (name, state) => get(`/do/switch?name=${encodeURIComponent(name)}&state=${state}`);
-const SHOWN = {LEFT: "Left", RIGHT: "Right", UP: "Up", DOWN: "Down", SPACE: "Space", SEMICOLON: ";", COMMA: ",", PERIOD: ".", SLASH: "/", APOSTROPHE: "'", ENTER: "Enter"};
-function keyOf(name) { for (const [k, v] of Object.entries(layout.keys)) if (v[0] === name) return k; return ""; }
-function pretty(name) { const t = name.replace(/^s_/, "").replace(/_/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); }
-function press(s) { sw(s.name, s.holds || s.by === "drain" ? "on" : "hit"); }
-function build() {
-  const groups = [["Cabinet", s => s.by === "cabinet"], ["Shots", s => ["left", "right"].includes(s.by) && !/target|extra/.test(s.name)],
-    ["Targets", s => /target|extra/.test(s.name)], ["Lanes and spinners", s => ["fall", "pass"].includes(s.by)],
-    ["Bumpers and slingshots", s => s.by === "bounce"], ["Balls", s => ["drain", "lane"].includes(s.by)]];
-  const panel = $("keys"); panel.innerHTML = "";
-  for (const [title, pick] of groups) {
-    const list = layout.switches.filter(pick); if (!list.length) continue;
-    list.sort((a, b) => (keyOf(a.name) ? 0 : 1) - (keyOf(b.name) ? 0 : 1));
-    const sec = document.createElement("div"); sec.className = "pf-sec"; sec.innerHTML = `<div class="eyebrow">${title}</div>`;
-    for (const s of list) {
-      const k = keyOf(s.name), row = document.createElement("div"); row.className = "krow"; row.dataset.sw = s.name;
-      row.innerHTML = `<span class="kchip${k ? "" : " none"}">${k ? (SHOWN[k] || k) : "click"}</span><span class="lab">${pretty(s.name)}</span>`;
-      if (/flipper/.test(s.name)) { row.onmousedown = () => sw(s.name, "on"); row.onmouseup = row.onmouseleave = () => sw(s.name, "off"); }
-      else row.onclick = () => press(s);
-      sec.appendChild(row);
-    }
-    if (title === "Balls") { const r = document.createElement("div"); r.className = "krow"; r.innerHTML = '<span class="kchip">B</span><span class="lab">Drain a ball</span>'; r.onclick = () => get("/do/drain"); sec.appendChild(r); }
-    panel.appendChild(sec);
-  }
-  const hint = document.createElement("div"); hint.className = "hint";
-  hint.textContent = "Click the playfield to close the nearest switch. The keys are the Spike 2 emulator's, and the display window uses them too.";
-  panel.appendChild(hint);
+
+// ---- a press that lasts as long as the mouse button --------------------------
+function holdWith(target, ev, down, up) {
+  down();
+  const end = () => { removeEventListener("pointerup", end); removeEventListener("blur", end); up(); };
+  addEventListener("pointerup", end); addEventListener("blur", end);
 }
-$("drain").onclick = () => get("/do/drain");
-$("pf").onclick = e => {
-  const r = e.target.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 540 - 20) / 500 * 100, y = ((e.clientY - r.top) / r.height * 1080 - 20) / 1040 * 200;
-  let best = null, gap = 6;
-  for (const s of layout.switches) { if (!s.at) continue; const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < gap) { gap = d; best = s; } }
-  if (best) press(best);
-};
-const CODES = {ArrowLeft: "LEFT", ArrowRight: "RIGHT", ArrowUp: "UP", ArrowDown: "DOWN", Slash: "SLASH", Space: "SPACE", Period: "PERIOD", Comma: "COMMA", Semicolon: "SEMICOLON", Quote: "APOSTROPHE", Enter: "ENTER"};
-function keyName(e) { if (CODES[e.code]) return CODES[e.code]; if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3); if (/^Digit\d$/.test(e.code)) return e.code.slice(5); if (/^F\d+$/.test(e.code)) return e.code; return ""; }
+const stays = (s) => s.holds || s.by === "drain" || s.stays;      // a ball lands there and stays until the game moves it
+
+// ---- the key panel: BALLS, the coin door, then KEYBOARD ----------------------
+let rowEls = [], ballEl, dotEls = [], drainBtn, noteEl, doorEl, doorTxt, capEl;
+function btn(label, fn) { const b = el("button", "btn", label); b.onclick = () => { fn(); b.blur(); }; return b; }
+function build() {
+  const root = $("panel"); root.innerHTML = "";
+  // BALLS
+  const sec = el("div", "kp-sec"), h = el("div", "kp-head");
+  h.append(el("span", "kp-group", "BALLS"));
+  const tk = el("span", "ks mono", "B = reset"); tk.style.color = "var(--key)"; tk.style.fontSize = "10.5px"; h.append(tk);
+  sec.append(h);
+  ballEl = el("div", "kp-ball", ""); sec.append(ballEl);
+  const strip = el("div", "pf-trough"), ballsBox = el("div", "balls");
+  dotEls = L.trough.map(p => { const c = el("div", "cell"), b = el("div", "ball"); c.append(b, el("div", "n", String(p))); ballsBox.append(c); return b; });
+  capEl = el("div", "cap", "1 = eject end"); strip.append(ballsBox, capEl); sec.append(strip);
+  const bs = el("div", "kp-btns");
+  drainBtn = btn("Drain", () => api("ball", "drain"));
+  bs.append(btn("Plunge", () => api("ball", "plunge")), drainBtn, btn("Reset balls", () => api("ball", "reset")));
+  sec.append(bs);
+  noteEl = el("div", "kp-note"); sec.append(noteEl);
+  root.append(sec);
+  // the coin door, a toggle because the real door stays
+  if (L.door_switch) {
+    doorEl = el("div", "kp-door"); doorTxt = el("span", "t", "COIN DOOR  closed");
+    doorEl.append(el("span", "k", L.door), doorTxt);
+    doorEl.onclick = () => api("door", L.door_switch);
+    root.append(doorEl);
+  }
+  // KEYBOARD
+  const kb = el("div", "kp-sec"), head = el("div", "kp-head");
+  head.append(el("span", "h", "KEYBOARD"), el("span", "s", "works here and in the game window"));
+  kb.append(head);
+  let section = null;
+  rowEls = L.rows.map(r => {
+    if (r.cabinet !== section) { section = r.cabinet; kb.append(el("div", "kp-group", r.cabinet ? "CABINET" : "PLAYFIELD")); }
+    const row = el("div", "kp-row click"), d = el("span", "d"), k = el("span", "k", r.keys), l = el("span", "l", r.label), x = el("span", "x", "");
+    row.append(d, k, l, x);
+    row.addEventListener("pointerdown", ev => { if (ev.button !== 0) return;
+      if (stays(r)) sw(r.name, "on"); else holdWith(row, ev, () => sw(r.name, "on"), () => sw(r.name, "off")); });
+    kb.append(row);
+    return {row, d, name: r.name};
+  });
+  kb.append(el("div", "kp-hint", "green dot = switch made"));
+  kb.append(el("div", "kp-hint", "click a row, or a switch on the playfield, to press it"));
+  root.append(kb);
+}
+
+// ---- the playfield: a switch is pressed where it is drawn ---------------------
+function nearest(e) {
+  const r = $("pf").getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 540 - 20) / 500 * 100, y = ((e.clientY - r.top) / r.height * 1080 - 20) / 1040 * 200;
+  let best = null, gap = 5;
+  for (const s of L.switches) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < gap) { gap = d; best = s; } }
+  return best;
+}
+$("pf").addEventListener("pointerdown", e => { if (e.button !== 0) return; const s = nearest(e); if (!s) return;
+  if (stays(s)) sw(s.name, "on"); else holdWith($("pf"), e, () => sw(s.name, "on"), () => sw(s.name, "off")); });
+$("pf").addEventListener("pointermove", e => { const s = nearest(e), tip = $("tip");
+  $("pf").style.cursor = s ? "pointer" : "default";
+  if (!s) { tip.hidden = true; return; }
+  tip.textContent = s.label + "\n" + s.name + (s.keys ? "   key " + s.keys : "");
+  tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + "px"; tip.style.top = (e.clientY + 16) + "px"; });
+$("pf").addEventListener("pointerleave", () => { $("tip").hidden = true; });
+
+// ---- the keyboard, with this window focused -----------------------------------
+const typing = e => { const t = e.target; return t && t.tagName === "INPUT" && t.type === "text"; };
+const CODES = {ArrowLeft: "LEFT", ArrowRight: "RIGHT", ArrowUp: "UP", ArrowDown: "DOWN", Slash: "SLASH", Space: "SPACE", Period: "PERIOD", Comma: "COMMA", Semicolon: "SEMICOLON", Quote: "APOSTROPHE", Enter: "ENTER", NumpadEnter: "ENTER", Backspace: "BACKSPACE"};
+// the key the layout typed, not where it sits on a US board: a typed letter or digit wins
+function keyName(e) { const k = e.key || ""; if (/^[a-z]$/i.test(k)) return k.toUpperCase(); if (/^\d$/.test(k)) return k; if (CODES[e.code]) return CODES[e.code]; if (/^F\d+$/.test(e.code)) return e.code; return ""; }
+let held = {};
 addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" && e.target.type === "text") return;
-  if (e.repeat) { if (layout.keys[keyName(e)]) e.preventDefault(); return; }
+  if (typing(e) || e.ctrlKey || e.altKey || e.metaKey) return;
   const name = keyName(e);
-  if (name === "B" && !layout.keys.B) { e.preventDefault(); get("/do/drain"); return; }
-  const k = layout.keys[name]; if (!k) return; e.preventDefault();
-  held[e.code] = k[0]; sw(k[0], "on");
+  if (name === "B" && !L.keys.B) { e.preventDefault(); if (!e.repeat) api("ball", "reset"); return; }
+  const k = L.keys[name]; if (!k) return;
+  e.preventDefault(); if (e.repeat) return;
+  held[e.code] = k; sw(k[0], "on");
+  const r = rowEls.find(r => r.name === k[0]); if (r) r.row.classList.add("hit");
 });
-addEventListener("keyup", e => { const name = held[e.code]; if (!name) return; delete held[e.code]; const k = layout.keys[keyName(e)]; if (!(k && k[1])) sw(name, "off"); });
-addEventListener("blur", () => { for (const name of Object.values(held)) sw(name, "off"); held = {}; });
-$("send").onclick = () => { const v = $("post").value.trim(); if (v) get("/do/event?name=" + encodeURIComponent(v)); };
+function release(code) { const k = held[code]; if (!k) return; delete held[code]; if (!k[1]) sw(k[0], "off");
+  const r = rowEls.find(r => r.name === k[0]); if (r) r.row.classList.remove("hit"); }
+addEventListener("keyup", e => release(e.code));
+addEventListener("blur", () => { for (const code of Object.keys(held)) release(code); });
+
+// ---- the log's controls ---------------------------------------------------------
+$("stop").onclick = () => { if (confirm("Stop the game, its display and this window?")) api("stop").then(() => window.close()); };
+$("send").onclick = () => { const v = $("post").value.trim(); if (v) api("event", v); };
 $("post").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
 $("clear").onclick = () => { $("log").innerHTML = ""; };
 $("filter").oninput = () => { const f = $("filter").value.toLowerCase(); document.querySelectorAll("#log .line").forEach(l => l.style.display = !f || l.textContent.toLowerCase().includes(f) ? "" : "none"); };
+for (const id of ["quiet", "follow"]) $(id).addEventListener("change", () => $(id).blur());      // never keep the keyboard: a focused box would eat the space bar
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c])); }
-function table(el, values, before) {
+function table(node, values, before) {
   const names = Object.keys(values).sort();
-  el.innerHTML = "<table>" + names.map(n => { const v = typeof values[n] === "string" ? values[n] : JSON.stringify(values[n]);
+  node.innerHTML = "<table>" + names.map(n => { const v = typeof values[n] === "string" ? values[n] : JSON.stringify(values[n]);
     return `<tr class="${before[n] !== undefined && before[n] !== v ? "fresh" : ""}"><td>${esc(n)}</td><td class="v">${esc(v)}</td></tr>`; }).join("") + "</table>";
   for (const n of names) before[n] = typeof values[n] === "string" ? values[n] : JSON.stringify(values[n]);
 }
 async function tick() {
   const s = await get("/state?since=" + seen);
   if (s.count !== undefined) {
-    if (s.count < seen) { seen = 0; }
-    $("rig").className = "pf-rig" + (s.connected ? "" : " down"); $("rig").textContent = s.connected ? layout.game + " · virtual hardware" : "waiting for the game";
-    $("note").innerHTML = "<b>" + esc(s.note || "") + "</b>";
-    $("score").textContent = s.values && s.values.score !== undefined ? "score " + Number(s.values.score).toLocaleString() : "";
+    if (s.count < seen) seen = 0;
+    document.documentElement.style.setProperty("--rig-c", s.connected ? "#4fb3d9" : "#8b9196");
+    $("rig").textContent = s.connected ? L.game + " · virtual hardware" : "waiting for the game";
+    const score = s.values && s.values.score !== undefined ? "   score " + Number(s.values.score).toLocaleString() : "";
+    $("note").textContent = (s.note || "") + score;
+    // the key panel
+    const on = new Set(s.on || []);
+    rowEls.forEach(r => r.d.classList.toggle("on", on.has(r.name)));
+    if (ballEl) ballEl.textContent = s.ball || "";
+    (s.dots || []).forEach((made, i) => { if (dotEls[i]) dotEls[i].classList.toggle("on", !!made); });
+    if (drainBtn) drainBtn.disabled = !s.drain;
+    if (noteEl) { noteEl.textContent = ""; for (const m of s.notes || []) noteEl.append(el("span", "m", m)); }
+    if (doorEl) { const open = on.has(L.door_switch); doorEl.classList.toggle("open", open); doorTxt.textContent = open ? "COIN DOOR  OPEN" : "COIN DOOR  closed"; }
+    // the log
     const log = $("log"), f = $("filter").value.toLowerCase(), quiet = $("quiet").checked, frag = document.createDocumentFragment();
     for (const [n, t, kind, name, detail] of s.lines || []) {
       seen = Math.max(seen, n);
       if (quiet && kind === "event" && NOISY.test(name)) continue;
       if (quiet && kind === "player" && /(_time|score)$/.test(name)) continue;
-      const d = document.createElement("div"); d.className = "line " + kind;
+      const d = el("div", "line " + kind);
       d.innerHTML = `<span class="t">${t.toFixed(2).padStart(8)}</span> <span class="k">${kind}</span> ${esc(name)} <span class="d">${esc(detail)}</span>`;
       if (f && !d.textContent.toLowerCase().includes(f)) d.style.display = "none";
       frag.appendChild(d);
@@ -335,11 +530,9 @@ async function tick() {
     if ($("follow").checked) log.scrollTop = log.scrollHeight;
     $("modes").innerHTML = "<table>" + (s.modes || []).slice().sort((a, b) => b[1] - a[1]).map(m => `<tr><td>${esc(m[0])}</td><td class="v">priority ${m[1]}</td></tr>`).join("") + "</table>";
     table($("values"), s.values || {}, last); table($("machine"), s.machine || {}, lastM);
-    const on = new Set(s.on || []);
-    document.querySelectorAll(".krow[data-sw]").forEach(b => b.classList.toggle("on", on.has(b.dataset.sw)));
   }
   setTimeout(tick, 200);
 }
-get("/layout").then(l => { layout = l; document.title = l.title || ("Dev console: " + l.game); build(); tick(); });
+get("/layout").then(l => { L = l; document.title = l.title || "virtual playfield"; build(); tick(); });
 </script></body></html>
 """

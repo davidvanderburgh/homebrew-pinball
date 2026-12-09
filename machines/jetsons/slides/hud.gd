@@ -1,10 +1,11 @@
 extends MPFSlide
-## The Jetsons HUD:
-##   television      the 4:3 picture in the middle of the screen
-##   episode monitor on the left: the running episode's stage, goal, value and clock
-##   George monitor  on the right: his six buttons, under the ball and episodes pod
-##   score console   along the bottom with a screen built in for each player;
-##                   the player at the flippers has the lit one
+## The Jetsons HUD, in the proportions of a Stern display:
+##   television   the 4:3 picture, most of the height, in the middle
+##   George       on the left: his six buttons, the meter that lights an episode
+##   three tiles  on the right: what is on, what to shoot, what it is worth
+##   score bar    short, along the bottom: ball, a screen for each player
+##                (the one at the flippers lit), episodes won
+## An award or a new stage takes the television over for a moment (`_card`).
 ## It reads MPF ten times a second.
 
 const NAVY := Color(0.05, 0.1, 0.27)
@@ -14,18 +15,20 @@ const DIM_TEXT := Color(0.5, 0.62, 0.8)
 const BUTTON_OFF := Color(0.42, 0.45, 0.62)
 const GLASS := Color(0.04, 0.08, 0.22)
 const GLASS_UP := Color(1.0, 0.86, 0.3)       # the lit screen of the player who is up
+const CARD_SECONDS := 2.2
 
 var _since := 1.0
 var _time := 0.0
 var _up := 1            # the player at the flippers
-var _said := ""         # what the sign last announced
-var _banner_home := 0.0
+var _said := ""         # what the last card announced
+var _won := -1          # episodes won when last looked
+var _value := 0         # the running episode's value when last looked
+var _card_tween: Tween
 
 
 func _ready() -> void:
 	$TV/Clip.show_clip(["idle"])
-	_banner_home = $TV/Banner.position.x
-	$TV/Banner.visible = false
+	$TV/Card.visible = false
 	_seats(1, 1)
 
 
@@ -40,28 +43,25 @@ func _process(delta: float) -> void:
 	_seats(_up, MPF.game.players.size())
 
 
-## Light the score screen of the player who is up; the console's other three stay dark.
+## Light the score screen of the player who is up; the other three stay dark.
 func _seats(up: int, playing: int) -> void:
 	for n in range(1, 5):
-		var glass: ColorRect = $Players.get_node("P%d" % n)
-		var star: TextureRect = $Players.get_node("Star%d" % n)
+		var seat: Control = $Bar.get_node("P%d" % n)
 		var is_up := n == up
 		var in_game := n <= playing
-		glass.color = GLASS_UP if is_up else GLASS
-		star.visible = is_up
-		star.rotation = _time * 0.8
-		var num: Label = glass.get_node("Num")
-		var score: Label = glass.get_node("Score")
+		seat.get_node("Glass").color = GLASS_UP if is_up else GLASS
+		var num: Label = seat.get_node("Num")
+		var score: Label = seat.get_node("Score")
 		num.add_theme_color_override("font_color", NAVY if is_up else TEAL)
 		num.modulate.a = 1.0 if in_game else 0.45
 		if in_game:
 			score.text = _commas(int(MPF.game.players[n - 1].get("score", 0)))
-			score.add_theme_font_size_override("font_size", _fit(score, 88 if is_up else 56))
+			score.add_theme_font_size_override("font_size", _fit(score, 62 if is_up else 44))
 			score.add_theme_color_override("font_color", NAVY if is_up else CREAM)
 		else:
 			score.text = "PRESS START" if playing > 0 and n == playing + 1 else ""
 			score.add_theme_color_override("font_color", DIM_TEXT)
-			score.add_theme_font_size_override("font_size", 40)
+			score.add_theme_font_size_override("font_size", 32)
 
 
 func _read() -> void:
@@ -69,37 +69,54 @@ func _read() -> void:
 	if p.is_empty():
 		return
 	_up = int(p.get("number", 1))
-	$Pod/Ball.text = "BALL %d" % int(p.get("ball", 1))
-	$Pod/Won.text = "EPISODES %d" % int(p.get("episodes_won", 0))
+	$Bar/Ball/Value.text = str(int(p.get("ball", 1)))
+	var won := int(p.get("episodes_won", 0))
+	$Bar/Won/Value.text = str(won)
 
 	var in_episode: bool = int(p.get("episode_on", 0)) == 1
 	var ready: bool = int(p.get("episode_ready", 0)) == 1
-	$Episode/On.visible = in_episode
-	$Episode/Off.visible = not in_episode
+	var value := int(p.get("episode_value", 0))
+	if _won >= 0 and won > _won:
+		_card("EPISODE WON", _commas(_value), "%d WON SO FAR" % won)
+		_said = ""
+	_won = won
 	if in_episode:
+		_value = value
 		var title := str(p.get("episode_title", ""))
 		var stage := str(p.get("episode_stage_title", ""))
-		var on := $Episode/On
-		on.get_node("Title").text = title.capitalize()
-		on.get_node("Stage").text = "STAGE %d OF %d" % [int(p.get("episode_stage", 0)), int(p.get("episode_stages", 0))]
-		on.get_node("Name").text = stage
-		on.get_node("Name").add_theme_font_size_override("font_size", _fit(on.get_node("Name"), 32, 0.0))
-		on.get_node("Goal").text = str(p.get("episode_goal", ""))
-		on.get_node("Value").text = _commas(int(p.get("episode_value", 0)))
-		on.get_node("Value").add_theme_font_size_override("font_size", _fit(on.get_node("Value"), 50, 0.0))
-		on.get_node("Stat").text = str(p.get("episode_stat", ""))
+		var goal := str(p.get("episode_goal", ""))
+		var stage_of := "STAGE %d OF %d" % [int(p.get("episode_stage", 0)), int(p.get("episode_stages", 0))]
 		var left := int(p.get("episode_time", -1))
-		on.get_node("Clock").visible = left >= 0
-		on.get_node("Clock/Left").text = str(left)
+		$Now/Head.text = "NOW SHOWING"
+		$Now/Clock.text = "0:%02d" % left if left >= 0 else ""
+		$Now/Main.text = title.capitalize()
+		$Now/Sub.text = "%s\n%s" % [stage_of, stage]
+		$Goal/Head.text = "GOAL"
+		$Goal/Main.text = goal
+		$Worth/Head.text = "EPISODE VALUE"
+		$Worth/Main.text = _commas(value)
+		$Worth/Main.add_theme_font_size_override("font_size", _fit($Worth/Main, 50, 0.0))
+		$Worth/Sub.text = str(p.get("episode_stat", ""))
 		$TV/Clip.show_clip(["%s/%s" % [_slug(title), _slug(stage)], "%s/episode" % _slug(title), "idle"])
-		_announce(stage)
+		if stage != _said:
+			_said = stage
+			_card(stage_of, stage, goal)
 	else:
-		$Episode/Off/Title.text = "Episode is lit!" if ready else "No episode on the air"
-		$Episode/Off/Hint.text = "SHOOT THE SCOOP TO START IT" if ready else "SPELL GEORGE ON THE TARGETS, THEN SHOOT THE SCOOP"
+		$Now/Head.text = "NOW SHOWING"
+		$Now/Clock.text = ""
+		$Now/Main.text = "Episode is lit!" if ready else "Station break"
+		$Now/Sub.text = "" if ready else "NO EPISODE ON THE AIR"
+		$Goal/Head.text = "SHOOT"
+		$Goal/Main.text = "THE SCOOP TO START THE EPISODE" if ready else "THE SIX TARGETS TO SPELL GEORGE"
+		$Worth/Head.text = "EPISODES WON"
+		$Worth/Main.text = str(won)
+		$Worth/Main.add_theme_font_size_override("font_size", 50)
+		$Worth/Sub.text = ""
 		$TV/Clip.show_clip(["idle"])
-		if ready:
-			_announce("EPISODE IS LIT")
-		else:
+		if ready and _said != "lit":
+			_said = "lit"
+			_card("GEORGE COMPLETED", "EPISODE IS LIT", "SHOOT THE SCOOP TO START IT")
+		elif not ready:
 			_said = ""
 
 	# George's buttons show all the time
@@ -119,26 +136,26 @@ func _read() -> void:
 		$George/Hint.text = "%d MORE TO LIGHT AN EPISODE" % (6 - spelled)
 
 
-## Slide the sign in over the bottom of the picture, hold it, and slide it away. Once per new thing to say.
-func _announce(text: String) -> void:
-	if text == "" or text == _said:
-		return
-	_said = text
-	var banner: Control = $TV/Banner
-	var words: Label = banner.get_node("Text")
-	words.text = text
-	words.add_theme_font_size_override("font_size", _fit(words, 52))
-	banner.visible = true
-	banner.position.x = _banner_home - 1000.0
-	var slide := create_tween()
-	slide.tween_property(banner, "position:x", _banner_home, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	slide.tween_interval(3.0)
-	slide.tween_property(banner, "position:x", _banner_home - 1000.0, 0.3)
-	slide.tween_callback(func() -> void: banner.visible = false)
+## Take the television over for a moment: three lines over the darkened picture, then back to the clip.
+func _card(top: String, big: String, bottom: String) -> void:
+	var card: Control = $TV/Card
+	card.get_node("Top").text = top
+	card.get_node("Big").text = big
+	card.get_node("Big").add_theme_font_size_override("font_size", _fit(card.get_node("Big"), 150, 60.0))
+	card.get_node("Bottom").text = bottom
+	if _card_tween:
+		_card_tween.kill()
+	card.visible = true
+	card.modulate.a = 0.0
+	_card_tween = create_tween()
+	_card_tween.tween_property(card, "modulate:a", 1.0, 0.15)
+	_card_tween.tween_interval(CARD_SECONDS)
+	_card_tween.tween_property(card, "modulate:a", 0.0, 0.25)
+	_card_tween.tween_callback(func() -> void: card.visible = false)
 
 
 ## The largest size, up to `most`, at which a label's text fits its width: 10,000,000,000 has to fit.
-func _fit(label: Label, most: int, spare: float = 36.0) -> int:
+func _fit(label: Label, most: int, spare: float = 24.0) -> int:
 	var font := label.get_theme_font("font")
 	var room := label.size.x - spare
 	var size := most

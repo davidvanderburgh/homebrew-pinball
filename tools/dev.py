@@ -1,0 +1,83 @@
+"""Boot a game on this PC and open its dev console.
+
+    python tools/dev.py jetsons                the game, its display window and the console in your browser
+    python tools/dev.py jetsons --no-display   without the display window (the console alone drives it)
+    python tools/dev.py jetsons --no-browser   do not open the browser: go to http://localhost:8052 yourself
+    python tools/dev.py jetsons --quiet        no sound from the display
+    python tools/dev.py jetsons -- -v          anything after -- goes to mpf
+
+The game runs on virtual hardware: its coils move virtual balls, so a ball
+launched leaves the shooter lane and a scoop kicks its ball back out. Three
+things start and stop together:
+  - MPF, the game itself (its log is build/dev/mpf.log);
+  - the display, in a window: the keys in machines/<game>/gmc.cfg are the switches;
+  - the dev console (tools/devconsole.py), a browser page with the live
+    playfield drawing, a button for every switch, and every event, mode and
+    value as the game changes them.
+Close the display window or press Ctrl+C here to end it.
+"""
+import os
+import subprocess
+import sys
+import time
+import webbrowser
+
+from assemble import ROOT, assemble
+from run import bring_in, godot
+
+WEB = 8052
+
+
+def main(argv):
+    if not argv or argv[0].startswith("-"):
+        raise SystemExit(__doc__)
+    game, rest = argv[0], argv[1:]
+    extra = []
+    if "--" in rest:
+        extra = rest[rest.index("--") + 1:]
+        rest = rest[:rest.index("--")]
+    project = ROOT / "machines" / game
+    out = assemble(game)
+    logs = ROOT / "build" / "dev"
+    logs.mkdir(parents=True, exist_ok=True)
+    running = []
+    override = project / "override.cfg"
+    try:
+        # with no display window the console answers in the display's place: MPF stops if its display is not there
+        stand_in = ["--stand-in", "5050"] if "--no-display" in rest else []
+        console = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game, "--web", str(WEB)] + stand_in,
+                                   stdout=open(logs / "console.log", "w"), stderr=subprocess.STDOUT)
+        running.append(console)
+        if "--no-display" not in rest:
+            if not (project / "addons" / "mpf-gmc").is_dir():
+                raise SystemExit("run tools/setup_gmc.py first")
+            bring_in(project)
+            # a window, not the whole screen, so the console can sit beside it
+            override.write_text("; written by tools/dev.py for one run; safe to delete\n[display]\n"
+                                "window/size/mode=0\nwindow/size/window_width_override=1280\nwindow/size/window_height_override=720\n"
+                                + ('\n[audio]\ndriver/driver="Dummy"\n' if "--quiet" in rest else ""))
+            running.append(subprocess.Popen([godot(), "--path", str(project)],
+                                            stdout=open(logs / "display.log", "w"), stderr=subprocess.STDOUT))
+            time.sleep(3)               # the display listens before MPF calls it
+        cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", "config,playfield_view"]
+        print("dev console: http://localhost:%d    logs: %s" % (WEB, logs))
+        print("Ctrl+C here, or closing the display window, ends it.")
+        game_proc = subprocess.Popen(cmd + extra, stdout=open(logs / "mpf.log", "w"), stderr=subprocess.STDOUT)
+        running.append(game_proc)
+        if "--no-browser" not in rest:
+            time.sleep(1.5)
+            webbrowser.open("http://localhost:%d" % WEB)
+        while all(p.poll() is None for p in running):          # any one ending ends the lot
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for p in running:
+            if p.poll() is None:
+                p.terminate()
+        override.unlink(missing_ok=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -14,6 +14,7 @@ the Mission Pinball Framework (MPF).
 | `core/` | Everything every game shares. It never names a game's switch, coil, light or shot. |
 | `machines/<game>/` | One game: its devices, its wiring, its modes, shows and assets. |
 | `tools/assemble.py` | Lays `core/` and one game over each other into `build/<game>`, the folder MPF runs and the folder that goes on the machine's disk. |
+| `tools/dev.py` | Boots a game on this PC with its display window and the dev console (http://localhost:8052): the live playfield, a button and key for every switch, and every event, mode and value as they change. `dev.cmd` runs it for the Jetsons. |
 | `tools/run.py` | Assembles a game and runs it, on virtual hardware unless `--real`. |
 | `tests/` | Games played on virtual hardware. |
 | `docs/research/` | What is known about each machine and its source material. |

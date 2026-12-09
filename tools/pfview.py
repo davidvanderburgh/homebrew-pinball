@@ -6,8 +6,10 @@ mechanisms and ball paths, and a ball that follows those paths shot to shot.
 
 MPF connects to this as a second display (machines/<game>/config: bcp connection
 `playfield`), and it draws machines/<game>/playfield.yaml: an engineering-style
-schematic, not the artwork. Open http://localhost:8052 to watch. With --record it
-saves every frame and, when the game ends, joins them into <folder>/playfield.mp4.
+schematic, not the artwork. http://localhost:8052 is the dev console
+(tools/devconsole.py): this drawing, a button for every switch, and every
+event, mode and value live. With --record it saves every frame and, when the
+game ends, joins them into <folder>/playfield.mp4.
 
 The ball is drawn, not simulated: MPF knows switches, not positions. When a
 switch closes the ball is run from a flipper to it and then along the path the
@@ -26,6 +28,8 @@ import time
 
 from PIL import Image, ImageDraw, ImageFont
 from ruamel.yaml import YAML
+
+import devconsole
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WIDE, TALL, PAD = 540, 1080, 20
@@ -91,6 +95,7 @@ class Field:
         self.frames = 0
         self.flipped = {}           # flipper side: when it last flipped
         self.shaking = 0            # until when the shaker motor runs
+        self.log = devconsole.Log() # everything the game says, for the dev console
         self.static = self._static()
 
     # --- what the game says -------------------------------------------------------------------------------
@@ -115,6 +120,8 @@ class Field:
     def switch(self, name, on):
         was = self.switches.get(name, 0)
         self.switches[name] = on
+        if bool(was) != bool(on):
+            self.log.add("switch", name, "closed" if on else "open")
         spot = (self.map.get("switches") or {}).get(name)
         if not spot:
             return
@@ -539,6 +546,7 @@ async def game_link(reader, writer, field):
         writer.write((encode_command_string(command, **params) + "\n").encode())
 
     field.note = "game connected"
+    field.log.send = send
     while True:
         line = await reader.readline()
         if not line:
@@ -552,6 +560,8 @@ async def game_link(reader, writer, field):
             send("monitor_start", category="devices")
             send("monitor_start", category="switches")
             send("monitor_start", category="core_events")
+            for more in ("events", "modes", "player_vars", "machine_vars"):       # for the dev console
+                send("monitor_start", category=more)
             send("register_trigger", event="shaker_on")
         elif command == "reset":
             send("reset_complete")
@@ -571,15 +581,47 @@ async def game_link(reader, writer, field):
             field.note = "player %s  ball %s" % (params.get("player_num", "?"), params.get("ball", "?"))
         elif command == "goodbye":
             break
+        else:
+            devconsole.heard(field.log, command, params)
+    field.log.send = None
     field.note = "game ended"
     field.over = True
 
 
+async def stand_in(reader, writer):
+    """Answer MPF in the display's place, and show nothing: for running with no display window."""
+    from mpf.core.bcp.bcp_socket_client import decode_command_string, encode_command_string
+    while True:
+        line = await reader.readline()
+        if not line:
+            break
+        try:
+            command, _ = decode_command_string(line.decode().strip())
+        except Exception:
+            continue
+        if command == "hello":
+            writer.write((encode_command_string("hello", version="1.1") + "\n").encode())
+        elif command == "reset":
+            writer.write((encode_command_string("reset_complete") + "\n").encode())
+        elif command == "goodbye":
+            break
+
+
 async def web(reader, writer, field):
+    """The dev console's page, its live picture, and what it asks for."""
+    import urllib.parse
     request = (await reader.readline()).decode(errors="replace")
     while (await reader.readline()).strip():
         pass
-    if " /stream" in request:
+    target = request.split(" ")[1] if request.count(" ") >= 2 else "/"
+    path, _, query = target.partition("?")
+    query = urllib.parse.parse_qs(query)
+
+    def answer(body, kind):
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: %s\r\nCache-Control: no-store\r\nContent-Length: %d\r\n\r\n"
+                     % (kind.encode(), len(body)) + body)
+
+    if path == "/stream":
         writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=f\r\n\r\n")
         try:
             while True:
@@ -589,26 +631,33 @@ async def web(reader, writer, field):
                 await asyncio.sleep(1 / FPS)
         except (ConnectionError, asyncio.CancelledError):
             pass
+    elif path == "/layout":
+        answer(json.dumps(devconsole.layout(field, field.game)).encode(), "application/json")
+    elif path == "/state":
+        since = int((query.get("since") or ["0"])[0] or 0)
+        answer(json.dumps(devconsole.state(field, since), default=str).encode(), "application/json")
+    elif path.startswith("/do/"):
+        answer(json.dumps(devconsole.act(field, path[4:], query)).encode(), "application/json")
     else:
-        page = (b"<body style='margin:0;background:#060a1c;display:flex;justify-content:center'>"
-                b"<img src='/stream' style='height:100vh'></body>")
-        writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: %d\r\n\r\n" % len(page) + page)
+        answer(devconsole.PAGE.encode("utf-8"), "text/html; charset=utf-8")
     try:
         await writer.drain()
         writer.close()
     except ConnectionError:
         pass
 
-
 async def run(args):
     field = Field(args.game)
     field.over = False
     field.jpeg = b""
+    field.loop = asyncio.get_running_loop()
     out = pathlib.Path(args.record).resolve() if args.record else None
     if out:
         (out / "pf").mkdir(parents=True, exist_ok=True)
     await asyncio.start_server(lambda r, w: game_link(r, w, field), "127.0.0.1", args.port)
     await asyncio.start_server(lambda r, w: web(r, w, field), "127.0.0.1", args.web)
+    if args.stand_in:
+        await asyncio.start_server(stand_in, "127.0.0.1", args.stand_in)
     print("playfield view: http://localhost:%d (MPF connects on %d)" % (args.web, args.port), flush=True)
     quiet = 0
     while True:
@@ -623,6 +672,8 @@ async def run(args):
             quiet += 1
             if out and quiet > FPS:
                 break
+            if not out:                             # watching, not recording: wait for the next game
+                field.over, quiet = False, 0
         await asyncio.sleep(max(0.001, 1 / FPS - (time.monotonic() - began)))
     frames = sorted((out / "pf").glob("*.jpg"), key=lambda f: int(f.stem))
     if frames:
@@ -640,6 +691,7 @@ if __name__ == "__main__":
     parser.add_argument("--still", help="write the drawing to this picture and stop: no game needed")
     parser.add_argument("--port", type=int, default=5052)
     parser.add_argument("--web", type=int, default=8052)
+    parser.add_argument("--stand-in", type=int, default=0, help="also answer MPF on this port in the display's place")
     args = parser.parse_args()
     if args.still:
         field = Field(args.game)

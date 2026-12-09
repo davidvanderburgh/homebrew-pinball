@@ -8,6 +8,8 @@ func _ready() -> void:
 	$View/TV/Card.visible = false
 	$View/TV/Menu.visible = false
 	$View/TV/Bonus.visible = false
+	$View/TV/Who.visible = false
+	$View/TV/Initials.visible = false
 	$View/TV/Clip.show_clip(["attract", "idle"])
 
 
@@ -22,7 +24,9 @@ func _process(delta: float) -> void:
 				"FLIPPERS CHOOSE  -  START PLAYS IT  -  ONE BALL")
 		$View/TV/Boards.visible = false
 		return
-	$View/TV/Boards.tick(delta, str(MPF.game.machine_vars.get("pincore_records", "")))
+	var vars: Dictionary = MPF.game.machine_vars
+	$View/TV/Boards.tick(delta, str(vars.get("pincore_records", "")), str(vars.get("pincore_players", "")),
+			str(vars.get("pincore_trophies", "")), int(vars.get("pincore_trophy_room", 0)))
 	var beat := 0.5 + 0.5 * sin(_time * 3.0)
 	$View/Bar/P1/Text.modulate = Color(1, 1, 1, 0.55 + 0.45 * beat)
 	$View/Bar/P2/Text.modulate = $View/Bar/P1/Text.modulate

@@ -12,7 +12,9 @@ var _place := 0
 var _time := 0.0
 
 
-func show_entry(state: String) -> void:
+func show_entry(state: String, title := "New record!", hint := "FLIPPERS CHANGE THE LETTER\nLAUNCH ENTERS IT") -> void:
+	$Title.text = title
+	$Hint.text = hint
 	if state == _state:
 		return
 	var bits := state.split("|")

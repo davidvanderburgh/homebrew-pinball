@@ -221,6 +221,14 @@ class TestSkillShots(EpisodeCase):
         self.assertEqual("SKILL SHOT|1000000", self.player["skill_last"])
         self.assertEqual(0, self.player["skill_on"])
 
+    def test_they_are_not_on_until_the_ball_is_launched(self):
+        self.start()
+        self.advance_time_and_run(12)                                        # however long the player takes to choose
+        self.assertEqual(0, self.player["skill_on"])
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(3)
+        self.assertEqual(1, self.player["skill_on"])
+
     def test_the_wrong_lane_ends_it(self):
         score = self.launched()
         lanes = ("s_lane_left", "s_lane_middle", "s_lane_right")
@@ -374,6 +382,115 @@ class TestChallenge(EpisodeCase):
         self.assertEqual(0, self.player["challenge"])
         self.assertEqual(3, self.machine.game.balls_per_game)
         self.assertEqual(1, self.player["episode_choosing"])
+
+
+class TestSavedPlayers(EpisodeCase):
+
+    def both(self):
+        """Both flippers together: the left a moment before the right."""
+        self.hit_switch_and_run("s_flipper_left", 0.05)
+        self.hit_switch_and_run("s_flipper_right", 0.05)
+        self.release_switch_and_run("s_flipper_left", 0.05)
+        self.release_switch_and_run("s_flipper_right", 0.05)
+
+    def start_as(self, held=True):
+        """Start a game, holding the left flipper to be asked who is playing."""
+        self.home()
+        self.machine.pincore_skill_off = True
+        if held:
+            self.hit_switch_and_run("s_flipper_left", 0.1)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1)
+        if held:
+            self.release_switch_and_run("s_flipper_left", 0.1)
+        self.advance_time_and_run(4)
+
+    def become(self, letter_steps=1):
+        """A new player whose initials are all the letter `letter_steps` after A."""
+        self.both()                                                          # NEW PLAYER is the only choice yet
+        self.assertEqual("A__|0", self.player["profile_entry"])
+        for _ in range(letter_steps):
+            self.tap("s_flipper_right", 0.05)
+        for _ in range(3):
+            self.both()
+        self.advance_time_and_run(0.5)
+
+    def pick_first_episode(self, who, variant=0):
+        self.player["episode_pick"], self.player["episode_variant"] = who, variant
+        self.machine.modes["base"]._show_pick()
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        return CHARACTERS[who][0][variant]
+
+    def test_the_left_flipper_at_start_asks_who_is_playing(self):
+        self.start_as()
+        self.assertEqual(1, self.player["profile_choosing"])
+        self.assertEqual(0, self.player["episode_choosing"])                 # that comes after
+        self.assertEqual("NEW PLAYER|-1", self.player["profile_menu"])
+        self.become(1)
+        self.assertEqual("BBB", self.player["profile"])
+        self.assertEqual(0, self.player["profile_choosing"])
+        self.assertEqual(1, self.player["episode_choosing"])                 # now the episode
+        self.assertEqual(["BBB"], [p["name"] for p in self.machine.pincore_players.data["players"]])
+
+    def test_a_plain_start_is_a_guest_who_wins_no_trophies(self):
+        self.start_as(held=False)
+        self.assertEqual(0, self.player["profile_choosing"])
+        self.assertEqual(1, self.player["episode_choosing"])
+        self.play_out(self.pick_first_episode(1))
+        self.assertEqual(0, self.player["trophy_count"])
+        self.assertEqual([], self.machine.pincore_players.data["players"])
+
+    def test_a_saved_player_wins_trophies_and_is_on_the_boards_by_name(self):
+        import json
+        self.start_as()
+        self.become(1)
+        self.play_out(self.pick_first_episode(1))                            # Shopping Spree
+        saved = self.machine.pincore_players.data["players"][0]
+        self.assertEqual(["pilot", "jane"], saved["trophies"])
+        self.assertEqual(2, self.player["trophy_count"])
+        self.assertEqual("CHARGE IT|Win a Jane episode", self.player["trophy_last"])
+        for _ in range(3):
+            if self.machine.playfield.balls == 0:
+                self.hit_and_release_switch("s_launch")
+                self.advance_time_and_run(5)
+            self.drain()
+            self.advance_time_and_run(4)
+        self.advance_time_and_run(3)
+        self.assertIsNone(self.machine.game)                                 # no initials asked: the name is known
+        boards = self.machine.pincore_records.boards
+        self.assertEqual("BBB", boards["grand"][0][0])
+        self.assertEqual("BBB", boards["modes"]["shopping"]["top"][0][0])
+        kept = json.loads(self.machine.variables.get_machine_var("pincore_players"))["players"][0]
+        self.assertEqual(1, kept["games"])
+        self.assertGreater(kept["best"], 10000000)
+        # the next game: the saved player is there to pick
+        self.hit_switch_and_run("s_flipper_left", 0.1)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1)
+        self.release_switch_and_run("s_flipper_left", 0.1)
+        self.advance_time_and_run(4)
+        self.assertEqual("BBB|2;NEW PLAYER|-1", self.player["profile_menu"])
+        self.both()
+        self.assertEqual("BBB", self.player["profile"])
+        self.play_out(self.pick_first_episode(1, 1))                         # the other Jane episode
+        self.assertEqual(["pilot", "jane"], saved["trophies"])               # each trophy once
+
+    def test_launching_while_asked_plays_as_a_guest(self):
+        self.start_as()
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.assertEqual("", self.player["profile"])
+        self.assertEqual(0, self.player["profile_choosing"])
+        self.assertEqual(1, self.player["episode_on"])                       # and an episode is under way
+        self.assertEqual(1, self.machine.playfield.balls)
+
+    def test_the_right_flipper_in_attract_opens_the_trophy_room(self):
+        self.home()
+        before = self.machine.variables.get_machine_var("pincore_trophy_room")
+        self.tap("s_flipper_right", 0.1)
+        self.assertEqual(before + 1, self.machine.variables.get_machine_var("pincore_trophy_room"))
+        self.assertEqual(24, len(self.machine.variables.get_machine_var("pincore_trophies").split(";")))
 
 
 class TestRecords(EpisodeCase):

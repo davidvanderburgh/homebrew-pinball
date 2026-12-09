@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://slides/bonus.gd" id="bonus"]
 [ext_resource type="Script" path="res://slides/initials.gd" id="initials"]
 [ext_resource type="Script" path="res://slides/boards.gd" id="boards"]
+[ext_resource type="Script" path="res://slides/who.gd" id="who"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -623,6 +624,87 @@ theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 23
 text = "FLIPPERS CHANGE THE LETTER
 LAUNCH ENTERS IT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Who" type="Control" parent="View/TV"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 31.0
+offset_right = 886.0
+offset_bottom = 671.0
+clip_contents = true
+visible = false
+script = ExtResource("who")
+
+[node name="Back" type="TextureRect" parent="View/TV/Who"]
+layout_mode = 0
+offset_left = -150.0
+offset_top = -115.0
+offset_right = 1202.0
+offset_bottom = 645.0
+texture = ExtResource("menu_back")
+expand_mode = 1
+
+[node name="Dim" type="ColorRect" parent="View/TV/Who"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 850.0
+offset_bottom = 640.0
+color = Color(0.03, 0.05, 0.18, 0.62)
+
+[node name="Title" type="Label" parent="View/TV/Who"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 10.0
+offset_right = 850.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = ExtResource("hand")
+theme_override_font_sizes/font_size = 54
+text = "Who is playing?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Rows" type="Control" parent="View/TV/Who"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 96.0
+offset_right = 680.0
+offset_bottom = 516.0
+clip_contents = true
+
+[node name="Arrow" type="Label" parent="View/TV/Who"]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 266.0
+offset_right = 166.0
+offset_bottom = 346.0
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 54
+text = ">"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_constants/outline_size = 8
+theme_override_colors/font_shadow_color = Color(0, 0.04, 0.15, 0.5)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/shadow_outline_size = 8
+
+[node name="Hint" type="Label" parent="View/TV/Who"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 536.0
+offset_right = 850.0
+offset_bottom = 616.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 23
+text = "FLIPPERS CHOOSE
+BOTH TOGETHER TO PICK"
 horizontal_alignment = 1
 vertical_alignment = 1
 

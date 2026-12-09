@@ -55,6 +55,7 @@ from pincore.bonus import listen as bonus_listen
 from pincore.challenge import listen as challenge_listen
 from pincore.dice import dice
 from pincore.lamps import flash
+from pincore.players import listen as players_listen
 from pincore.records import listen as records_listen
 from pincore.shaker import listen as shaker_listen, shake
 from pincore.skill import Skill
@@ -77,6 +78,7 @@ class Picker(Mode):
         bonus_listen(self.machine)
         records_listen(self.machine)
         challenge_listen(self.machine)
+        players_listen(self.machine, self.settings.get("trophies"))
         self.machine.events.add_handler("ball_ending", self._share_out, priority=-100)     # after the modes have stopped
         shaker_listen(self.machine)
         voice_listen(self.machine)
@@ -173,6 +175,16 @@ class Picker(Mode):
         self.player["episode_menu"] = ";".join(
             "%s:%s" % (entry["who"].upper(), "/".join(self._card(m) for m in entry["modes"])) for entry in self.episodes)
         self._phase = False
+        self._paint()
+        self.delay.add(int(BLINK * 1000), self._blink, "picker_blink")
+        players = self.machine.pincore_players
+        if players.wants(self.player):                # a saved player says who they are first (pincore.players)
+            players.choose(self.player, self._enter)
+        else:
+            self._enter()
+
+    def _enter(self):
+        """The ball is ready to be played: a challenge's mode, the choice of episode, or the next one."""
         challenge = self._challenge()
         self.player["challenge"] = 1 if challenge else 0
         if challenge:                                 # one mode, started as the ball is served; nothing to choose
@@ -187,7 +199,6 @@ class Picker(Mode):
         elif not self._running():
             self.delay.add(1000, self._next, "picker_next")      # a new ball with nothing running: straight into the next
         self._paint()
-        self.delay.add(int(BLINK * 1000), self._blink, "picker_blink")
 
     def mode_stop(self, **kwargs):
         self.delay.remove("picker_blink")

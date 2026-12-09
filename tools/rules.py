@@ -142,7 +142,8 @@ def main(game):
         episodes=episodes, wizards=wizards, plain=rows(sorted(plain.items(), key=lambda p: p[0])),
         bonus=rows([(i["label"].title() + (" (whole game)" if i.get("keep") else " (this ball)"), money(i["each"]) + " each")
                     for i in bonus["items"]]),
-        most_x=bonus["most_x"], first=after[0])
+        most_x=bonus["most_x"], first=after[0],
+        trophies=rows([(t["name"].title(), t["text"]) for t in settings.get("trophies", [])]))
     out = ROOT / "docs" / "rules" / (game + "_rules.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8", newline="\n")
@@ -216,6 +217,15 @@ Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
 <li>Up to four players share one season: episodes won, multiballs played and the episode in progress pass from each player's ball to the next player's.</li>
 <li>Only the first player chooses an episode. Scores stay each player's own.</li>
 </ul></div>
+<div><h2>Saved players</h2>
+<ul>
+<li>Hold the <b>left flipper while pressing Start</b> and that player is asked who they are before their first ball.</li>
+<li>Flippers step through the saved players and NEW PLAYER; <b>both flippers together</b> pick. A new player enters three initials the same way.</li>
+<li>A saved player's name is on their score and goes on high score boards without asking. A plain Start plays as a guest.</li>
+</ul></div>
+<div><h2>Trophies</h2>
+<p>Won once each by a saved player, and kept. The <b>right flipper in attract</b> opens the trophy room: everyone ranked, then each player's wall.</p>
+<table>%(trophies)s</table></div>
 <div><h2>Challenge</h2>
 <ul>
 <li>With no game on, <b>hold both flippers for a second and a half</b>: a menu of every episode and multiball comes up.</li>

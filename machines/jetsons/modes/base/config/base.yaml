@@ -33,10 +33,36 @@ mode_settings:
   # G-E-O-R-G-E on the six targets adds this to the running episode's value
   boost_event: george_complete
   boost: 2000000
+  # Trophies a saved player can win (core/pincore/players.py). Each once per player.
+  trophies:
+    - {id: pilot, name: PILOT EPISODE, text: Win an episode, event: episode_won}
+    - {id: george, name: PUSH THE BUTTON, text: Win a George episode, event: episode_won, when: {episode: [space_car, button]}}
+    - {id: jane, name: CHARGE IT, text: Win a Jane episode, event: episode_won, when: {episode: [shopping, driving]}}
+    - {id: judy, name: FAN CLUB, text: Win a Judy episode, event: episode_won, when: {episode: [concert, diary]}}
+    - {id: elroy, name: BOY GENIUS, text: Win an Elroy episode, event: episode_won, when: {episode: [science, cadet]}}
+    - {id: astro, name: GOOD BOY, text: Win an Astro episode, event: episode_won, when: {episode: [walkies, catchase]}}
+    - {id: rosie, name: SPOTLESS, text: Win a Rosie episode, event: episode_won, when: {episode: [cleaning, dayoff]}}
+    - {id: orbitty, name: HANDY FRIEND, text: Win an Orbitty episode, event: episode_won, when: {episode: [repairs, hideseek]}}
+    - {id: hat_trick, name: HAT TRICK, text: Win 3 episodes in one game, event: episode_won, count: 3, per_game: true}
+    - {id: regular, name: SEASON REGULAR, text: Win 25 episodes, event: episode_won, count: 25}
+    - {id: jetscreamer, name: BACKSTAGE PASS, text: Play Jet Screamer Live, event: episode_started, when: {episode: jetscreamer}}
+    - {id: rivals, name: MIDDLE MANAGEMENT, text: Play Spacely vs Cogswell, event: episode_started, when: {episode: rivals}}
+    - {id: orbitcity, name: RUSH HOUR, text: Play Orbit City Multiball, event: episode_started, when: {episode: orbitcity}}
+    - {id: finale, name: THAT IS A WRAP, text: Play the Season Finale, event: episode_started, when: {episode: finale}}
+    - {id: jackpot, name: FIRST JACKPOT, text: Score a jackpot, event: episode_jackpot}
+    - {id: jackpots, name: JACKPOT COLLECTOR, text: Score 50 jackpots, event: episode_jackpot, count: 50}
+    - {id: skill, name: NICE SHOT, text: Make a skill shot, event: skill_shot_made}
+    - {id: sharp, name: SHARPSHOOTER, text: Make 10 skill shots, event: skill_shot_made, count: 10}
+    - {id: secret, name: SECRET HANDSHAKE, text: Find the secret skill shot, event: skill_shot_made, when: {name: SECRET SKILL SHOT}}
+    - {id: lanes, name: LANE MASTER, text: Complete the top lanes 20 times, event: lanes_complete, count: 20}
+    - {id: george_speller, name: GEORGE!, text: Spell GEORGE 10 times, event: george_complete, count: 10}
+    - {id: challenger, name: CHALLENGER, text: Finish a challenge, event: challenge_over}
+    - {id: club100, name: HUNDRED MILLION CLUB, text: Score 100 million in a game, score: 100000000}
+    - {id: club500, name: HALF A BILLION, text: Score 500 million in a game, score: 500000000}
   # Skill shots (core/pincore/skill.py), on at once as the ball is launched: the lit top lane (the flippers
   # move it), the ramp first for the super, the captive ball first for the secret one.
   skill:
-    start: balldevice_bd_shooter_lane_ejecting_ball      # as the launcher fires, not seconds later when MPF is sure
+    start: s_shooter_lane_inactive      # the ball has left the shooter lane
     lanes: [s_lane_left_active, s_lane_middle_active, s_lane_right_active]
     lane_award: 1000000
     shots:

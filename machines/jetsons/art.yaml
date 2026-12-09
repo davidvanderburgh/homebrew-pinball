@@ -52,6 +52,13 @@ pieces:
       plate with rounded ends filling the lower part, a thin smooth casing around both, two small round coral
       lamps on the top corners, one small coral knob at each end of the name plate
     picked: 4            # cut out with tools/media/scratch/cut_card.py
+  trophy:
+    size: [512, 512]
+    seeds: [1, 2, 3, 4]
+    subject: >-
+      one small award trophy, a shiny mustard yellow atomic starburst star on top of a short teal rocket fin
+      stem, standing on a round cream base with a coral red band
+    picked: 3
   button:
     size: [512, 512]
     seeds: [1]

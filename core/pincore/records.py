@@ -112,7 +112,12 @@ class Records:
                 best = player["records_best"] if isinstance(player["records_best"], dict) else {}
                 made = [("grand", player.score)] if self.makes("grand", player.score) else []
                 made += [(mode, award) for mode, award in best.items() if self.makes(mode, award)]
-            if made:
+            if made and player["profile"]:           # a saved player: their name, without asking
+                for name, value in made:
+                    if self.makes(name, value):
+                        self._add(name, str(player["profile"]), value)
+                self.machine.variables.set_machine_var(BOARDS, json.dumps(self.boards), persist=True)
+            elif made:
                 self._asking.append((player, made))
         if not self._asking:
             return

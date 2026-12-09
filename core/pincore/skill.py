@@ -4,7 +4,7 @@ A game lists them in its base mode:
 
     mode_settings:
       skill:
-        start: balldevice_bd_shooter_lane_ejecting_ball         # the launcher fires
+        start: s_shooter_lane_inactive      # the ball has left the shooter lane
         lanes: [s_lane_left_active, s_lane_middle_active, s_lane_right_active]
         lane_award: 1000000        # and 500,000 more for each one made this game
         shots: {ramp: [SUPER SKILL SHOT, 3000000], captive: [SECRET SKILL SHOT, 5000000]}

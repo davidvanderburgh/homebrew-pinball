@@ -26,6 +26,7 @@ var _said := ""         # what the last card announced
 var _won := -1          # episodes won when last looked
 var _value := 0         # the running episode's value when last looked
 var _title := ""        # and its title
+var _trophies := ""     # "player:trophies won this game" when last looked
 var _skills := ""       # "player:skill shots made" when last looked
 var _card_tween: Tween
 
@@ -57,6 +58,8 @@ func _seats(up: int, playing: int) -> void:
 		seat.get_node("Glass").color = GLASS_UP if is_up else GLASS
 		var num: Label = seat.get_node("Num")
 		var score: Label = seat.get_node("Score")
+		var saved := str(MPF.game.players[n - 1].get("profile", "")) if in_game else ""
+		num.text = saved if saved != "" else "PLAYER %d" % n
 		num.add_theme_color_override("font_color", NAVY if is_up else TEAL)
 		num.modulate.a = 1.0 if in_game else 0.45
 		var ball: Label = seat.get_node("Ball")
@@ -87,10 +90,21 @@ func _seats(up: int, playing: int) -> void:
 
 func _read() -> void:
 	var asking := str(MPF.game.machine_vars.get("pincore_initials", ""))       # a record: initials are being entered
-	$View/TV/Initials.visible = asking != ""
+	var p: Dictionary = MPF.game.player
+	# a saved player saying who they are (core/pincore/players.py): the list, or initials for a new one
+	var picking: bool = not p.is_empty() and int(p.get("profile_choosing", 0)) == 1
+	var entry := str(p.get("profile_entry", "")) if picking else ""
+	$View/TV/Who.visible = picking and entry == ""
+	if picking and entry == "":
+		$View/TV/Who.show_who(str(p.get("profile_menu", "")), int(p.get("profile_pick", 0)))
+	$View/TV/Initials.visible = asking != "" or entry != ""
 	if asking != "":
 		$View/TV/Initials.show_entry(asking)
-	var p: Dictionary = MPF.game.player
+	elif entry != "":
+		$View/TV/Initials.show_entry("%d|%s|NEW PLAYER" % [int(p.get("number", 1)), entry], "Your initials",
+				"FLIPPERS CHANGE THE LETTER\nBOTH TOGETHER ENTER IT")
+	if picking:
+		asking = "picking"                           # the picture is taken: no menu, no bonus under it
 	if p.is_empty():
 		return
 	_up = int(p.get("number", 1))
@@ -173,6 +187,12 @@ func _read() -> void:
 		if made.size() == 2:
 			_card("FIRST SHOT", made[0], _commas(int(made[1])))
 	_skills = skills
+	var trophies := "%d:%d" % [_up, int(p.get("trophy_count", 0))]            # a trophy won: say so
+	if _trophies != "" and trophies != _trophies and trophies.get_slice(":", 0) == _trophies.get_slice(":", 0):
+		var won_one := str(p.get("trophy_last", "")).split("|")
+		if won_one.size() == 2:
+			_card("TROPHY WON", won_one[0], won_one[1].to_upper())
+	_trophies = trophies
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball

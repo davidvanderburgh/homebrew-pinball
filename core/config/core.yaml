@@ -27,6 +27,11 @@ player_vars:
   episode_stage: {initial_value: 0}
   skill_on: {initial_value: 0}                            # skill shots (pincore.skill)
   skill_last: {initial_value: '', value_type: str}        # NAME|points of the last one made
+  profile: {initial_value: '', value_type: str}           # the saved player's name, or '' for a guest (pincore.players)
+  profile_menu: {initial_value: '', value_type: str}
+  profile_entry: {initial_value: '', value_type: str}
+  profile_choosing: {initial_value: 0}
+  trophy_last: {initial_value: '', value_type: str}       # NAME|text of the last trophy won
   challenge: {initial_value: 0}                           # 1 in a challenge game (pincore.challenge)
   coop: {initial_value: 0}                                # 1 in a co-op game (pincore.picker)
   bonus_on: {initial_value: 0}                            # 1 while the end-of-ball bonus is counted (pincore.bonus)

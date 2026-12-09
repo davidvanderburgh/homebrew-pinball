@@ -25,6 +25,7 @@ and posts `shot_<name>` when one is made. Nothing here names a switch.
 from mpf.core.mode import Mode
 
 from pincore.dice import dice
+from pincore.shaker import listen as shaker_listen, shake
 
 #: the game mode that declares the shots
 BASE_MODE = "base"
@@ -89,6 +90,7 @@ class StagedMode(Mode):
     resumes = 1        # how many drains the episode survives
 
     def mode_init(self):
+        shaker_listen(self.machine)
         self.stage = None
         self._left = 0
         self._lit = ()
@@ -176,6 +178,7 @@ class StagedMode(Mode):
         self.stage.start()
         if self._left:
             self.delay.add(1000, self._tick, "stage_clock")
+        shake(self.machine, 0.3)                    # a new stage: a short rumble
         self.machine.events.post("episode_stage_started", episode=self.name, stage=index + 1,
                                  turn=type(self.stage).__name__)
 
@@ -206,6 +209,7 @@ class StagedMode(Mode):
         self.player["episodes_won"] = (self.player["episodes_won"] or 0) + 1
         done = [c for c in str(self.player["episodes_done"] or "").split(",") if c]
         self.player["episodes_done"] = ",".join(done + [self.color])
+        shake(self.machine, 1.2)                    # an episode won: a long one
         self.machine.events.post("episode_won", episode=self.name, award=int(award))
         self.stop()
 

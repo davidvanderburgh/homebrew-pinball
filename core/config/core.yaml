@@ -26,3 +26,12 @@ player_vars:
   episode_goal: {initial_value: '', value_type: str}
   episode_stat: {initial_value: '', value_type: str}
   episode_lit: {initial_value: '', value_type: str}
+
+# Operator settings every game has.
+settings:
+  shaker:
+    label: Shaker motor
+    values: {0: "Off", 1: "On"}
+    default: 1
+    key_type: int
+    sort: 100

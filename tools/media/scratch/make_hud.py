@@ -238,7 +238,7 @@ def television(s):
     s.label("Who", "TV/Menu", 0, 62, vw + 8, 54, 44, "", CREAM, 1, "block", 10)
     s.node("Strip", "Control", "TV/Menu", 0, 142, vw + 8, 360)
     s.label("Blurb", "TV/Menu", 40, 528, vw - 72, 44, 27, "", CREAM)
-    s.label("How", "TV/Menu", 0, vh - 54, vw + 8, 40, 23, "FLIPPERS CHOOSE   -   LAUNCH THE BALL TO START", TEAL)
+    s.label("How", "TV/Menu", 0, vh - 54, vw + 8, 40, 21, "FLIPPERS CHOOSE  -  BOTH TOGETHER LOCK IN  -  LAUNCH TO START", TEAL)
     s.label("Count", "TV/Menu", vw - 170, 14, 150, 40, 22, "", TEAL, 2)
     rect(s, "Land", "TV/Menu", 0, 0, vw + 8, vh + 8, "1, 1, 1, 0")
     nine(s, "Set", "TV", 0, 0, wide, TV_H, "tvframe", TV_CORNER)

@@ -156,6 +156,7 @@ func _menu(p: Dictionary) -> void:
 	$View/TV/Menu.visible = choosing
 	if choosing:
 		$View/TV/Menu.show_menu(str(p.get("episode_menu", "")), int(p.get("episode_pick", 0)), int(p.get("episode_variant", 0)))
+		$View/TV/Menu.lock(int(p.get("episode_locked", 0)) == 1)
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.

@@ -32,6 +32,7 @@ void fragment() {
 	COLOR = vec4(vec3(mix(0.12, 1.0, snow) * mix(0.55, 1.0, band) * line), COLOR.a);
 }"""
 const LOOP := 5.9                     # seconds of the clip the chosen card repeats (its first scene)
+const HOW := "FLIPPERS CHOOSE  -  BOTH TOGETHER LOCK IN  -  LAUNCH TO START"
 const NAVY := Color(0.05, 0.1, 0.27)
 const CREAM := Color(1.0, 0.97, 0.84)
 const ART := 606.0                    # card.png's width; SCREEN and PLATE are measured on it
@@ -46,6 +47,7 @@ var _info: Array[Dictionary] = []     # per card: who, title, name, color, blurb
 var _chosen := -1                     # the card the picker says is chosen
 var _named := -1                      # the card whose name and blurb are showing
 var _fresh := true                    # the menu has just come up: spin
+var _locked := false                  # the choice is locked in: the neighbours go dark, the help line says launch
 var _tuning := false                  # the opening spin is on: static on every card, no names
 var _snow: ShaderMaterial
 var _move: Tween
@@ -127,6 +129,8 @@ func _lay_out() -> void:
 		card.position = Vector2(middle + off * STEP, lerpf(22.0, 0.0, near))
 		card.scale = Vector2.ONE * lerpf(SMALL, BIG, near)
 		var light := lerpf(clampf(0.72 - 0.17 * absf(off), 0.3, 0.6), 1.0, near)    # solid, darker further out
+		if _locked:
+			light = lerpf(0.22, 1.0, near)
 		card.modulate = Color(light, light, minf(light * 1.15, 1.0), 1.0)
 		card.z_index = 10 if absf(off) < 0.5 else 0
 		var pulsing := n == _chosen and near > 0.95
@@ -226,6 +230,23 @@ func _card(info: Dictionary) -> Control:
 	return card
 
 
+## The choice is locked in (both flippers, or nobody touched them): say so, and what starts it.
+func lock(on: bool) -> void:
+	if on == _locked or _tuning:
+		return
+	_locked = on
+	_words()
+	if on:
+		$Land.color.a = 0.6
+		create_tween().tween_property($Land, "color:a", 0.0, 0.35)
+
+
+func _words() -> void:
+	$Title.text = "Tonight's episode" if _locked else "Choose your episode"
+	$How.text = "LOCKED IN   -   LAUNCH THE BALL TO START" if _locked else HOW
+	$How.add_theme_color_override("font_color", Color(1.0, 0.62, 0.2) if _locked else Color(0.36, 0.85, 0.9))
+
+
 ## Glide to card `index` the short way round.
 func _go(index: int) -> void:
 	var count := _cards.size()
@@ -253,7 +274,11 @@ func _tune(on: bool) -> void:
 			var clear := create_tween()
 			clear.tween_property(snow, "modulate:a", 0.0, 0.25)
 			clear.tween_callback(snow.hide)
-	$Title.text = "Tuning in..." if on else "Choose your episode"
+	if on:
+		_locked = false
+		$Title.text = "Tuning in..."
+	else:
+		_words()
 	$How.visible = not on
 	$Count.visible = not on
 	if on:

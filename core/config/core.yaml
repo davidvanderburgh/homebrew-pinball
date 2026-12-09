@@ -22,6 +22,7 @@ player_vars:
   episode_variant: {initial_value: 0}                     # which of that character's episodes
   episode_chosen: {initial_value: 0}                      # 1 once the player has chosen their first episode
   episode_choosing: {initial_value: 0}                    # 1 while the choosing screen is up
+  episode_locked: {initial_value: 0}                      # 1 once the choice is locked in (both flippers, or the timer)
   episode_menu: {initial_value: '', value_type: str}      # WHO:TITLE/TITLE;WHO:... for that screen
   episode_stage: {initial_value: 0}
   episode_stages: {initial_value: 0}

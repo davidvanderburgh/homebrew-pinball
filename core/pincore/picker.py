@@ -9,7 +9,7 @@ episodes, and its wizard modes:
         - {who: jane,   light: l_jane,   modes: [shopping, driving]}
       wizards:
         - {after: 3, mode: jetscreamer, light: l_jet_screamer}
-      choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active}
+      choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active, lock_after: 30}
       boost_event: george_complete
       boost: 2000000
 
@@ -17,7 +17,10 @@ and uses this class as its code. Then, for each player:
   - before their first ball is launched they CHOOSE an episode: the choice
     starts on one drawn at random (the display spins to it for under two
     seconds, so none is favoured), then the flippers step through every episode of every character,
-    and launching starts it
+    and launching starts the one showing. Both flippers together LOCK the
+    choice in without launching (the cards stop, so the player can read the
+    goal first; both again lets go), and so does `lock_after` seconds with
+    no flipper pressed. Player value episode_locked says so
     (the display shows the list: player values episode_choosing, episode_pick,
     episode_variant and episode_menu, which is WHO:TITLE|colour|blurb/TITLE|colour|blurb;WHO:...);
   - they are always in an episode: when one ends, the next character not yet
@@ -39,6 +42,7 @@ KEY = "pincore_picker"
 BLINK = 0.3            # seconds a lamp is on, then off
 PAUSE = 3.0            # seconds between one episode ending and the next starting
 TICKS = (0, 80, 170, 270, 380, 510, 660, 840, 1060, 1340, 1700)      # ms: the opening spin's clicks, slowing
+BOTH = 0.6             # seconds: a second flipper this soon after the first, with the first still held, is "both"
 SPIN = 1800            # ms the display's opening spin takes: the flippers do not choose until it has landed
 
 
@@ -86,8 +90,10 @@ class Picker(Mode):
     # ---- the mode ----
     def mode_start(self, **kwargs):
         choose = self.settings.get("choose") or {}
-        self.add_mode_event_handler(choose.get("next", "s_flipper_right_active"), self._step, by=1)
-        self.add_mode_event_handler(choose.get("back", "s_flipper_left_active"), self._step, by=-1)
+        self._flippers = {1: choose.get("next", "s_flipper_right_active"), -1: choose.get("back", "s_flipper_left_active")}
+        self._stepped = (0, 0.0)                      # the last step: which way, and when
+        self.add_mode_event_handler(self._flippers[1], self._step, by=1)
+        self.add_mode_event_handler(self._flippers[-1], self._step, by=-1)
         self.add_mode_event_handler(choose.get("start", "s_launch_active"), self._chosen)
         for event in ("episode_won", "episode_lost"):
             self.add_mode_event_handler(event, self._ended, priority=-10)
@@ -110,6 +116,7 @@ class Picker(Mode):
         self.delay.remove("picker_blink")
         self.delay.remove("picker_next")
         self.delay.remove("picker_spin")
+        self.delay.remove("picker_lock")
         for n in range(len(TICKS)):
             self.delay.remove("picker_tick_%d" % n)
         for entry in self.episodes + self.wizards:
@@ -133,6 +140,34 @@ class Picker(Mode):
         self._spinning = False
         if self.player["episode_choosing"] == 1:
             fx(self.machine, "lit")
+            self._idle()
+
+    def _idle(self):
+        """Start the walk-away clock again: this long with no flipper pressed locks the choice in."""
+        seconds = (self.settings.get("choose") or {}).get("lock_after", 30)
+        if seconds:
+            self.delay.reset(name="picker_lock", ms=int(seconds * 1000), callback=self._lock)
+
+    def _held(self, by):
+        """Is the flipper that steps `by` being held?"""
+        name = self._flippers[by].rsplit("_active", 1)[0]
+        switch = self.machine.switches.get(name)
+        return bool(switch) and self.machine.switch_controller.is_active(switch)
+
+    def _lock(self, on=True):
+        if self.player["episode_choosing"] != 1:
+            return
+        self.player["episode_locked"] = 1 if on else 0
+        self.delay.remove("picker_lock")
+        if on:
+            fx(self.machine, "lit")
+            shake(self.machine, 0.25)
+            entry = self.episodes[self.player["episode_pick"] or 0]
+            flash(self.machine, [entry["light"]], getattr(
+                self.machine.modes[entry["modes"][self.player["episode_variant"] or 0]], "color", "white"), times=3)
+        else:
+            self._idle()
+        self._paint()
 
     def _tick(self):
         if self.player["episode_choosing"] == 1:
@@ -141,10 +176,25 @@ class Picker(Mode):
     def _step(self, by=1, **kwargs):
         if self.player["episode_choosing"] != 1 or getattr(self, "_spinning", False):
             return
+        now = self.machine.clock.get_time()
+        was, when = self._stepped
+        if self._held(-by):                           # both flippers: lock the choice in, or let it go
+            if was == -by and now - when < BOTH and self.player["episode_locked"] != 1:
+                self._move(by)                        # the first flipper of the pair stepped: put that back
+            self._stepped = (0, 0.0)
+            self._lock(self.player["episode_locked"] != 1)
+            return
+        if self.player["episode_locked"] == 1:
+            return
+        self._stepped = (by, now)
+        self._move(by)
+        fx(self.machine, "spin")
+        self._idle()
+
+    def _move(self, by):
         flat = self._flat()
         at = flat.index((self.player["episode_pick"] or 0, self.player["episode_variant"] or 0))
         self.player["episode_pick"], self.player["episode_variant"] = flat[(at + by) % len(flat)]
-        fx(self.machine, "spin")
         self._show_pick()
 
     def _show_pick(self):
@@ -156,6 +206,8 @@ class Picker(Mode):
         if self.player["episode_choosing"] != 1:
             return
         self.player["episode_choosing"] = 0
+        self.player["episode_locked"] = 0
+        self.delay.remove("picker_lock")
         self.player["episode_chosen"] = 1
         entry = self.episodes[self.player["episode_pick"] or 0]
         self._begin(entry["modes"][self.player["episode_variant"] or 0], entry.get("light"))

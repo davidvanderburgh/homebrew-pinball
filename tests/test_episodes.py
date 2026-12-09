@@ -93,6 +93,44 @@ class TestChoosing(EpisodeCase):
         self.tap("s_flipper_right", 0.1)                                     # the flippers are flippers again
         self.assertEqual("DRIVING LESSON", self.player["episode_title"])
 
+    def test_both_flippers_lock_the_choice_in_and_launching_starts_it(self):
+        self.start()
+        self.tap("s_flipper_right", 0.1)
+        self.assertEqual("PUSH THE BUTTON", self.player["episode_next"])
+        self.hit_switch_and_run("s_flipper_left", 0.1)                       # the first of the pair steps back...
+        self.hit_switch_and_run("s_flipper_right", 0.1)                      # ...and the second puts it right and locks
+        self.release_switch_and_run("s_flipper_left", 0.1)
+        self.release_switch_and_run("s_flipper_right", 0.1)
+        self.assertEqual(1, self.player["episode_locked"])
+        self.assertEqual("PUSH THE BUTTON", self.player["episode_next"])
+        self.tap("s_flipper_right", 0.1)                                     # locked: the flippers do not choose
+        self.assertEqual("PUSH THE BUTTON", self.player["episode_next"])
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.assertEqual("running", self.player["button_state"])
+        self.assertEqual(0, self.player["episode_locked"])
+
+    def test_both_flippers_again_let_the_choice_go(self):
+        self.start()
+        for _ in range(2):
+            self.hit_switch_and_run("s_flipper_left", 0.1)
+            self.hit_switch_and_run("s_flipper_right", 0.1)
+            self.release_switch_and_run("s_flipper_left", 0.1)
+            self.release_switch_and_run("s_flipper_right", 0.1)
+        self.assertEqual(0, self.player["episode_locked"])
+        self.assertEqual("THE SPACE CAR", self.player["episode_next"])
+        self.tap("s_flipper_right", 0.1)
+        self.assertEqual("PUSH THE BUTTON", self.player["episode_next"])
+
+    def test_thirty_seconds_untouched_locks_the_choice_in(self):
+        self.start()
+        self.tap("s_flipper_right", 0.1)                                     # the clock starts again at each press
+        self.advance_time_and_run(25)
+        self.assertEqual(0, self.player["episode_locked"])
+        self.advance_time_and_run(6)
+        self.assertEqual(1, self.player["episode_locked"])
+        self.assertEqual(1, self.player["episode_choosing"])                 # locked, not launched
+
     def test_the_menu_lists_every_character_and_both_episodes(self):
         self.start()
         names = ("GEORGE", "JANE", "JUDY", "ELROY", "ASTRO", "ROSIE", "ORBITTY")

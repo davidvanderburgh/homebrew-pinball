@@ -15,7 +15,8 @@ extends Node
 ##   shot name            save the display as <PINBALL_SHOTS>/name.png
 ##
 ## With PINBALL_RECORD naming a folder it also saves the display about twelve
-## times a second as <folder>/<clock in ms>.jpg, half size, for tools/clip.py.
+## times a second as <folder>/<clock in ms>.jpg, half size, and everything it
+## plays as <folder>/audio.wav, for tools/clip.py.
 ##
 ## The display closes after the last step.
 
@@ -24,6 +25,7 @@ var _folder := ""
 var _record := ""       # folder for the display's frames, or none
 var _since := 0.0
 var _saving := false
+var _sound: AudioEffectRecord      # records everything the display plays, for the clip
 
 
 func _ready() -> void:
@@ -34,6 +36,13 @@ func _ready() -> void:
 	_record = OS.get_environment("PINBALL_RECORD")
 	if _record != "":
 		DirAccess.make_dir_recursive_absolute(_record)
+		# the whole sound mix, recorded inside the display: it works with no sound card output at all
+		_sound = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _sound)
+		_sound.set_recording_active(true)
+		var began := FileAccess.open(_record + "/audio_start.txt", FileAccess.WRITE)
+		began.store_string(str(int(Time.get_unix_time_from_system() * 1000.0)))
+		began.close()
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_error("director: cannot read %s" % path)
@@ -90,5 +99,11 @@ func _play() -> void:
 				print("director: saved %s.png" % part[1])
 			_:
 				push_error("director: unknown step '%s'" % line)
+	if _sound:
+		_sound.set_recording_active(false)
+		var mix := _sound.get_recording()
+		if mix:
+			mix.save_to_wav(_record + "/audio.wav")
+			print("director: saved audio.wav, %.1f s" % mix.get_length())
 	get_tree().notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()

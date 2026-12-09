@@ -6,6 +6,7 @@
 and display/<clock ms>.jpg from the display. Both are named by the same clock,
 so each output frame shows what each looked like at that moment: the playfield
 on the left, the part of the display the cabinet's cut-out shows on the right.
+With display/audio.wav (everything the display played) the clip has its sound.
 """
 import pathlib
 import subprocess
@@ -40,9 +41,14 @@ def main(folder, out=None):
     start, end = max(field[0][0], display[0][0]), min(field[-1][0], display[-1][0])
     wide = SIZE[0] - FIELD_WIDE
     tall = wide * (WINDOW[3] - WINDOW[1]) // (WINDOW[2] - WINDOW[0])
+    sound, began = folder / "display" / "audio.wav", folder / "display" / "audio_start.txt"
+    audio = []
+    if sound.exists() and began.exists():          # the display's own sound mix, started where the picture starts
+        skip = max(0.0, (start - int(began.read_text().strip())) / 1000.0)
+        audio = ["-ss", "%.3f" % skip, "-i", str(sound), "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-shortest"]
     ffmpeg = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % SIZE, "-r", str(FPS),
-         "-i", "-", "-pix_fmt", "yuv420p", "-crf", "20", str(out)], stdin=subprocess.PIPE)
+         "-i", "-"] + audio + ["-pix_fmt", "yuv420p", "-crf", "20", str(out)], stdin=subprocess.PIPE)
     fi = di = count = 0
     last = (None, None, None)
     when = start
@@ -60,7 +66,7 @@ def main(folder, out=None):
         when += 1000 // FPS
     ffmpeg.stdin.close()
     ffmpeg.wait()
-    print("%d frames, %.0f s -> %s" % (count, count / FPS, out))
+    print("%d frames, %.0f s, %s -> %s" % (count, count / FPS, "with sound" if audio else "no sound", out))
     return out
 
 

@@ -9,6 +9,7 @@
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
 [ext_resource type="Texture2D" path="res://art/sky.png" id="sky"]
+[ext_resource type="Texture2D" path="res://art/menu_back.png" id="menu_back"]
 [ext_resource type="Texture2D" path="res://art/logo.png" id="logo"]
 [ext_resource type="Texture2D" path="res://art/button.png" id="button"]
 [ext_resource type="Texture2D" path="res://art/burst.png" id="burst"]
@@ -267,10 +268,10 @@ script = ExtResource("menu")
 [node name="Back" type="TextureRect" parent="View/TV/Menu"]
 layout_mode = 0
 offset_left = -60.0
-offset_top = -150.0
-offset_right = 1182.0
-offset_bottom = 548.0
-texture = ExtResource("sky")
+offset_top = -115.0
+offset_right = 1292.0
+offset_bottom = 645.0
+texture = ExtResource("menu_back")
 expand_mode = 1
 
 [node name="Dim" type="ColorRect" parent="View/TV/Menu"]
@@ -279,7 +280,7 @@ offset_left = 0.0
 offset_top = 0.0
 offset_right = 850.0
 offset_bottom = 640.0
-color = Color(0.03, 0.06, 0.2, 0.72)
+color = Color(0.03, 0.05, 0.18, 0.3)
 
 [node name="Title" type="Label" parent="View/TV/Menu"]
 layout_mode = 0
@@ -316,16 +317,16 @@ theme_override_constants/shadow_outline_size = 10
 [node name="Strip" type="Control" parent="View/TV/Menu"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 132.0
+offset_top = 142.0
 offset_right = 850.0
-offset_bottom = 492.0
+offset_bottom = 502.0
 
 [node name="Blurb" type="Label" parent="View/TV/Menu"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 512.0
+offset_top = 528.0
 offset_right = 810.0
-offset_bottom = 556.0
+offset_bottom = 572.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 27

@@ -8,15 +8,16 @@ extends Control
 ## thumbnail (res://thumbs/<title in lower case with _>.png, made by
 ## tools/media/thumbs.py), its title and a bar in its colour.
 
-const CARD := Vector2(310, 356)       # a card, as drawn
-const STEP := 300.0                   # from one card's middle to the next
+const CARD := Vector2(264, 356)       # a card, as drawn (art/card.png is 606 x 816)
+const STEP := 236.0                   # from one card's middle to the next
 const BIG := 1.14                     # the chosen card's size; the others are SMALL
 const SMALL := 0.78
 const GLIDE := 0.38                   # seconds a move takes
 const NAVY := Color(0.05, 0.1, 0.27)
 const CREAM := Color(1.0, 0.97, 0.84)
-const BORDER := [35, 57, 35, 37]      # monitor.png: left, top, right, bottom
-const CORNER := [100, 88, 100, 68]
+const ART := 606.0                    # card.png's width; SCREEN and PLATE are measured on it
+const SCREEN := Rect2(50, 156, 504, 402)
+const PLATE := Rect2(66, 594, 476, 152)
 
 var _menu := ""
 var _cards: Array[Control] = []
@@ -27,7 +28,7 @@ var _time := 0.0
 
 @onready var _strip: Control = $Strip
 @onready var _font: Font = load("res://fonts/Righteous-Regular.ttf")
-@onready var _frame: Texture2D = load("res://art/monitor.png")
+@onready var _frame: Texture2D = load("res://art/card.png")
 
 
 func show_menu(menu: String, pick: int, variant: int) -> void:
@@ -74,13 +75,15 @@ func _card(info: Dictionary, n: int) -> Control:
 	card.size = CARD
 	card.pivot_offset = CARD / 2.0
 	card.position = Vector2(n * STEP, 0)
-	var inner := Rect2(BORDER[0] - 3, BORDER[1] - 3, CARD.x - BORDER[0] - BORDER[2] + 6, CARD.y - BORDER[1] - BORDER[3] + 6)
+	var by := CARD.x / ART
+	var screen := Rect2(SCREEN.position * by, SCREEN.size * by)
+	var plate := Rect2(PLATE.position * by, PLATE.size * by)
+	# the thumbnail sits behind the hole in the card's screen
 	var glass := ColorRect.new()
 	glass.color = Color(0.04, 0.08, 0.22)
-	glass.position = inner.position
-	glass.size = inner.size
+	glass.position = screen.position
+	glass.size = screen.size
 	card.add_child(glass)
-	# the thumbnail fills the top of the screen at 4:3
 	var shot := TextureRect.new()
 	var path := "res://thumbs/%s.png" % str(info["title"]).to_lower().replace(" ", "_")
 	if ResourceLoader.exists(path):
@@ -88,36 +91,35 @@ func _card(info: Dictionary, n: int) -> Control:
 	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	shot.clip_contents = true
-	shot.position = inner.position
-	shot.size = Vector2(inner.size.x, inner.size.x * 0.75)
+	shot.position = screen.position
+	shot.size = screen.size
 	card.add_child(shot)
-	var bar := ColorRect.new()
-	bar.name = "Bar"
-	bar.color = info["color"]
-	bar.position = Vector2(inner.position.x, shot.position.y + shot.size.y)
-	bar.size = Vector2(inner.size.x, 8)
-	card.add_child(bar)
+	var frame := TextureRect.new()
+	frame.texture = _frame
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.size = CARD
+	card.add_child(frame)
+	# on the cream name plate: the title, over a bar in the episode's colour
 	var title := Label.new()
 	title.text = info["title"]
 	title.add_theme_font_override("font", _font)
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", CREAM)
+	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_color_override("font_color", NAVY)
+	title.add_theme_constant_override("line_spacing", -4)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.position = Vector2(inner.position.x + 6, bar.position.y + 8)
-	title.size = Vector2(inner.size.x - 12, inner.end.y - bar.position.y - 10)
+	title.position = plate.position + Vector2(4, 0)
+	title.size = plate.size - Vector2(8, 10)
 	card.add_child(title)
-	var frame := NinePatchRect.new()
-	frame.texture = _frame
-	frame.patch_margin_left = CORNER[0]
-	frame.patch_margin_top = CORNER[1]
-	frame.patch_margin_right = CORNER[2]
-	frame.patch_margin_bottom = CORNER[3]
-	frame.size = CARD
-	card.add_child(frame)
+	var bar := ColorRect.new()
+	bar.name = "Bar"
+	bar.color = info["color"]
+	bar.position = Vector2(plate.position.x + 16, plate.end.y - 11)
+	bar.size = Vector2(plate.size.x - 32, 5)
+	card.add_child(bar)
 	card.scale = Vector2.ONE * SMALL
-	card.modulate = Color(1, 1, 1, 0.5)
+	card.modulate = Color(0.5, 0.5, 0.58, 1.0)
 	_strip.add_child(card)
 	return card
 
@@ -138,7 +140,8 @@ func _go(index: int, at_once: bool) -> void:
 		var far: float = absf(n - index)
 		_move.tween_property(_cards[n], "scale", Vector2.ONE * (BIG if chosen else SMALL), seconds)
 		_move.tween_property(_cards[n], "position:y", 0.0 if chosen else 22.0, seconds)
-		_move.tween_property(_cards[n], "modulate:a", 1.0 if chosen else clampf(0.7 - 0.2 * far, 0.15, 0.6), seconds)
+		var light := 1.0 if chosen else clampf(0.72 - 0.17 * far, 0.3, 0.6)      # solid, but darker the further away
+		_move.tween_property(_cards[n], "modulate", Color(light, light, light * 1.15, 1.0), seconds)
 		_cards[n].z_index = 10 if chosen else 0
 	$Who.text = info["who"]
 	$Who.add_theme_color_override("font_color", info["color"])

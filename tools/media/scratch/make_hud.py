@@ -18,6 +18,7 @@ HEAD = '''[gd_scene format=3]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
 [ext_resource type="Texture2D" path="res://art/sky.png" id="sky"]
+[ext_resource type="Texture2D" path="res://art/menu_back.png" id="menu_back"]
 [ext_resource type="Texture2D" path="res://art/logo.png" id="logo"]
 [ext_resource type="Texture2D" path="res://art/button.png" id="button"]
 [ext_resource type="Texture2D" path="res://art/burst.png" id="burst"]
@@ -231,12 +232,12 @@ def television(s):
     s.label("Bottom", "TV/Card", 40, vh * 0.62, vw - 72, 160, 50, "", CREAM, 1, "block", 0, True)
     # before the first launch the player chooses an episode here: a gliding row of cards (slides/menu.gd builds them)
     s.node("Menu", "Control", "TV", left - 4, top - 4, vw + 8, vh + 8, 'clip_contents = true\nscript = ExtResource("menu")\n')
-    s.picture("Back", "TV/Menu", -60, -150, vw + 400, (vw + 400) * 1080 / 1920.0, "sky")
-    rect(s, "Dim", "TV/Menu", 0, 0, vw + 8, vh + 8, "0.03, 0.06, 0.2, 0.72")
+    s.picture("Back", "TV/Menu", -60, -115, vw + 510, (vw + 510) * 1080 / 1920.0, "menu_back")
+    rect(s, "Dim", "TV/Menu", 0, 0, vw + 8, vh + 8, "0.03, 0.05, 0.18, 0.3")
     s.label("Title", "TV/Menu", 0, 6, vw + 8, 62, 44, "Choose your episode", ORANGE, 1, "hand")
     s.label("Who", "TV/Menu", 0, 62, vw + 8, 54, 44, "", CREAM, 1, "block", 10)
-    s.node("Strip", "Control", "TV/Menu", 0, 132, vw + 8, 360)
-    s.label("Blurb", "TV/Menu", 40, 512, vw - 72, 44, 27, "", CREAM)
+    s.node("Strip", "Control", "TV/Menu", 0, 142, vw + 8, 360)
+    s.label("Blurb", "TV/Menu", 40, 528, vw - 72, 44, 27, "", CREAM)
     s.label("How", "TV/Menu", 0, vh - 54, vw + 8, 40, 23, "FLIPPERS CHOOSE   -   LAUNCH THE BALL TO START", TEAL)
     s.label("Count", "TV/Menu", vw - 170, 14, 150, 40, 22, "", TEAL, 2)
     nine(s, "Set", "TV", 0, 0, wide, TV_H, "tvframe", TV_CORNER)

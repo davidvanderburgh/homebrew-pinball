@@ -42,6 +42,16 @@ pieces:
       push buttons beside a speaker grille, one has a small lever and a keypad with indicator lamps, one has two
       dials and a row of tiny lamps, a chrome trim line along the top edge
     picked: 25           # cropped to the console's own 1644 pixels, then fitted to 1920
+  card:
+    size: [768, 896]
+    seeds: [1, 2, 3, 4, 5, 6]
+    screen: true
+    subject: >-
+      a tall portable television shaped episode card, upright portrait format, one large rounded rectangular screen
+      in 4:3 proportion filling the upper two thirds, directly below the screen one wide blank plain cream name
+      plate with rounded ends filling the lower part, a thin smooth casing around both, two small round coral
+      lamps on the top corners, one small coral knob at each end of the name plate
+    picked: 4            # cut out with tools/media/scratch/cut_card.py
   button:
     size: [512, 512]
     seeds: [1]
@@ -68,6 +78,17 @@ backdrops:
       mid-century modern shapes, buildings grouped at the left and right edges leaving the centre sky open and empty,
       no characters, no vehicles, no text
     picked: 3
+  menu_back:
+    size: [1920, 1088]
+    seeds: [1, 2, 3, 4]
+    prompt: >-
+      1962 cartoon background painting, wide view of a retro-futuristic city in the sky at night, googie space age
+      architecture, round saucer shaped towers on very tall thin poles in dark silhouette with small glowing yellow
+      windows, deep navy blue and violet night sky filled with mid-century atomic starburst stars of different
+      sizes, a few ringed planets and thin orbit lines, soft teal glow along the horizon at the bottom, flat gouache
+      colours, limited palette of navy, violet, teal, cream and coral red, clean simple mid-century modern shapes,
+      evenly filled from edge to edge, no characters, no vehicles, no text
+    picked: 1
   burst:
     size: [512, 512]
     seeds: [1]

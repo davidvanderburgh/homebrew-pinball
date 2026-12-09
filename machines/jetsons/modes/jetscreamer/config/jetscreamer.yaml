@@ -1,8 +1,17 @@
 #config_version=6
 
-# Mini-wizard after three characters: the concert of the year. Its stages are in code/jetscreamer.py.
+# Jet Screamer Live: the two-ball multiball after three characters. Its rules are in code/jetscreamer.py.
 
 mode:
   start_events: start_episode_jetscreamer
   priority: 300
   code: jetscreamer.JetScreamer
+
+multiballs:
+  mb_jetscreamer:
+    ball_count: 2
+    ball_count_type: total
+    shoot_again: 12s
+    start_events: mode_jetscreamer_started
+    add_a_ball_events: jetscreamer_add_a_ball
+    add_a_ball_shoot_again: 8s

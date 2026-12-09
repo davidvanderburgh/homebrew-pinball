@@ -163,23 +163,105 @@ class TestAlwaysInAnEpisode(EpisodeCase):
             self.tap(target, 0.2)
         self.assertEqual(value + 2000000, self.player["episode_value"])
 
-    def test_three_characters_lit_brings_the_first_wizard_mode(self):
+
+class TestMultiballs(EpisodeCase):
+    """The three wizard multiballs and the finale: each is reached by winning the episode before it."""
+
+    EVERY = ("scoop", "captive", "orbit_left", "ramp", "loop", "saucer", "orbit_right")
+
+    def reach(self, won, last):
+        """A game where the modes in `won` are won already, and character/variant `last` has just been won too."""
         self.start()
-        for mode in ("space_car", "shopping"):
+        for mode in won:
             self.player["%s_state" % mode] = "won"
-        self.player["episode_pick"], self.player["episode_variant"] = 2, 1
+        self.player["episode_pick"], self.player["episode_variant"] = last
         self.hit_and_release_switch("s_launch")
         self.advance_time_and_run(5)
-        self.play_out("diary")
-        self.advance_time_and_run(4)
-        self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])
-        score = self.player["score"]
-        self.play_out("jetscreamer")
-        self.assertEqual("won", self.player["jetscreamer_state"])
-        self.assertGreaterEqual(self.player["score"] - score, 25000000)
-        self.advance_time_and_run(4)
-        self.assertIn(self.player["episode_title"], CHARACTERS[3][1])        # on to Elroy
+        self.play_out(CHARACTERS[last[0]][0][last[1]])
+        self.advance_time_and_run(10)                 # the pause, then the wizard starts and serves its balls
 
+    def scored(self, shot):
+        before = self.player["score"]
+        self.shoot(shot)
+        return self.player["score"] - before
+
+    def down_to_one(self):
+        self.advance_time_and_run(20)                 # past the multiball's ball save
+        while self.machine.game.balls_in_play > 1:
+            self.drain()
+
+    def test_jet_screamer_is_a_two_ball_multiball_with_an_encore_that_adds_a_ball(self):
+        self.reach(("space_car", "shopping"), (2, 1))
+        self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])
+        self.assertEqual(2, self.machine.game.balls_in_play)
+        self.assertEqual(2, self.machine.playfield.balls)
+        paid = [self.scored(shot) for shot in self.EVERY]
+        self.assertGreaterEqual(min(paid), 2250000)                          # every one a jackpot ...
+        self.assertGreater(paid[-1], paid[0])                                # ... each worth more than the last
+        self.assertIn("ENCORE", self.player["episode_goal"])
+        self.assertGreaterEqual(self.scored("scoop"), 10000000)
+        self.advance_time_and_run(8)
+        self.assertEqual(3, self.machine.game.balls_in_play)                 # the first encore adds a ball
+        self.assertEqual("running", self.player["jetscreamer_state"])
+        self.down_to_one()
+        self.assertEqual("won", self.player["jetscreamer_state"])
+        self.advance_time_and_run(4)
+        self.assertIn(self.player["episode_title"], CHARACTERS[3][1])        # on to Elroy, one ball
+
+    def test_spacely_vs_cogswell_pays_more_for_each_change_of_side(self):
+        self.reach(("space_car", "shopping", "concert", "science", "jetscreamer"), (4, 0))
+        self.assertEqual("SPACELY VS COGSWELL", self.player["episode_title"])
+        self.assertEqual(3, self.machine.game.balls_in_play)
+        self.assertGreaterEqual(self.scored("orbit_left"), 2000000)          # Spacely's side
+        self.assertLess(self.scored("orbit_left"), 100000)                   # the same boss twice: nothing, run over
+        self.assertGreaterEqual(self.scored("orbit_right"), 2000000)         # now Cogswell's is lit
+        self.assertGreaterEqual(self.scored("orbit_left"), 4000000)
+        self.assertGreaterEqual(self.scored("orbit_right"), 6000000)
+        self.assertIn("RAMP", self.player["episode_goal"])
+        self.assertGreaterEqual(self.scored("ramp"), 15000000)               # the merger: the whole run
+        self.down_to_one()
+        self.assertEqual("won", self.player["rivals_state"])
+
+    def test_orbit_city_parks_two_balls_then_lets_three_go(self):
+        self.reach(("space_car", "shopping", "concert", "science", "walkies", "cleaning", "jetscreamer", "rivals"), (6, 0))
+        self.assertEqual("ORBIT CITY MULTIBALL", self.player["episode_title"])
+        self.assertEqual("PARK THE CARS", self.player["episode_stage_title"])
+        self.hit_switch_and_run("s_scoop", 8)
+        self.assertEqual(1, self.machine.ball_devices["bd_scoop"].balls)     # kept, and another ball served
+        self.assertEqual(1, self.machine.playfield.balls)
+        self.assertEqual("saucer", self.player["episode_lit"])
+        self.hit_switch_and_run("s_saucer", 10)
+        self.assertEqual("THE CITY TOUR", self.player["episode_stage_title"])
+        self.assertEqual(3, self.machine.playfield.balls)
+        self.assertEqual(3, self.machine.game.balls_in_play)
+        self.assertEqual("scoop", self.player["episode_lit"])
+        self.assertGreaterEqual(self.scored("scoop"), 12000000)              # a jackpot for each of three balls
+        self.assertEqual("captive", self.player["episode_lit"])              # and the tour moves on
+        self.down_to_one()
+        self.assertEqual("won", self.player["orbitcity_state"])
+
+    def test_the_finale_follows_the_last_episode_of_all(self):
+        every = [mode for modes, _ in CHARACTERS for mode in modes if mode != "hideseek"]
+        self.reach(every + ["jetscreamer", "rivals", "orbitcity"], (6, 1))
+        self.assertEqual("SEASON FINALE", self.player["episode_title"])
+        self.assertEqual(3, self.machine.game.balls_in_play)
+        for shot in self.EVERY:
+            self.assertGreaterEqual(self.scored(shot), 10000000)
+        self.assertEqual("THE BIG NUMBER", self.player["episode_stage_title"])
+        self.assertGreaterEqual(self.scored("ramp"), 9000000)
+        self.advance_time_and_run(26)
+        self.assertEqual("CURTAIN CALL", self.player["episode_stage_title"])
+        self.assertGreaterEqual(self.scored("captive"), 100000000)
+        self.assertEqual("won", self.player["finale_state"])
+        self.advance_time_and_run(5)                                         # everything can be won again
+        self.assertEqual(1, self.player["episode_on"])
+        self.assertEqual("", self.player["finale_state"])
+
+    def test_with_every_character_lit_the_other_episodes_come_round(self):
+        firsts = [modes[0] for modes, _ in CHARACTERS]
+        self.reach([m for m in firsts if m != "space_car"] + ["jetscreamer", "rivals", "orbitcity"], (0, 0))
+        self.assertEqual(1, self.player["episode_on"])
+        self.assertIn(self.player["episode_title"], [titles[1] for _, titles in CHARACTERS])
 
 class TestEveryEpisode(EpisodeCase):
     """One test per episode and middle stage, each on its own fresh machine (made below)."""

@@ -27,6 +27,8 @@ mode_settings:
     - {after: 3, mode: jetscreamer, light: l_jet_screamer}
     - {after: 5, mode: rivals, light: l_spacely_cogswell_mb}
     - {after: 7, mode: orbitcity, light: l_orbit_city_mb}
+    # the last one: once every episode of every character has been won
+    - {after: all, mode: finale}
   choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active, lock_after: 30}
   # G-E-O-R-G-E on the six targets adds this to the running episode's value
   boost_event: george_complete

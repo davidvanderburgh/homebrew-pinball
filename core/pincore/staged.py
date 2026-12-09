@@ -17,7 +17,10 @@ What the base does, so an episode holds only its own rules:
     stage reached (`resumes` times, once by default), then it is lost;
   - turns the game's shots into `stage.shot(name)` calls and lights the
     shots a stage asks for;
-  - keeps the HUD's player values up to date (episode_title, episode_goal ...).
+  - keeps the HUD's player values up to date (episode_title, episode_goal ...);
+  - for a MULTIBALL episode (`multiball` names the MPF multiball in the mode's
+    config), pays jackpots as they are made (`stage.jackpot`) and ends the
+    episode when play is back to one ball, keeping what was scored.
 
 A game declares its shots once, in its base mode (`mode_settings: shots:`),
 and posts `shot_<name>` when one is made. Nothing here names a switch.
@@ -73,6 +76,22 @@ class Stage:
         flash(machine, "insert", self.mode.color, times=1, ms=70)
         say(machine, self.mode.voice, gap=4.0)
 
+    def jackpot(self, points, big=False):
+        """Score now and count it in the episode's total: a multiball's jackpot, or a super (`big`)."""
+        mode, machine = self.mode, self.mode.machine
+        mode.player["score"] += int(points)
+        mode.value += int(points)
+        fx(machine, "jackpot" if big else "lit")
+        flash(machine, "insert", mode.color, times=5 if big else 2, ms=70)
+        shake(machine, 0.8 if big else 0.25)
+        say(machine, "bravo" if big else mode.voice, gap=3.0, must=big)
+        machine.events.post("episode_jackpot", episode=mode.name, points=int(points), big=big)
+
+    def balls(self):
+        """How many balls are in play."""
+        game = self.mode.machine.game
+        return max(1, game.balls_in_play if game else 1)
+
     def trouble(self):
         """Something went wrong for the player: a groan and a jolt."""
         say(self.mode.machine, "groan", gap=1.0)
@@ -103,6 +122,7 @@ class StagedMode(Mode):
     voice = "cheer"    # the sound group its callouts come from (a character's lines)
     music = ""         # the music it plays, by sound name; none keeps what is playing
     stages = ()
+    multiball = ""     # the MPF multiball in this mode's config, for an episode that is one
     resumes = 1        # how many drains the episode survives
     least = 10000000   # what winning it pays at least ...
     most = 40000000    # ... and at most, however many shots built its value
@@ -169,6 +189,8 @@ class StagedMode(Mode):
             self.machine.events.post("play_" + self.music)
         for name in self.shots:
             self.add_mode_event_handler("shot_" + name, self._shot, shot=name)
+        if self.multiball:
+            self.add_mode_event_handler("multiball_%s_ended" % self.multiball, self._one_ball_left)
         self.player["episode_on"] = 1
         self.player["episode_title"] = self.title
         self.player["episode_stages"] = len(self.stages)
@@ -228,10 +250,21 @@ class StagedMode(Mode):
         else:
             self._begin(index)
 
+    def _one_ball_left(self, **kwargs):
+        """A multiball is back to one ball: it is over, and what it scored is kept."""
+        if self.state == "running":
+            self.win()
+
     def win(self, award=0):
-        """The episode is won; `award` is scored now, kept between `least` and `most`."""
-        award = max(self.least, min(self.most, int(award)))
-        self.player["score"] += award
+        """The episode is won; `award` is scored now, kept between `least` and `most`.
+
+        A multiball has paid its jackpots already: nothing is added, and its total is what it reports.
+        """
+        if self.multiball:
+            award = self.value
+        else:
+            award = max(self.least, min(self.most, int(award)))
+            self.player["score"] += award
         self.state = "won"
         self.player["episodes_won"] = (self.player["episodes_won"] or 0) + 1
         done = [c for c in str(self.player["episodes_done"] or "").split(",") if c]

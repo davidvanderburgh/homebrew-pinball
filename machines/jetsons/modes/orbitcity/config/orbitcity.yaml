@@ -6,3 +6,20 @@ mode:
   start_events: start_episode_orbitcity
   priority: 300
   code: orbitcity.OrbitCity
+
+# The scoop and the saucer each keep a ball while the cars are being parked.
+ball_holds:
+  bh_orbitcity:
+    hold_devices: bd_scoop, bd_saucer
+    balls_to_hold: 2
+    enable_events: orbitcity_parking_open
+    disable_events: orbitcity_multiball_start
+
+# With both parked the multiball lets them go, three balls in all.
+multiballs:
+  mb_orbitcity:
+    ball_count: 3
+    ball_count_type: total
+    shoot_again: 12s
+    ball_locks: bd_scoop, bd_saucer
+    start_events: orbitcity_multiball_start

@@ -6,3 +6,10 @@ mode:
   start_events: start_episode_rivals
   priority: 300
   code: rivals.Rivals
+
+multiballs:
+  mb_rivals:
+    ball_count: 3
+    ball_count_type: total
+    shoot_again: 12s
+    start_events: mode_rivals_started

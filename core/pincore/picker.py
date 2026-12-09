@@ -9,6 +9,7 @@ episodes, and its wizard modes:
         - {who: jane,   light: l_jane,   modes: [shopping, driving]}
       wizards:
         - {after: 3, mode: jetscreamer, light: l_jet_screamer}
+        - {after: all, mode: finale}
       choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active, lock_after: 30}
       boost_event: george_complete
       boost: 2000000
@@ -28,7 +29,10 @@ and uses this class as its code. Then, for each player:
   - winning any of a character's episodes lights that character's lamp, in the
     episode's colour; the running one's lamp blinks;
   - a wizard mode starts in place of the next episode once `after` characters
-    are lit; after the last wizard everything can be won again;
+    are lit;
+  - with every character lit the episodes not yet won come round (the other
+    one of each character), and with every episode won the `after: all`
+    wizard starts: the finale. After it everything can be won again;
   - the boost_event adds `boost` to the running episode's value.
 """
 from mpf.core.mode import Mode
@@ -228,11 +232,20 @@ class Picker(Mode):
             return
         lit = self._lit()
         for wizard in self.wizards:
-            if lit >= wizard["after"] and not self._state(wizard["mode"]):
+            if wizard["after"] != "all" and lit >= wizard["after"] and not self._state(wizard["mode"]):
                 self._begin(wizard["mode"], wizard.get("light"))
                 return
         open_ones = [n for n, entry in enumerate(self.episodes) if not self._won(entry)]
-        if not open_ones:                           # everything is won and every wizard played: go round again
+        if not open_ones:                           # every character is lit: the episodes not yet won come round
+            open_ones = [n for n, entry in enumerate(self.episodes)
+                         if any(self._state(mode) != "won" for mode in entry["modes"])]
+        if not open_ones:                           # every episode is won: the finale
+            finale = next((w for w in self.wizards if w["after"] == "all" and not self._state(w["mode"])), None)
+            if finale:
+                flash(self.machine, "insert", getattr(self.machine.modes[finale["mode"]], "color", "white"), times=8)
+                self._begin(finale["mode"], finale.get("light"))
+                return
+        if not open_ones:                           # and after the finale: go round again
             for entry in self.episodes:
                 for mode in entry["modes"]:
                     self.player["%s_state" % mode] = ""
@@ -243,7 +256,8 @@ class Picker(Mode):
         last = self.player["episode_pick"] or 0
         pick = next((n for n in open_ones if n > last), open_ones[0])
         entry = self.episodes[pick]
-        variant = dice(self.machine).randrange(len(entry["modes"]))
+        fresh = [v for v, mode in enumerate(entry["modes"]) if self._state(mode) != "won"]
+        variant = dice(self.machine).choice(fresh or list(range(len(entry["modes"]))))
         self.player["episode_pick"], self.player["episode_variant"] = pick, variant
         self.player["episode_next"] = self._title(entry["modes"][variant])
         self._begin(entry["modes"][variant], entry.get("light"))

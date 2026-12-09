@@ -1,0 +1,15 @@
+#config_version=6
+
+# Season Finale: the last wizard mode, a three-ball multiball. Its rules are in code/finale.py.
+
+mode:
+  start_events: start_episode_finale
+  priority: 300
+  code: finale.Finale
+
+multiballs:
+  mb_finale:
+    ball_count: 3
+    ball_count_type: total
+    shoot_again: 15s
+    start_events: mode_finale_started

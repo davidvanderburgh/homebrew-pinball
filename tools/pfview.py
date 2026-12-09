@@ -1,15 +1,18 @@
-"""A live playfield view for a game running in MPF: lamps, switches and a ball travelling shot to shot.
+"""A live playfield view for a game running in MPF: a drawing of the playfield with its lamps, switches,
+mechanisms and ball paths, and a ball that follows those paths shot to shot.
 
     python tools/pfview.py <game> [--record <folder>] [--port 5052] [--web 8052]
+    python tools/pfview.py <game> --still <picture.png>        the drawing alone, no game
 
 MPF connects to this as a second display (machines/<game>/config: bcp connection
-`playfield`), and it draws machines/<game>/playfield.yaml: a schematic, not the
-artwork. Open http://localhost:8052 to watch. With --record it saves every frame
-and, when the game ends, joins them into <folder>/playfield.mp4.
+`playfield`), and it draws machines/<game>/playfield.yaml: an engineering-style
+schematic, not the artwork. Open http://localhost:8052 to watch. With --record it
+saves every frame and, when the game ends, joins them into <folder>/playfield.mp4.
 
-The ball is drawn, not simulated: MPF knows switches, not positions, so a ball
-is flown from a flipper to each switch that closes, and held where a scoop or
-saucer holds it.
+The ball is drawn, not simulated: MPF knows switches, not positions. When a
+switch closes the ball is run from a flipper to it and then along the path the
+layout gives that switch (round the ramp, over the orbit, out of the scoop),
+and it is held where a scoop or saucer holds it.
 """
 import argparse
 import asyncio
@@ -23,36 +26,91 @@ import time
 
 from PIL import Image, ImageDraw, ImageFont
 from ruamel.yaml import YAML
-from mpf.core.bcp.bcp_socket_client import decode_command_string, encode_command_string
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WIDE, TALL, PAD = 540, 1080, 20
+S = 2                               # drawn this many times larger, then shrunk: smooth lines
 FPS = 30
-BOARD, EDGE, INK, DIM = (14, 26, 62), (64, 201, 180), (255, 247, 214), (112, 128, 170)
-FLIGHT, REST = 0.35, 0.6          # seconds a ball takes to reach a switch, and to roll back to a flipper
+PAPER, GRID, GRID_MAJOR = (7, 13, 34), (14, 24, 56), (22, 37, 82)
+EDGE, INK, DIM, FAINT = (64, 201, 180), (255, 247, 214), (112, 128, 170), (58, 76, 126)
+CORAL, YELLOW, STEEL = (242, 97, 90), (255, 219, 77), (226, 230, 238)
+FAST, SLOW = 300.0, 170.0           # map units a second: a shot, and a ball rolling back to a flipper
+
+
+def smooth(points, per=10):
+    """A smooth curve through the points (Catmull-Rom), as many more points."""
+    pts = [tuple(map(float, p)) for p in points]
+    if len(pts) < 3:
+        return pts
+    out = []
+    for n in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(n - 1, 0)], pts[n], pts[n + 1], pts[min(n + 2, len(pts) - 1)]
+        for k in range(per):
+            t = k / per
+            out.append(tuple(0.5 * (2 * p1[i] + (p2[i] - p0[i]) * t + (2 * p0[i] - 5 * p1[i] + 4 * p2[i] - p3[i]) * t * t
+                                    + (3 * p1[i] - p0[i] - 3 * p2[i] + p3[i]) * t ** 3) for i in (0, 1)))
+    return out + [pts[-1]]
+
+
+def beside(points, by):
+    """The line `by` to the side of a line of points."""
+    out = []
+    for n, (x, y) in enumerate(points):
+        ax, ay = points[max(n - 1, 0)]
+        bx, by_ = points[min(n + 1, len(points) - 1)]
+        dx, dy = bx - ax, by_ - ay
+        length = math.hypot(dx, dy) or 1.0
+        out.append((x - dy / length * by, y + dx / length * by))
+    return out
 
 
 class Field:
     def __init__(self, game):
         self.map = YAML(typ="safe").load((ROOT / "machines" / game / "playfield.yaml").read_text())
-        fonts = ROOT / "machines" / game / "fonts" / "Righteous-Regular.ttf"
-        self.font = ImageFont.truetype(str(fonts), 13) if fonts.exists() else ImageFont.load_default()
-        self.big = ImageFont.truetype(str(fonts), 22) if fonts.exists() else ImageFont.load_default()
+        self.game = game
+        mono = pathlib.Path("C:/Windows/Fonts/consolab.ttf")
+        face = ROOT / "machines" / game / "fonts" / "Righteous-Regular.ttf"
+
+        def font(size, plain=False):
+            for path in ((mono,) if plain else ()) + (face, mono):
+                if path.exists():
+                    return ImageFont.truetype(str(path), size * S)
+            return ImageFont.load_default()
+        self.tiny, self.small, self.big = font(7, True), font(9), font(15)
+        self.paths = {name: smooth(spec["points"]) for name, spec in (self.map.get("paths") or {}).items()}
+        self.launch = smooth(self.map.get("launch") or [self.map["shooter"]])
         self.lights = {}            # name: (r, g, b)
         self.switches = {}          # name: 0/1
         self.flash = {}             # name: when it last closed
         self.ball = None            # (x, y) on the map, or None when no ball is out
-        self.flight = None          # (from, to, started, seconds)
+        self.route = []             # the points the ball is still to pass
+        self.speed, self.then = FAST, None
+        self.moved = time.monotonic()
         self.trail = []
         self.note = "waiting for the game"
         self.frames = 0
         self.flipped = {}           # flipper side: when it last flipped
         self.shaking = 0            # until when the shaker motor runs
+        self.static = self._static()
 
     # --- what the game says -------------------------------------------------------------------------------
     def light(self, name, state):
         color = state.get("color") or state.get("_color") or (0, 0, 0)
         self.lights[name] = tuple(int(c) for c in color[:3])
+
+    def _along(self, spot):
+        """Where the ball goes on to from this switch: along its path, from the nearest point, then the tail."""
+        name = spot.get("path")
+        if not name:
+            return []
+        spec, points = self.map["paths"][name], list(self.paths[name])
+        tail = spec.get("tail") or []
+        if spot.get("back"):
+            points.reverse()
+            tail = spec.get("back_tail") or []
+        at = spot["at"]
+        nearest = min(range(len(points)), key=lambda n: math.hypot(points[n][0] - at[0], points[n][1] - at[1]))
+        return points[nearest + 1:] + [tuple(p) for p in tail]
 
     def switch(self, name, on):
         was = self.switches.get(name, 0)
@@ -61,71 +119,265 @@ class Field:
         if not spot:
             return
         now = time.monotonic()
+        by, at = spot.get("by"), tuple(spot["at"])
         if on and not was:
             self.flash[name] = now
-            by, at = spot.get("by"), tuple(spot["at"])
+            if by == "pass":                        # on a path: it only blinks
+                return
             if by == "drain":
                 if self.ball:
-                    self.fly(at, FLIGHT)
-                    self.ball_after = None
+                    self.go([self.ball, at], FAST, "gone")
             elif by == "lane":
-                self.ball, self.flight, self.trail = at, None, []
+                self.ball, self.route, self.trail = at, [], []
             elif by in ("left", "right"):
-                tip = tuple(self.map["flippers"][by]["tip"])
                 self.flipped[by] = now               # that flipper made the shot
-                self.ball = tip
-                self.fly(at, FLIGHT, rest=not spot.get("holds"))
-            else:                                  # bounce or fall: from wherever the ball is
-                self.fly(at, FLIGHT / 2, rest=by != "bounce" or True)
+                tip = tuple(self.map["flippers"][by]["tip"])
+                self.go([tip, at] + self._along(spot), FAST, None if spot.get("holds") else "rest")
+            else:                                   # bounce or fall: from wherever the ball is
+                self.go([self.ball or at, at] + self._along(spot), FAST, "rest")
         elif was and not on:
-            if spot.get("by") == "lane" and self.ball == tuple(spot["at"]):
-                self.path(self.map.get("launch") or [spot["at"]])
+            if by == "lane" and self.ball == at:
+                self.go(self.launch, FAST, "rest")
             elif spot.get("holds") and self.ball:
-                self.rest()
+                kick = self.paths.get(spot.get("kick") or "")
+                if kick:
+                    self.flash[name] = now
+                    self.go(kick, FAST, "rest")
+                else:
+                    self.rest()
 
-    def fly(self, to, seconds, rest=False):
-        start = self.ball or tuple(self.map["shooter"])
-        self.flight = (start, tuple(to), time.monotonic(), seconds, rest)
-
-    def path(self, points):
-        self.flight = None
-        self.queue = [tuple(p) for p in points[1:]]
-        self.ball = tuple(points[0])
-        self.next_leg()
-
-    def next_leg(self):
-        queue = getattr(self, "queue", [])
-        if queue:
-            self.fly(queue.pop(0), FLIGHT)
-        else:
-            self.rest()
+    def go(self, points, speed, then=None):
+        """Run the ball along these points; `then` is what follows: rest (roll to a flipper), gone, or nothing."""
+        points = [tuple(p) for p in points]
+        self.ball, self.route = points[0], points[1:]
+        self.speed, self.then, self.moved = speed, then, time.monotonic()
 
     def rest(self):
         """Roll down to the nearer flipper."""
-        if not self.ball:
-            return
-        side = "left" if self.ball[0] < 50 else "right"
-        self.flight = (self.ball, tuple(self.map["flippers"][side]["tip"]), time.monotonic(), REST, False)
+        if self.ball:
+            side = "left" if self.ball[0] < 50 else "right"
+            self.go([self.ball, tuple(self.map["flippers"][side]["tip"])], SLOW)
 
     def tick(self):
-        if not self.flight:
+        now = time.monotonic()
+        left, self.moved = self.speed * (now - self.moved), now
+        if not self.ball:
             return
-        a, b, started, seconds, rest = self.flight
-        k = min(1.0, (time.monotonic() - started) / seconds)
-        self.ball = (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
-        self.trail = (self.trail + [self.ball])[-10:]
-        if k >= 1.0:
-            self.flight = None
-            if b == tuple(self.map["drain"]) or b[1] > 194:
-                self.ball, self.trail = None, []
-            elif getattr(self, "queue", []):
-                self.next_leg()
-            elif rest:
-                self.rest()
+        while self.route and left > 0:
+            (x, y), (tx, ty) = self.ball, self.route[0]
+            gap = math.hypot(tx - x, ty - y)
+            if gap <= left:
+                self.ball, left = self.route.pop(0), left - gap
+            else:
+                self.ball, left = (x + (tx - x) * left / gap, y + (ty - y) * left / gap), 0
+            if not self.route:
+                then, self.then = self.then, None
+                if then == "gone":
+                    self.ball, self.trail = None, []
+                    return
+                if then == "rest":
+                    self.rest()
+        self.trail = (self.trail + [self.ball])[-14:]
 
     # --- the picture --------------------------------------------------------------------------------------
     def xy(self, at):
-        return PAD + at[0] / 100.0 * (WIDE - 2 * PAD), PAD + at[1] / 200.0 * (TALL - 2 * PAD)
+        return (PAD + at[0] / 100.0 * (WIDE - 2 * PAD)) * S, (PAD + at[1] / 200.0 * (TALL - 2 * PAD)) * S
+
+    def u(self, units):
+        """Map units to pixels."""
+        return units * (WIDE - 2 * PAD) / 100.0 * S
+
+    def line(self, d, points, fill, width):
+        d.line([self.xy(p) for p in points], fill=fill, width=int(width * S), joint="curve")
+
+    def dashes(self, d, points, fill, width=1, on=3.0, off=2.5):
+        """A dashed line along the points; `on` and `off` in map units."""
+        run, draw, start = 0.0, True, points[0]
+        for a, b in zip(points, points[1:]):
+            gap = math.hypot(b[0] - a[0], b[1] - a[1])
+            while gap > 0:
+                want = (on if draw else off) - run
+                if gap < want:
+                    run += gap
+                    if draw:
+                        d.line([self.xy(start), self.xy(b)], fill=fill, width=int(width * S))
+                    start, gap = b, 0
+                else:
+                    k = want / gap
+                    cut = (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
+                    if draw:
+                        d.line([self.xy(start), self.xy(cut)], fill=fill, width=int(width * S))
+                    a, start, gap, run, draw = cut, cut, gap - want, 0.0, not draw
+
+    def arrow(self, d, at, toward, size, fill, outline=None):
+        """A triangle at `at` pointing toward `toward`."""
+        x, y = self.xy(at)
+        tx, ty = self.xy(toward)
+        angle = math.atan2(ty - y, tx - x)
+        r = self.u(size)
+        pts = [(x + r * math.cos(angle + turn), y + r * math.sin(angle + turn)) for turn in (0, 2.5, -2.5)]
+        d.polygon(pts, fill=fill, outline=outline)
+
+    def circle(self, d, at, r, fill=None, outline=None, width=1.0):
+        x, y = self.xy(at)
+        r = self.u(r)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=fill, outline=outline, width=int(width * S))
+
+    def text(self, d, at, words, font=None, fill=DIM, anchor="mm"):
+        d.text(self.xy(at), words, font=font or self.tiny, fill=fill, anchor=anchor)
+
+    def bar(self, d, at, long, turn, fill, outline, thick=1.1):
+        """A stand-up target: a short thick bar, turned `turn` degrees."""
+        x, y = self.xy(at)
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        h, t = self.u(long) / 2, self.u(thick) / 2
+        d.polygon([(x + c * a - s * b, y + s * a + c * b) for a, b in ((-h, -t), (h, -t), (h, t), (-h, t))],
+                  fill=fill, outline=outline)
+
+    def _static(self):
+        """Everything that never changes: the sheet, the playfield, its lanes, paths and mechanisms."""
+        m = self.map
+        im = Image.new("RGB", (WIDE * S, TALL * S), PAPER)
+        d = ImageDraw.Draw(im)
+        for n in range(0, 101, 5):                                   # the drawing sheet's grid
+            d.line([self.xy((n, 0)), self.xy((n, 200))], fill=GRID_MAJOR if n % 25 == 0 else GRID, width=S)
+        for n in range(0, 201, 5):
+            d.line([self.xy((0, n)), self.xy((100, n))], fill=GRID_MAJOR if n % 25 == 0 else GRID, width=S)
+        # the cabinet, and the arch across the top
+        (x0, y0), (x1, y1) = self.xy((0, 0)), self.xy((100, 200))
+        d.rounded_rectangle((x0 - 6 * S, y0 - 6 * S, x1 + 6 * S, y1 + 6 * S), 20 * S, outline=FAINT, width=S)
+        d.rounded_rectangle((x0, y0, x1, y1), 16 * S, outline=INK, width=2 * S)
+        arch = [(50 - 50 * math.cos(math.radians(a)), 47 - 45 * math.sin(math.radians(a))) for a in range(0, 181, 3)]
+        self.line(d, arch, INK, 1.5)
+        self.text(d, (3, 2.6), "THE %s" % self.game.upper(), self.small, EDGE, "lm")
+        self.text(d, (3, 5.4), "PLAYFIELD SCHEMATIC", fill=DIM, anchor="lm")
+        self.text(d, (97, 2.6), "NOT TO SCALE", fill=DIM, anchor="rm")
+        self.text(d, (97, 5.4), "POSITIONS BY EYE", fill=DIM, anchor="rm")
+        # the apron
+        apron = [(0.6, 180), (34, 193.5), (66, 193.5), (92, 180), (92, 199.4), (0.6, 199.4)]
+        d.polygon([self.xy(p) for p in apron], fill=(10, 18, 46))
+        self.line(d, apron[:4], EDGE, 1.2)
+
+        # lanes on the playfield first, the ramp (which passes over them) after
+        over = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        od = ImageDraw.Draw(over)
+        for is_over in (False, True):
+            for name, spec in (m.get("paths") or {}).items():
+                pts = self.paths[name]
+                if bool(spec.get("over")) != is_over:
+                    continue
+                if spec.get("rails"):
+                    half = spec["rails"] / 2.0
+                    left, right = beside(pts, half), beside(pts, -half)
+                    colour = CORAL if is_over else EDGE
+                    od.polygon([self.xy(p) for p in left + right[::-1]], fill=colour + ((46,) if is_over else (20,)))
+                    im.paste(Image.alpha_composite(im.convert("RGBA"), over).convert("RGB"))
+                    od.rectangle((0, 0) + over.size, fill=(0, 0, 0, 0))
+                    for side in (left, right):
+                        self.line(d, side, colour, 1.3 if is_over else 1.0)
+                    if is_over:                                    # the ramp's cross ribs, like the clear plastic's
+                        for n in range(6, len(pts) - 2, 7):
+                            self.line(d, [left[n], right[n]], (150, 74, 80), 0.5)
+                        self.line(d, [left[0], right[0]], CORAL, 2.0)        # the flap at its entrance
+                self.dashes(d, pts + [tuple(p) for p in spec.get("tail") or []], FAINT if spec.get("rails") else (48, 64, 110), 0.6)
+                step = 16 if spec.get("rails") else 12
+                for n in range(step // 2, len(pts) - 1, step):              # which way the ball runs
+                    self.arrow(d, pts[n], pts[n + 1], 1.1, DIM if spec.get("rails") else FAINT)
+                label = spec.get("label")
+                if label:
+                    self.text(d, label["at"], label["text"], fill=CORAL if is_over else EDGE)
+        self.dashes(d, self.launch, (48, 64, 110), 0.6)
+        for n in range(8, len(self.launch) - 1, 14):
+            self.arrow(d, self.launch[n], self.launch[n + 1], 1.1, FAINT)
+
+        # pop bumpers and slingshots
+        for pop in m.get("pops", []):
+            self.circle(d, pop, 5.6, fill=(12, 22, 54), outline=INK, width=1.3)
+            self.circle(d, pop, 4.0, outline=EDGE, width=0.8)
+            self.circle(d, pop, 1.6, outline=DIM, width=0.8)
+            for a in range(0, 360, 45):
+                self.line(d, [(pop[0] + 4.0 * math.cos(math.radians(a)), pop[1] + 4.0 * math.sin(math.radians(a))),
+                              (pop[0] + 5.6 * math.cos(math.radians(a)), pop[1] + 5.6 * math.sin(math.radians(a)))], FAINT, 0.5)
+        if m.get("pops"):
+            self.text(d, (50, 42), "POP BUMPERS", fill=DIM)
+        for tri in m.get("slings", []):
+            d.polygon([self.xy(p) for p in tri], fill=(12, 22, 54), outline=INK, width=int(1.3 * S))
+            cx, cy = sum(p[0] for p in tri) / 3.0, sum(p[1] for p in tri) / 3.0
+            inner = [(cx + (p[0] - cx) * 0.55, cy + (p[1] - cy) * 0.55) for p in tri]
+            d.polygon([self.xy(p) for p in inner], outline=FAINT)
+            for p in tri:
+                self.circle(d, p, 0.9, fill=PAPER, outline=INK, width=0.8)
+
+        for mech in m.get("mechs", []):
+            kind, at = mech["kind"], mech.get("at")
+            if kind == "lane_guide":
+                self.line(d, [mech["from"], mech["to"]], STEEL, 2.2)
+                self.line(d, [mech["from"], mech["to"]], PAPER, 1.0)
+                for end in (mech["from"], mech["to"]):
+                    self.circle(d, end, 1.05, outline=STEEL, width=0.8)
+            elif kind == "rail":
+                self.line(d, mech["points"], STEEL, 1.4)
+            elif kind == "wall":
+                self.line(d, mech["points"], INK, 1.3)
+            elif kind == "scoop":
+                x, y = self.xy(at)
+                w, h = self.u(5.2), self.u(4.4)
+                d.rounded_rectangle((x - w, y - h, x + w, y + h), self.u(2.2), fill=(4, 8, 22), outline=INK, width=int(1.4 * S))
+                d.rounded_rectangle((x - w * 0.62, y - h * 0.6, x + w * 0.62, y + h * 0.6), self.u(1.4), outline=EDGE, width=S)
+            elif kind == "saucer":
+                self.circle(d, at, 4.6, fill=(4, 8, 22), outline=INK, width=1.4)
+                self.circle(d, at, 3.0, outline=EDGE, width=0.8)
+            elif kind == "captive":
+                a, b = mech["from"], mech["to"]
+                for colour, wide in ((INK, 5.2), ((4, 8, 22), 4.4)):          # a short lane closed at both ends
+                    d.line([self.xy(a), self.xy(b)], fill=colour, width=int(self.u(wide)))
+                    for end in (a, b):
+                        self.circle(d, end, wide / 2.0, fill=colour)
+                self.bar(d, b, 3.6, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 90, YELLOW, PAPER, 1.0)
+                self.circle(d, ((a[0] * 2 + b[0]) / 3.0, (a[1] * 2 + b[1]) / 3.0), 1.7, fill=STEEL, outline=PAPER)
+                at = ((a[0] + b[0]) / 2.0 + 9, (a[1] + b[1]) / 2.0 - 7.5)
+            elif kind == "spinner":
+                self.line(d, [(at[0] - 3.4, at[1]), (at[0] + 3.4, at[1])], STEEL, 0.8)
+                self.bar(d, at, 4.4, 0, (30, 44, 92), STEEL, 2.0)
+            elif kind == "post":
+                self.circle(d, at, 1.5, fill=PAPER, outline=STEEL, width=1.0)
+                self.line(d, [(at[0] - 1.0, at[1]), (at[0] + 1.0, at[1])], STEEL, 0.6)
+                self.line(d, [(at[0], at[1] - 1.0), (at[0], at[1] + 1.0)], STEEL, 0.6)
+            elif kind == "launcher":
+                x, y = self.xy(at)
+                d.rectangle((x - self.u(2.4), y - self.u(2.0), x + self.u(2.4), y + self.u(5.5)), fill=(12, 22, 54), outline=STEEL, width=S)
+                self.arrow(d, (at[0], at[1] - 3.5), (at[0], at[1] - 8), 1.6, STEEL)
+            elif kind == "trough":
+                x, y = self.xy(at)
+                d.rounded_rectangle((x - self.u(11), y - self.u(2.2), x + self.u(11), y + self.u(2.2)), self.u(2.2), fill=(4, 8, 22), outline=STEEL, width=S)
+            label, note = mech.get("label"), mech.get("note")
+            if kind in ("scoop", "saucer"):
+                self.text(d, (at[0], at[1] - 6.6), note or "", fill=EDGE)
+                self.text(d, (at[0], at[1] + 6.4), label or "", fill=DIM)
+            elif kind in ("bank", "standup"):
+                pass                                               # the targets are drawn live; the label goes with them
+            elif kind == "launcher":
+                self.text(d, (at[0] - 0.2, at[1] - 13), "AUTO", fill=DIM)
+                self.text(d, (at[0] - 0.2, at[1] - 10.6), "LAUNCH", fill=DIM)
+            elif kind == "trough":
+                self.text(d, (at[0] + 17, at[1]), label, fill=DIM)
+            elif kind == "spinner":
+                self.text(d, (at[0] + (9.5 if at[0] < 50 else -9.5), at[1] + 0.2), label, fill=DIM)
+            elif kind == "post":
+                self.text(d, (at[0] + 3, at[1] - 3.2), label, fill=DIM)
+            elif kind == "captive":
+                self.text(d, at, "CAPTIVE", fill=DIM)
+                self.text(d, (at[0], at[1] + 2.4), "BALL", fill=DIM)
+        for mech in m.get("mechs", []):
+            if mech["kind"] in ("bank", "standup") and mech.get("label"):
+                turn = math.radians(mech.get("turn", 0))
+                away = 4.6 if mech["kind"] == "bank" else 3.4
+                at = (mech["at"][0] + away * math.sin(turn) * (1 if mech["at"][0] > 50 else -1) * (1 if turn else 0),
+                      mech["at"][1] - (away if not turn else 0) - (9.5 if turn and mech["kind"] == "bank" else 0))
+                if mech["kind"] == "standup":
+                    at = (mech["at"][0] + 3.5, mech["at"][1] - 4.2)
+                self.text(d, at, mech["label"], fill=DIM)
+        return im
 
     def flipper(self, d, flip, side, up):
         """A flipper bat: a fat round end at the pivot tapering to a small round tip, swung up when it flips."""
@@ -135,65 +387,118 @@ class Field:
             turn = math.radians(-52 if side == "left" else 52)
             dx, dy = tx - px, ty - py
             tx, ty = px + dx * math.cos(turn) - dy * math.sin(turn), py + dx * math.sin(turn) + dy * math.cos(turn)
-        big, small = 15, 7
+        big, small = 15 * S, 7 * S
         angle = math.atan2(ty - py, tx - px)
         nx, ny = -math.sin(angle), math.cos(angle)
         body = [(px + nx * big, py + ny * big), (tx + nx * small, ty + ny * small),
                 (tx - nx * small, ty - ny * small), (px - nx * big, py - ny * big)]
-        fill = (255, 247, 214)
-        for pts, grow in ((body, 3), (body, 0)):       # outline, then the bat
-            colour = (20, 20, 20) if grow else fill
-            d.polygon(pts, fill=colour, outline=(20, 20, 20), width=3 if grow else 1)
         for (cx, cy), r in (((px, py), big), ((tx, ty), small)):
-            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill, outline=(20, 20, 20), width=3)
-        d.polygon(body, fill=fill)
-        band = 0.45                                    # the rubber: a coral band along the middle
-        bx0, by0 = px + (tx - px) * 0.12, py + (ty - py) * 0.12
+            d.ellipse((cx - r - S, cy - r - S, cx + r + S, cy + r + S), fill=PAPER)
+        d.polygon(body, fill=PAPER, outline=PAPER, width=3 * S)
+        for (cx, cy), r in (((px, py), big), ((tx, ty), small)):
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=INK)
+        d.polygon(body, fill=INK)
+        bx0, by0 = px + (tx - px) * 0.14, py + (ty - py) * 0.14            # the rubber: a coral band along the middle
         bx1, by1 = px + (tx - px) * 0.92, py + (ty - py) * 0.92
-        d.line([(bx0, by0), (bx1, by1)], fill=(242, 97, 90), width=int(small * 2 * band) + 2)
-        d.ellipse((px - 5, py - 5, px + 5, py + 5), fill=(20, 20, 20))
+        d.line([(bx0, by0), (bx1, by1)], fill=CORAL, width=8 * S)
+        d.ellipse((px - 5 * S, py - 5 * S, px + 5 * S, py + 5 * S), fill=PAPER)
+        d.ellipse((px - 2 * S, py - 2 * S, px + 2 * S, py + 2 * S), fill=STEEL)
+
+    def lamp(self, d, name, lamp):
+        """An insert: a name plate, an arrow toward its shot, a letter, or a round lamp with its name beside it."""
+        at, label = lamp["at"], lamp.get("name", "")
+        color = self.lights.get(name, (0, 0, 0))
+        lit = max(color) > 20
+        dark, edge = (20, 30, 70), INK if lit else FAINT
+        fill = color if lit else dark
+        if lit:                                        # the glow round a lit insert
+            self.circle(d, at, 5.0 if lamp.get("big") else 3.6, fill=tuple(PAPER[n] + (color[n] - PAPER[n]) // 4 for n in range(3)))
+        aim = (self.map.get("switches") or {}).get(lamp.get("aim") or "")
+        if lamp.get("plate"):
+            x, y = self.xy(at)
+            w, h = self.u(6.6), self.u(2.7)
+            d.rounded_rectangle((x - w, y - h, x + w, y + h), h, fill=fill, outline=edge, width=S)
+            d.text((x, y), label, font=self.small, fill=PAPER if lit else DIM, anchor="mm")
+        elif aim:                                      # an arrow at its shot: it needs no name
+            self.arrow(d, at, aim["at"], 2.5, fill, edge)
+        elif lamp.get("big"):                          # a flasher or general lighting: a dome
+            self.circle(d, at, 2.9, fill=fill, outline=edge, width=0.9)
+            self.circle(d, at, 1.4, outline=edge, width=0.6)
+            left = at[0] > 50
+            self.text(d, (at[0] + (-4 if left else 4), at[1]), label, fill=INK if lit else DIM, anchor="rm" if left else "lm")
+        elif len(label) == 1:
+            self.circle(d, at, 2.3, fill=fill, outline=edge, width=0.8)
+            d.text(self.xy(at), label, font=self.small, fill=PAPER if lit else DIM, anchor="mm")
+        else:
+            self.circle(d, at, 1.9, fill=fill, outline=edge, width=0.8)
+            left = at[0] > 78
+            self.text(d, (at[0] + (-3 if left else 3), at[1]), label, fill=INK if lit else DIM, anchor="rm" if left else "lm")
 
     def draw(self):
         self.tick()
-        im = Image.new("RGB", (WIDE, TALL), (6, 10, 28))
+        im = self.static.copy()
         d = ImageDraw.Draw(im)
-        d.rounded_rectangle((PAD - 8, PAD - 8, WIDE - PAD + 8, TALL - PAD + 8), 26, fill=BOARD, outline=EDGE, width=4)
         m = self.map
-        for tri in m.get("slings", []):
-            d.polygon([self.xy(p) for p in tri], outline=EDGE, width=3)
-        for pop in m.get("pops", []):
-            x, y = self.xy(pop)
-            d.ellipse((x - 22, y - 22, x + 22, y + 22), outline=EDGE, width=3)
-        if m.get("launch"):
-            d.line([self.xy(p) for p in m["launch"]], fill=DIM, width=2)
         now = time.monotonic()
+
+        def hot(name, seconds=0.3):
+            return self.switches.get(name, 0) or now - self.flash.get(name, 0) < seconds
+
+        for name, lamp in (m.get("lights") or {}).items():
+            self.lamp(d, name, lamp)
+        # mechanisms that show what they are doing
+        for n, pop in enumerate(m.get("pops", [])):
+            name = ("s_pop_left", "s_pop_right", "s_pop_lower")[n] if n < 3 else ""
+            if hot(name, 0.18):
+                self.circle(d, pop, 6.6, outline=CORAL, width=1.6)
+                self.circle(d, pop, 4.0, fill=CORAL)
+        for name, tri in zip(("s_sling_left", "s_sling_right"), m.get("slings", [])):
+            if hot(name, 0.18):
+                d.polygon([self.xy(p) for p in tri], fill=CORAL, outline=INK)
+        for mech in m.get("mechs", []):
+            if mech["kind"] == "shaker":
+                x, y = self.xy(mech["at"])
+                on = now < self.shaking
+                d.rounded_rectangle((x - self.u(7), y - self.u(1.9), x + self.u(7), y + self.u(1.9)), self.u(1.9),
+                                    fill=CORAL if on else (12, 22, 54), outline=CORAL if on else FAINT, width=S)
+                d.text((x, y), mech.get("label", "SHAKER"), font=self.tiny, fill=PAPER if on else DIM, anchor="mm")
+        # switches: targets are bars, lanes are slots, a ball device shows its ball, the rest are diamonds
+        banks = [mech for mech in m.get("mechs", []) if mech["kind"] in ("bank", "standup")]
+        for name, spot in (m.get("switches") or {}).items():
+            at, by, on = spot["at"], spot.get("by"), hot(name)
+            x, y = self.xy(at)
+            if "target" in name or name == "s_extra_ball":
+                bank = min(banks, key=lambda b: math.hypot(b["at"][0] - at[0], b["at"][1] - at[1])) if banks else {}
+                self.bar(d, at, 4.4, bank.get("turn", 0), YELLOW if on else (30, 44, 92), YELLOW if on else INK, 1.5)
+            elif by == "drain":
+                self.circle(d, at, 1.9, fill=STEEL if self.switches.get(name, 0) else None, outline=STEEL if self.switches.get(name, 0) else FAINT, width=0.8)
+            elif spot.get("holds"):
+                if self.switches.get(name, 0):
+                    self.circle(d, at, 2.0, fill=STEEL, outline=PAPER)
+                elif on:                                           # just kicked out
+                    self.circle(d, at, 5.6, outline=CORAL, width=1.6)
+            elif by in ("fall", "pass", "lane", "bounce"):
+                if by != "bounce":
+                    w, h = self.u(0.75), self.u(2.2)
+                    d.rounded_rectangle((x - w, y - h, x + w, y + h), w, fill=YELLOW if on else PAPER, outline=YELLOW if on else DIM, width=S)
+            else:
+                r = self.u(1.5)
+                d.polygon([(x, y - r), (x + r, y), (x, y + r), (x - r, y)], fill=YELLOW if on else PAPER, outline=YELLOW if on else DIM)
         for side, flip in m["flippers"].items():
             up = self.switches.get("s_flipper_" + side, 0) or now - self.flipped.get(side, 0) < 0.18
             self.flipper(d, flip, side, up)
-        for name, lamp in (m.get("lights") or {}).items():
-            x, y = self.xy(lamp["at"])
-            color = self.lights.get(name, (0, 0, 0))
-            lit = max(color) > 20
-            r = 13 if lamp.get("big") else 8
-            if lit:
-                d.ellipse((x - r - 4, y - r - 4, x + r + 4, y + r + 4), fill=tuple(c // 3 for c in color))
-            d.ellipse((x - r, y - r, x + r, y + r), fill=color if lit else (36, 48, 92), outline=INK if lit else DIM, width=2)
-            d.text((x + r + 3, y - 7), lamp.get("name", ""), font=self.font, fill=INK if lit else DIM)
-        for name, spot in (m.get("switches") or {}).items():
-            x, y = self.xy(spot["at"])
-            hot = self.switches.get(name, 0) or now - self.flash.get(name, 0) < 0.35
-            d.rectangle((x - 6, y - 6, x + 6, y + 6), fill=(255, 219, 77) if hot else None, outline=INK if hot else DIM, width=2)
-        for n, p in enumerate(self.trail):
-            x, y = self.xy(p)
-            r = 2 + n // 2
-            d.ellipse((x - r, y - r, x + r, y + r), fill=(120, 130, 160))
+        for n in range(1, len(self.trail)):               # where the ball has just been: a streak that fades behind it
+            a, b = self.trail[n - 1], self.trail[n]
+            if math.hypot(b[0] - a[0], b[1] - a[1]) < 40:                    # not across a jump to a flipper
+                shade = tuple(PAPER[i] + (STEEL[i] - PAPER[i]) * (n + 1) // 30 for i in range(3))
+                d.line([self.xy(a), self.xy(b)], fill=shade, width=int(self.u(0.5 + n * 0.16)))
+                self.circle(d, b, (0.5 + n * 0.16) / 2.0, fill=shade)
         if self.ball:
-            x, y = self.xy(self.ball)
-            d.ellipse((x - 10, y - 10, x + 10, y + 10), fill=(225, 228, 236), outline=(20, 20, 20), width=2)
-        d.text((PAD + 4, PAD - 2), self.note, font=self.big, fill=INK)
-        if now < self.shaking:                      # the shaker motor: say so, and shake the picture
-            d.rounded_rectangle((WIDE - PAD - 150, PAD - 2, WIDE - PAD - 4, PAD + 28), 10, fill=(242, 97, 90))
-            d.text((WIDE - PAD - 138, PAD + 1), "SHAKER", font=self.big, fill=(20, 20, 20))
+            self.circle(d, self.ball, 2.1, fill=STEEL, outline=PAPER, width=1.0)
+            self.circle(d, (self.ball[0] - 0.6, self.ball[1] - 0.7), 0.65, fill=(255, 255, 255))
+        self.text(d, (3, 197), self.note.upper(), self.small, INK, "lm")
+        im = im.reduce(S)
+        if now < self.shaking:                            # the shaker motor: the whole picture shakes
             jolt = 4 if self.frames % 2 else -4
             im = im.transform(im.size, Image.AFFINE, (1, 0, jolt, 0, 1, -jolt // 2))
         self.frames += 1
@@ -202,6 +507,8 @@ class Field:
 
 async def game_link(reader, writer, field):
     """One MPF connection: say hello, ask for every device and switch change, follow them."""
+    from mpf.core.bcp.bcp_socket_client import decode_command_string, encode_command_string
+
     def send(command, **params):
         writer.write((encode_command_string(command, **params) + "\n").encode())
 
@@ -279,9 +586,10 @@ async def run(args):
     print("playfield view: http://localhost:%d (MPF connects on %d)" % (args.web, args.port), flush=True)
     quiet = 0
     while True:
+        began = time.monotonic()
         im = field.draw()
         buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=85)
+        im.save(buf, "JPEG", quality=92)
         field.jpeg = buf.getvalue()
         if out and field.note != "waiting for the game":
             (out / "pf" / ("%d.jpg" % int(time.time() * 1000))).write_bytes(field.jpeg)
@@ -289,7 +597,7 @@ async def run(args):
             quiet += 1
             if out and quiet > FPS:
                 break
-        await asyncio.sleep(1 / FPS)
+        await asyncio.sleep(max(0.001, 1 / FPS - (time.monotonic() - began)))
     frames = sorted((out / "pf").glob("*.jpg"), key=lambda f: int(f.stem))
     if frames:
         listing = out / "pf" / "frames.txt"
@@ -303,9 +611,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("game")
     parser.add_argument("--record")
+    parser.add_argument("--still", help="write the drawing to this picture and stop: no game needed")
     parser.add_argument("--port", type=int, default=5052)
     parser.add_argument("--web", type=int, default=8052)
+    args = parser.parse_args()
+    if args.still:
+        field = Field(args.game)
+        field.note = "player 1  ball 1"
+        field.draw().save(args.still)
+        sys.exit(0)
     try:
-        asyncio.run(run(parser.parse_args()))
+        asyncio.run(run(args))
     except KeyboardInterrupt:
         sys.exit(0)

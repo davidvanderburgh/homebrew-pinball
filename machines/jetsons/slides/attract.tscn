@@ -40,6 +40,20 @@ corner_radius_top_right = 34
 corner_radius_bottom_right = 34
 corner_radius_bottom_left = 34
 
+[sub_resource type="StyleBoxFlat" id="bezel"]
+draw_center = false
+border_width_left = 16
+border_width_top = 16
+border_width_right = 16
+border_width_bottom = 16
+border_color = Color(1, 0.97, 0.84, 1)
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_right = 36
+corner_radius_bottom_left = 36
+shadow_color = Color(0.05, 0.3, 0.32, 1)
+shadow_size = 7
+
 [sub_resource type="StyleBoxFlat" id="clock"]
 bg_color = Color(1, 0.58, 0.2, 1)
 border_width_left = 6
@@ -72,47 +86,46 @@ expand_mode = 1
 
 [node name="Logo" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 60.0
-offset_top = 190.0
-offset_right = 940.0
-offset_bottom = 530.0
+offset_left = 30.0
+offset_top = 250.0
+offset_right = 790.0
+offset_bottom = 544.0
 texture = ExtResource("logo")
 expand_mode = 1
 
 [node name="TV" type="Control" parent="."]
 layout_mode = 0
-offset_left = 1000.0
-offset_top = 150.0
-offset_right = 1942.0
-offset_bottom = 856.0
+offset_left = 796.0
+offset_top = 8.0
+offset_right = 1912.0
+offset_bottom = 850.0
 
 [node name="Dark" type="ColorRect" parent="TV"]
 layout_mode = 0
-offset_left = 163.0
-offset_top = 104.0
-offset_right = 777.0
-offset_bottom = 564.0
+offset_left = 11.0
+offset_top = 11.0
+offset_right = 1104.0
+offset_bottom = 831.0
 color = Color(0.02, 0.04, 0.1, 1)
 
 [node name="Clip" type="VideoStreamPlayer" parent="TV"]
 layout_mode = 0
-offset_left = 163.0
-offset_top = 104.0
-offset_right = 777.0
-offset_bottom = 564.0
+offset_left = 11.0
+offset_top = 11.0
+offset_right = 1104.0
+offset_bottom = 831.0
 expand = true
 loop = true
 volume_db = -80.0
 script = ExtResource("tvscript")
 
-[node name="Set" type="TextureRect" parent="TV"]
+[node name="Bezel" type="Panel" parent="TV"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 942.0
-offset_bottom = 706.0
-texture = ExtResource("tv")
-expand_mode = 1
+offset_right = 1115.0
+offset_bottom = 842.0
+theme_override_styles/panel = SubResource("bezel")
 
 [node name="Players" type="Control" parent="."]
 layout_mode = 0

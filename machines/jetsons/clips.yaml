@@ -89,7 +89,11 @@ spacely_vs_cogswell/episode:    # the two bosses
   - [S01E14, 778, 784]
   - [S01E14, 793, 799]
   - [S01E14, 253, 259]
-orbit_city/episode:             # the city itself
+season_finale/episode:          # the whole family
+  - [S01E04, 1454, 1460]
+  - [S01E08, 1454, 1460]
   - [S01E01, 14, 20]
+orbit_city_multiball/episode:   # the city itself
   - [S01E01, 852, 858]
   - [S01E02, 192, 198]
+  - [S01E01, 14, 20]

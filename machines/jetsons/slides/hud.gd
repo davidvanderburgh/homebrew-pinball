@@ -79,7 +79,8 @@ func _seats(up: int, playing: int) -> void:
 			score.add_theme_font_size_override("font_size", _fit(score, 56 if is_up else 42, 8.0))
 			score.add_theme_color_override("font_color", NAVY if is_up else CREAM)
 		else:
-			score.text = "PRESS START" if playing > 0 and n == playing + 1 else ""
+			var joinable: bool = playing > 0 and n == playing + 1 and int(MPF.game.player.get("challenge", 0)) != 1
+			score.text = "PRESS START" if joinable else ""
 			score.add_theme_color_override("font_color", DIM_TEXT)
 			score.add_theme_font_size_override("font_size", 28)
 
@@ -174,6 +175,8 @@ func _read() -> void:
 	_skills = skills
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
+	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
+		$View/Now/Head.text = "NOW SHOWING  -  CHALLENGE"
 
 
 ## The choose-your-episode screen (slides/menu.gd): up before a player's first launch.

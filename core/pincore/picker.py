@@ -41,6 +41,9 @@ and uses this class as its code. Then, for each player:
     the first player chooses an episode. Scores stay each player's own.
     Player value `coop` is 1 in such a game.
 
+In a CHALLENGE game (pincore.challenge) none of that applies: the one mode
+chosen in attract starts by itself, and when it ends nothing follows.
+
 Skill shots (pincore.skill) and the end-of-ball bonus (pincore.bonus) are
 set up here too, from the same mode_settings.
 """
@@ -49,6 +52,7 @@ import copy
 from mpf.core.mode import Mode
 
 from pincore.bonus import listen as bonus_listen
+from pincore.challenge import listen as challenge_listen
 from pincore.dice import dice
 from pincore.lamps import flash
 from pincore.records import listen as records_listen
@@ -72,6 +76,7 @@ class Picker(Mode):
     def mode_init(self):
         bonus_listen(self.machine)
         records_listen(self.machine)
+        challenge_listen(self.machine)
         self.machine.events.add_handler("ball_ending", self._share_out, priority=-100)     # after the modes have stopped
         shaker_listen(self.machine)
         voice_listen(self.machine)
@@ -111,6 +116,10 @@ class Picker(Mode):
     def _title(self, mode):
         return getattr(self.machine.modes[mode], "title", mode.upper())
 
+    def _challenge(self):
+        """The mode this game is a challenge of, or None in a normal game."""
+        return self.machine.pincore_challenge.playing()
+
     # ---- co-op: one season for the whole table ----
     def _shared_keys(self):
         modes = [m for entry in self.episodes for m in entry["modes"]] + [w["mode"] for w in self.wizards]
@@ -125,7 +134,7 @@ class Picker(Mode):
             except Exception:           # no such setting in this machine
                 wanted = False
             self._coop_game = game
-            self._coop_on = wanted or (self._held(1) and self._held(-1))
+            self._coop_on = (wanted or (self._held(1) and self._held(-1))) and not self._challenge()
             self._shared = None
         return self._coop_on
 
@@ -164,7 +173,14 @@ class Picker(Mode):
         self.player["episode_menu"] = ";".join(
             "%s:%s" % (entry["who"].upper(), "/".join(self._card(m) for m in entry["modes"])) for entry in self.episodes)
         self._phase = False
-        if self.player["episode_chosen"] != 1:
+        challenge = self._challenge()
+        self.player["challenge"] = 1 if challenge else 0
+        if challenge:                                 # one mode, started as the ball is served; nothing to choose
+            if not self._state(challenge):
+                self.player["episode_chosen"] = 1
+                self.player["episode_next"] = self._title(challenge)
+                self.delay.add(1000, self._begin, "picker_next", mode=challenge)
+        elif self.player["episode_chosen"] != 1:
             self.player["episode_choosing"] = 1
             self._land()
             self._show_pick()
@@ -281,6 +297,9 @@ class Picker(Mode):
 
     def _ended(self, **kwargs):
         self._paint()
+        if self._challenge():                         # a challenge is its one mode: over
+            self.delay.reset(name="picker_next", ms=int(PAUSE * 1000), callback=self.machine.pincore_challenge.over)
+            return
         self.delay.reset(name="picker_next", ms=int(PAUSE * 1000), callback=self._next)
 
     def _next(self):

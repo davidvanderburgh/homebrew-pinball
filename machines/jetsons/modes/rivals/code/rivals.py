@@ -61,7 +61,7 @@ class TugOfWar(Stage):
 
 class Rivals(StagedMode):
     title = "SPACELY VS COGSWELL"
-    blurb = "Three balls. Left, right, left: keep the bosses even."
+    blurb = "Three balls. Left, right, left to keep the bosses even."
     color = "ffd84d"
     voice = "cheer"
     music = "music_bed_4"

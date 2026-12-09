@@ -47,22 +47,27 @@ func _read(records: String) -> void:
 		return
 	var grand: Array = data.get("grand", [])
 	if not grand.is_empty():
-		var rows := []
+		var rows := []    # (its own name: the pages below are built in _champions)
 		for n in range(grand.size()):
 			rows.append(["%d" % (n + 1), str(grand[n][0]), _commas(int(grand[n][1]))])
 		_pages.append(["Grand champions", rows])
+	_champions("Episode champions", data.get("modes", {}))
+	_champions("Challenge champions", data.get("challenge", {}))
+
+
+## Pages of the best of each board in `modes`, six to a page.
+func _champions(title: String, modes: Dictionary) -> void:
 	var rows := []
-	var modes: Dictionary = data.get("modes", {})
 	for mode in modes:
 		var top: Array = modes[mode].get("top", [])
 		if top.is_empty():
 			continue
 		rows.append([str(modes[mode].get("title", mode)), str(top[0][0]), _commas(int(top[0][1]))])
 		if rows.size() == PER_PAGE:
-			_pages.append(["Episode champions", rows])
+			_pages.append([title, rows])
 			rows = []
 	if not rows.is_empty():
-		_pages.append(["Episode champions", rows])
+		_pages.append([title, rows])
 
 
 func _show(page: Array) -> void:

@@ -13,6 +13,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	# both flippers held: the challenge menu takes the television (core/pincore/challenge.py)
+	var challenge := str(MPF.game.machine_vars.get("pincore_challenge", ""))
+	$View/TV/Menu.visible = challenge != ""
+	if challenge != "":
+		var cut := challenge.find("|")
+		$View/TV/Menu.show_list(challenge.substr(cut + 1), int(challenge.substr(0, cut)), "Challenge",
+				"FLIPPERS CHOOSE  -  START PLAYS IT  -  ONE BALL")
+		$View/TV/Boards.visible = false
+		return
 	$View/TV/Boards.tick(delta, str(MPF.game.machine_vars.get("pincore_records", "")))
 	var beat := 0.5 + 0.5 * sin(_time * 3.0)
 	$View/Bar/P1/Text.modulate = Color(1, 1, 1, 0.55 + 0.45 * beat)

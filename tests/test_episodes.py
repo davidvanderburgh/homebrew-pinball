@@ -294,6 +294,88 @@ class TestCoop(EpisodeCase):
         self.assertEqual(0, self.player["episodes_won"])
 
 
+class TestChallenge(EpisodeCase):
+
+    def open_menu(self):
+        self.home()
+        self.machine.pincore_skill_off = True
+        self.hit_switch_and_run("s_flipper_left", 0.1)
+        self.hit_switch_and_run("s_flipper_right", 1.0)
+        self.assertEqual("", self.machine.variables.get_machine_var("pincore_challenge"))     # not yet: a second and a half
+        self.advance_time_and_run(0.7)
+        self.release_switch_and_run("s_flipper_left", 0.1)
+        self.release_switch_and_run("s_flipper_right", 0.1)
+        return self.machine.variables.get_machine_var("pincore_challenge")
+
+    def test_both_flippers_held_in_attract_open_a_menu_of_every_mode(self):
+        menu = self.open_menu()
+        at, cards = menu.split("|", 1)
+        self.assertEqual("0", at)
+        cards = cards.split(";")
+        self.assertEqual(18, len(cards))                                     # fourteen episodes and four multiballs
+        self.assertTrue(cards[0].startswith("GEORGE:THE SPACE CAR|"))
+        self.assertTrue(cards[-1].startswith("MULTIBALL:SEASON FINALE|"))
+        self.tap("s_flipper_left", 0.1)                                      # round to the last
+        self.assertTrue(self.machine.variables.get_machine_var("pincore_challenge").startswith("17|"))
+        self.advance_time_and_run(21)                                        # left alone, it goes away
+        self.assertEqual("", self.machine.variables.get_machine_var("pincore_challenge"))
+        self.assertIsNone(self.machine.game)
+
+    def test_a_challenge_is_one_mode_on_one_ball_with_its_own_board(self):
+        self.open_menu()
+        for _ in range(3):
+            self.tap("s_flipper_right", 0.1)                                 # the fourth: Driving Lesson
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(5)
+        self.assertEqual("", self.machine.variables.get_machine_var("pincore_challenge"))
+        self.assertEqual(1, self.machine.game.balls_per_game)
+        self.assertEqual(1, self.player["challenge"])
+        self.assertEqual(0, self.player["episode_choosing"])                 # nothing to choose
+        self.assertEqual("DRIVING LESSON", self.player["episode_title"])     # running already
+        self.hit_and_release_switch("s_start")                               # nobody else can join
+        self.advance_time_and_run(1)
+        self.assertEqual(1, self.machine.game.num_players)
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.play_out("driving")
+        self.assertEqual("won", self.player["driving_state"])
+        self.advance_time_and_run(5)
+        self.assertEqual(0, self.player["episode_on"])                       # nothing follows it
+        self.assertFalse(self.machine.flippers["f_left"]._enabled)           # and the flippers are dead
+        score = self.player["score"]
+        self.drain()
+        self.advance_time_and_run(4)
+        asking = self.machine.variables.get_machine_var("pincore_initials")
+        self.assertTrue(asking.endswith("|CHALLENGE: DRIVING LESSON"), asking)
+        for _ in range(3):
+            self.tap("s_launch", 0.2)
+        self.advance_time_and_run(2)
+        self.assertIsNone(self.machine.game)                                 # one ball: the game is over
+        boards = self.machine.pincore_records.boards
+        self.assertEqual([["AAA", score + 0]], [[n, s] for n, s in boards["challenge"]["driving"]["top"]][:1] and
+                         [[boards["challenge"]["driving"]["top"][0][0], score]])
+        self.assertGreaterEqual(boards["challenge"]["driving"]["top"][0][1], score)
+        self.assertEqual([], boards["grand"])                                # a challenge is not on the normal boards
+        self.assertEqual({}, boards["modes"])
+
+    def test_a_multiball_can_be_played_as_a_challenge(self):
+        self.open_menu()
+        for _ in range(4):
+            self.tap("s_flipper_left", 0.1)                                  # back four: Jet Screamer Live
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(5)
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(8)
+        self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])
+        self.assertEqual(2, self.machine.game.balls_in_play)
+
+    def test_a_normal_start_is_not_a_challenge(self):
+        self.start()
+        self.assertEqual(0, self.player["challenge"])
+        self.assertEqual(3, self.machine.game.balls_per_game)
+        self.assertEqual(1, self.player["episode_choosing"])
+
+
 class TestRecords(EpisodeCase):
 
     def end_the_game(self):

@@ -216,6 +216,12 @@ Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
 <li>Up to four players share one season: episodes won, multiballs played and the episode in progress pass from each player's ball to the next player's.</li>
 <li>Only the first player chooses an episode. Scores stay each player's own.</li>
 </ul></div>
+<div><h2>Challenge</h2>
+<ul>
+<li>With no game on, <b>hold both flippers for a second and a half</b>: a menu of every episode and multiball comes up.</li>
+<li>Flippers choose, <b>Start</b> plays it. One player, <b>one ball</b>, just that mode.</li>
+<li>When the mode is over the flippers go dead. The score of the ball goes on that mode's own challenge board.</li>
+</ul></div>
 <div><h2>High scores</h2>
 <ul>
 <li>A board of four for the whole game, and a board of three for every episode and multiball (the best single award).</li>

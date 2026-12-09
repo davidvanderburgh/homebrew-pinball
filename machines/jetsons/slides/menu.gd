@@ -47,6 +47,8 @@ var _info: Array[Dictionary] = []     # per card: who, title, name, color, blurb
 var _chosen := -1                     # the card the picker says is chosen
 var _named := -1                      # the card whose name and blurb are showing
 var _fresh := true                    # the menu has just come up: spin
+var _title_text := "Choose your episode"
+var _how_text := HOW
 var _locked := false                  # the choice is locked in: the neighbours go dark, the help line says launch
 var _tuning := false                  # the opening spin is on: static on every card, no names
 var _snow: ShaderMaterial
@@ -93,6 +95,29 @@ func show_menu(menu: String, pick: int, variant: int) -> void:
 		_fresh = false
 		_chosen = index
 		_spin(index)
+	elif index != _chosen:
+		_chosen = index
+		_go(index)
+
+
+## A plain list to choose from, with no opening spin: attract's challenge menu. `menu` has one entry per card.
+func show_list(menu: String, index: int, title: String, how: String) -> void:
+	_title_text = title
+	_how_text = how
+	if menu != _menu:
+		_build(menu)
+	if _info.is_empty():
+		return
+	index = clampi(index, 0, _info.size() - 1)
+	if _fresh:
+		_fresh = false
+		_chosen = index
+		at = float(index)
+		_named = -1
+		_settle = 0.4
+		_words()
+		$How.visible = true
+		$Count.visible = true
 	elif index != _chosen:
 		_chosen = index
 		_go(index)
@@ -242,8 +267,8 @@ func lock(on: bool) -> void:
 
 
 func _words() -> void:
-	$Title.text = "Tonight's episode" if _locked else "Choose your episode"
-	$How.text = "LOCKED IN   -   LAUNCH THE BALL TO START" if _locked else HOW
+	$Title.text = "Tonight's episode" if _locked else _title_text
+	$How.text = "LOCKED IN   -   LAUNCH THE BALL TO START" if _locked else _how_text
 	$How.add_theme_color_override("font_color", Color(1.0, 0.62, 0.2) if _locked else Color(0.36, 0.85, 0.9))
 
 

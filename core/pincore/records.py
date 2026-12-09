@@ -8,7 +8,9 @@ seconds untouched enters what is showing. The game waits while they do.
 
 The boards are kept over power-off in the machine value `pincore_records`
 (JSON): {"grand": [[name, score], ...], "modes": {mode: {"title": ..., "top":
-[[name, award], ...]}}}. While initials are being entered the machine value
+[[name, award], ...]}}, "challenge": {mode: the same}}. A challenge game
+(pincore.challenge) is scored on its mode's challenge board only: the score
+of the whole ball. While initials are being entered the machine value
 `pincore_initials` is "player|letters|place|BOARD, BOARD": letters has _ for
 those not reached, place is the one being chosen. It is "" otherwise. The
 switches are found by tag: left_flipper, right_flipper, launch, start.
@@ -35,6 +37,7 @@ class Records:
             self.boards = {}
         self.boards.setdefault("grand", [])
         self.boards.setdefault("modes", {})
+        self.boards.setdefault("challenge", {})
         machine.variables.set_machine_var(BOARDS, json.dumps(self.boards))
         machine.variables.set_machine_var(INITIALS, "")
         self._queue = None
@@ -57,15 +60,27 @@ class Records:
         best[episode] = max(int(award), best.get(episode, 0))
 
     # ---- the boards ----
+    def _where(self, name):
+        """A board's name is "grand", a mode, or "challenge:<mode>": (the dict it is kept in, its key)."""
+        if name.startswith("challenge:"):
+            return self.boards["challenge"], name.split(":", 1)[1]
+        return self.boards["modes"], name
+
     def _board(self, name):
-        return self.boards["grand"] if name == "grand" else self.boards["modes"].setdefault(
-            name, {"title": getattr(self.machine.modes[name], "title", name.upper()), "top": []})["top"]
+        if name == "grand":
+            return self.boards["grand"]
+        kept, mode = self._where(name)
+        return kept.setdefault(mode, {"title": getattr(self.machine.modes[mode], "title", mode.upper()), "top": []})["top"]
 
     def makes(self, name, value):
         """Would `value` go on this board?"""
         if value <= 0:
             return False
-        top = self.boards["grand"] if name == "grand" else self.boards["modes"].get(name, {}).get("top", [])
+        if name == "grand":
+            top = self.boards["grand"]
+        else:
+            kept, mode = self._where(name)
+            top = kept.get(mode, {}).get("top", [])
         return len(top) < (GRAND_PLACES if name == "grand" else PLACES) or value > top[-1][1]
 
     def _add(self, name, who, value):
@@ -75,7 +90,11 @@ class Records:
         del top[GRAND_PLACES if name == "grand" else PLACES:]
 
     def _title(self, name):
-        return "GRAND CHAMPION" if name == "grand" else getattr(self.machine.modes[name], "title", name.upper())
+        if name == "grand":
+            return "GRAND CHAMPION"
+        mode = self._where(name)[1]
+        title = getattr(self.machine.modes[mode], "title", mode.upper())
+        return "CHALLENGE: " + title if name.startswith("challenge:") else title
 
     # ---- initials, when the game ends ----
     def _game_ending(self, queue=None, **kwargs):
@@ -83,10 +102,16 @@ class Records:
         if not game or queue is None:
             return
         self._asking = []
+        challenge = getattr(self.machine, "pincore_challenge", None)
+        challenge = challenge.playing(game) if challenge else None
         for player in game.player_list:
-            best = player["records_best"] if isinstance(player["records_best"], dict) else {}
-            made = [("grand", player.score)] if self.makes("grand", player.score) else []
-            made += [(mode, award) for mode, award in best.items() if self.makes(mode, award)]
+            if challenge:                             # a challenge game counts on its own board and no other
+                board = "challenge:" + challenge
+                made = [(board, player.score)] if self.makes(board, player.score) else []
+            else:
+                best = player["records_best"] if isinstance(player["records_best"], dict) else {}
+                made = [("grand", player.score)] if self.makes("grand", player.score) else []
+                made += [(mode, award) for mode, award in best.items() if self.makes(mode, award)]
             if made:
                 self._asking.append((player, made))
         if not self._asking:

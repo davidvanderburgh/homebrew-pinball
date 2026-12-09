@@ -177,7 +177,7 @@ class Field:
                     return
                 if then == "rest":
                     self.rest()
-        self.trail = (self.trail + [self.ball])[-14:]
+        self.trail = (self.trail + [self.ball])[-6:]
 
     # --- the picture --------------------------------------------------------------------------------------
     def xy(self, at):
@@ -490,9 +490,9 @@ class Field:
         for n in range(1, len(self.trail)):               # where the ball has just been: a streak that fades behind it
             a, b = self.trail[n - 1], self.trail[n]
             if math.hypot(b[0] - a[0], b[1] - a[1]) < 40:                    # not across a jump to a flipper
-                shade = tuple(PAPER[i] + (STEEL[i] - PAPER[i]) * (n + 1) // 30 for i in range(3))
-                d.line([self.xy(a), self.xy(b)], fill=shade, width=int(self.u(0.5 + n * 0.16)))
-                self.circle(d, b, (0.5 + n * 0.16) / 2.0, fill=shade)
+                shade = tuple(PAPER[i] + (STEEL[i] - PAPER[i]) * (n + 1) // 16 for i in range(3))
+                d.line([self.xy(a), self.xy(b)], fill=shade, width=int(self.u(0.3 + n * 0.2)))
+                self.circle(d, b, (0.3 + n * 0.2) / 2.0, fill=shade)
         if self.ball:
             self.circle(d, self.ball, 2.1, fill=STEEL, outline=PAPER, width=1.0)
             self.circle(d, (self.ball[0] - 0.6, self.ball[1] - 0.7), 0.65, fill=(255, 255, 255))

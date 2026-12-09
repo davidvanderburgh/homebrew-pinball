@@ -299,7 +299,7 @@ class Field:
                 self.line(d, [(pop[0] + 4.0 * math.cos(math.radians(a)), pop[1] + 4.0 * math.sin(math.radians(a))),
                               (pop[0] + 5.6 * math.cos(math.radians(a)), pop[1] + 5.6 * math.sin(math.radians(a)))], FAINT, 0.5)
         if m.get("pops"):
-            self.text(d, (50, 42), "POP BUMPERS", fill=DIM)
+            self.text(d, (50, 37.5), "POP BUMPERS", fill=DIM)
         for tri in m.get("slings", []):
             d.polygon([self.xy(p) for p in tri], fill=(12, 22, 54), outline=INK, width=int(1.3 * S))
             cx, cy = sum(p[0] for p in tri) / 3.0, sum(p[1] for p in tri) / 3.0
@@ -310,7 +310,11 @@ class Field:
 
         for mech in m.get("mechs", []):
             kind, at = mech["kind"], mech.get("at")
-            if kind == "lane_guide":
+            if kind == "disc":                                     # the edge of the round platform: the lower half of an ellipse
+                edge = [(at[0] + mech["wide"] * math.cos(math.radians(a)), at[1] + mech["tall"] * math.sin(math.radians(a)))
+                        for a in range(8, 173, 3)]
+                self.line(d, edge, FAINT, 0.8)
+            elif kind == "lane_guide":
                 self.line(d, [mech["from"], mech["to"]], STEEL, 2.2)
                 self.line(d, [mech["from"], mech["to"]], PAPER, 1.0)
                 for end in (mech["from"], mech["to"]):
@@ -335,7 +339,7 @@ class Field:
                         self.circle(d, end, wide / 2.0, fill=colour)
                 self.bar(d, b, 3.6, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 90, YELLOW, PAPER, 1.0)
                 self.circle(d, ((a[0] * 2 + b[0]) / 3.0, (a[1] * 2 + b[1]) / 3.0), 1.7, fill=STEEL, outline=PAPER)
-                at = ((a[0] + b[0]) / 2.0 + 9, (a[1] + b[1]) / 2.0 - 7.5)
+                at = ((a[0] + b[0]) / 2.0 + 9.5, (a[1] + b[1]) / 2.0 - 9)
             elif kind == "spinner":
                 self.line(d, [(at[0] - 3.4, at[1]), (at[0] + 3.4, at[1])], STEEL, 0.8)
                 self.bar(d, at, 4.4, 0, (30, 44, 92), STEEL, 2.0)

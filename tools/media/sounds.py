@@ -4,7 +4,9 @@
 
 machines/<game>/sounds.yaml lists each sound by bus (music, voice, effects) and
 where it comes from. Each is written to machines/<game>/sounds/<bus>/<name>.ogg
-at one loudness per bus, so nothing jumps out. Name sounds to cut only those.
+at one loudness per bus, so nothing jumps out, and config/sounds_auto.yaml is
+written so that posting play_<name> plays it. Only missing sounds are cut
+unless --again is given; name sounds to cut just those.
 The sources are only read.
 """
 import argparse
@@ -65,6 +67,7 @@ def main():
     parser.add_argument("game")
     parser.add_argument("--stock")
     parser.add_argument("--show")
+    parser.add_argument("--again", action="store_true", help="cut everything again, not only what is missing")
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
     sounds = YAML(typ="safe").load((ROOT / "machines" / args.game / "sounds.yaml").read_text())
@@ -74,8 +77,24 @@ def main():
                 if args.names and name not in args.names:
                     continue
                 out = ROOT / "machines" / args.game / "sounds" / bus / (name + ".ogg")
+                if out.exists() and not args.again and not args.names:
+                    continue
                 length = cut(bus, spec, out, args, tmp)
                 print("%-8s %-18s %6.1f s  %4d KB" % (bus, name, length, out.stat().st_size // 1024))
+    write_config(args.game, sounds)
+
+
+def write_config(game, sounds):
+    """config/sounds_auto.yaml: posting play_<name> plays that sound on its bus. Music loops."""
+    lines = ["#config_version=6", "", "# Written by tools/media/sounds.py from sounds.yaml. Do not edit: change sounds.yaml and re-run it.",
+             "sound_player:"]
+    for bus, entries in sounds.items():
+        for name in entries:
+            more = ", loops: -1" if bus == "music" else ""
+            lines.append("  play_%s: {%s: {bus: %s%s}}" % (name, name, bus, more))
+    path = ROOT / "machines" / game / "config" / "sounds_auto.yaml"
+    path.write_text("\n".join(lines) + "\n")
+    print("wrote", path)
 
 
 if __name__ == "__main__":

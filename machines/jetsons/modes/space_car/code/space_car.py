@@ -103,4 +103,6 @@ class ParkIt(Stage):
 class SpaceCar(StagedMode):
     title = "THE SPACE CAR"
     color = "ff6b5a"
+    voice = "george"
+    music = "music_bed_1"
     stages = (TestDrive, (Cops, TrafficJam), ParkIt)

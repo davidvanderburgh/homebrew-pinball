@@ -4,11 +4,13 @@
 #   core.yaml         what every game shares
 #   devices.yaml      what is on this playfield, by name
 #   wiring_fast.yaml  which board pin each name is on, and coil strengths
+#   sounds_auto.yaml  play_<name> for every sound (written by tools/media/sounds.py)
 
 config:
   - core.yaml
   - devices.yaml
   - wiring_fast.yaml
+  - sounds_auto.yaml
 
 machine:
   balls_installed: 3
@@ -21,6 +23,12 @@ game:
 modes:
   - base
   - space_car
+  - shopping
+  - concert
+  - science
+  - walkies
+  - cleaning
+  - repairs
 
 # On virtual hardware the balls start in the trough.
 virtual_platform_start_active_switches: s_trough_1, s_trough_2, s_trough_3

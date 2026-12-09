@@ -17,6 +17,8 @@ player_vars:
   episode_on: {initial_value: 0}
   episodes_won: {initial_value: 0}
   episodes_done: {initial_value: '', value_type: str}     # the colours of the episodes won, in order
+  episode_pick: {initial_value: 0}                        # which episode is next (pincore.picker)
+  episode_next: {initial_value: '', value_type: str}      # its title
   episode_stage: {initial_value: 0}
   episode_stages: {initial_value: 0}
   episode_value: {initial_value: 0}

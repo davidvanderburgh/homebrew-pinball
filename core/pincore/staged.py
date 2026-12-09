@@ -25,7 +25,9 @@ and posts `shot_<name>` when one is made. Nothing here names a switch.
 from mpf.core.mode import Mode
 
 from pincore.dice import dice
+from pincore.lamps import flash
 from pincore.shaker import listen as shaker_listen, shake
+from pincore.voice import fx, listen as voice_listen, say
 
 #: the game mode that declares the shots
 BASE_MODE = "base"
@@ -53,6 +55,9 @@ class Stage:
     def shot(self, name):
         """A shot was made."""
 
+    def tick(self, left):
+        """A second of the stage's clock has gone; `left` remain."""
+
     def timeout(self):
         """The clock ran out. The stage ends unless this is overridden."""
         self.mode.next_stage()
@@ -62,8 +67,16 @@ class Stage:
         self.mode.light(shots)
 
     def build(self, points):
-        """Add to the episode's value, paid at the end."""
+        """Add to the episode's value, paid at the end. The moment is marked: a flash, and now and then a line."""
         self.mode.value += points
+        machine = self.mode.machine
+        flash(machine, "insert", self.mode.color, times=1, ms=70)
+        say(machine, self.mode.voice, gap=4.0)
+
+    def trouble(self):
+        """Something went wrong for the player: a groan and a jolt."""
+        say(self.mode.machine, "groan", gap=1.0)
+        shake(self.mode.machine, 0.2)
 
     def pay(self, points):
         """Score now."""
@@ -85,12 +98,15 @@ class StagedMode(Mode):
     """An episode: stages in order, some drawn from a pool."""
 
     title = ""
-    color = "ffd84d"   # this episode's dot beside the score of a player who has won it
+    color = "ffd84d"   # this episode's dot beside the score of a player who has won it, and its light colour
+    voice = "cheer"    # the sound group its callouts come from (a character's lines)
+    music = ""         # the music it plays, by sound name; none keeps what is playing
     stages = ()
     resumes = 1        # how many drains the episode survives
 
     def mode_init(self):
         shaker_listen(self.machine)
+        voice_listen(self.machine)
         self.stage = None
         self._left = 0
         self._lit = ()
@@ -145,6 +161,9 @@ class StagedMode(Mode):
             self.player[self._key("memory")] = {}
             self.value = 0
             self.machine.events.post("episode_started", episode=self.name)
+            say(self.machine, self.voice, gap=0.0)
+        if self.music:
+            self.machine.events.post("play_" + self.music)
         for name in self.shots:
             self.add_mode_event_handler("shot_" + name, self._shot, shot=name)
         self.player["episode_on"] = 1
@@ -178,7 +197,10 @@ class StagedMode(Mode):
         self.stage.start()
         if self._left:
             self.delay.add(1000, self._tick, "stage_clock")
-        shake(self.machine, 0.3)                    # a new stage: a short rumble
+        shake(self.machine, 0.3)                    # a new stage: a short rumble, a sound, a flash in its colour
+        fx(self.machine, "stage")
+        flash(self.machine, "insert", self.color, times=2)
+        say(self.machine, self.voice)
         self.machine.events.post("episode_stage_started", episode=self.name, stage=index + 1,
                                  turn=type(self.stage).__name__)
 
@@ -186,6 +208,7 @@ class StagedMode(Mode):
         self._left -= 1
         self.player["episode_time"] = self._left
         if self._left > 0:
+            self.stage.tick(self._left)
             self.delay.add(1000, self._tick, "stage_clock")
         else:
             self.player["episode_time"] = -1
@@ -209,7 +232,10 @@ class StagedMode(Mode):
         self.player["episodes_won"] = (self.player["episodes_won"] or 0) + 1
         done = [c for c in str(self.player["episodes_done"] or "").split(",") if c]
         self.player["episodes_done"] = ",".join(done + [self.color])
-        shake(self.machine, 1.2)                    # an episode won: a long one
+        shake(self.machine, 1.2)                    # an episode won: a long rumble, a jackpot, a cheer, a long flash
+        fx(self.machine, "jackpot")
+        say(self.machine, "bravo", gap=0.0)
+        flash(self.machine, "insert", self.color, times=7)
         self.machine.events.post("episode_won", episode=self.name, award=int(award))
         self.stop()
 
@@ -236,6 +262,7 @@ class StagedMode(Mode):
                 self.player[self._key("resumes")] = left - 1
             else:
                 self.state = "lost"
+                say(self.machine, "groan", gap=0.0)
                 self.machine.events.post("episode_lost", episode=self.name)
         for key, blank in HUD.items():
             self.player[key] = blank

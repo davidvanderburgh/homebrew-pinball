@@ -1,0 +1,8 @@
+#config_version=6
+
+# Episode: The big concert. Its stages are in code/concert.py.
+
+mode:
+  start_events: start_episode_concert
+  priority: 300
+  code: concert.Concert

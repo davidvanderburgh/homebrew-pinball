@@ -7,9 +7,22 @@
 mode:
   start_events: ball_starting
   priority: 100
+  code: base.Base          # the shared episode picker (core/pincore/picker.py)
 
 # The game's shots, left to right. Core code knows shots by these names only.
 mode_settings:
+  # The seven episodes, in the order of the inserts between the slingshots. A slingshot changes which is next;
+  # the scoop starts it once G-E-O-R-G-E is spelled.
+  episodes:
+    - {mode: space_car, light: l_george}
+    - {mode: shopping, light: l_jane}
+    - {mode: concert, light: l_judy}
+    - {mode: science, light: l_elroy}
+    - {mode: walkies, light: l_astro}
+    - {mode: cleaning, light: l_rosie}
+    - {mode: repairs, light: l_orbitty}
+  pick_events: s_sling_left_active, s_sling_right_active
+  start_shot: scoop
   shots:
     scoop:        {light: l_scoop_arrow}
     captive:      {light: l_jackpot}
@@ -31,12 +44,62 @@ event_player:
   s_elroy_loop_active: shot_loop
   balldevice_bd_saucer_ball_enter: shot_saucer
   s_orbit_right_active: shot_orbit_right
-  # the scoop starts the lit episode
-  shot_scoop{current_player.episode_ready==1 and current_player.episode_on==0}: start_episode_space_car
-  # a shaker moment beyond an episode's own (pincore.shaker listens for shake)
+  # spelling GEORGE: a rumble, a sound and a cheer
   george_complete:
-    shake:
-      seconds: 0.4
+    shake: {seconds: 0.4}
+    fx: {group: lit}
+    say: {group: cheer, gap: 0}
+  # varied sounds (core/pincore/voice.py): a different one of the group each time
+  s_target_g1_active:
+    fx: {group: hit}
+  s_target_e1_active:
+    fx: {group: hit}
+  s_target_o_active:
+    fx: {group: hit}
+  s_target_r_active:
+    fx: {group: hit}
+  s_target_g2_active:
+    fx: {group: hit}
+  s_target_e2_active:
+    fx: {group: hit}
+  shot_orbit_left:
+    fx: {group: hit}
+    say: {group: cheer, gap: 6}
+  shot_orbit_right:
+    fx: {group: hit}
+    say: {group: cheer, gap: 6}
+  shot_ramp:
+    fx: {group: hit}
+    say: {group: cheer, gap: 6}
+  shot_loop:
+    fx: {group: hit}
+    say: {group: cheer, gap: 6}
+  shot_captive:
+    fx: {group: hit}
+    say: {group: cheer, gap: 6}
+  shot_saucer:
+    fx: {group: hit}
+    say: {group: cheer, gap: 6}
+  shot_scoop:
+    fx: {group: scoop}
+  s_pop_left_active:
+    fx: {group: pop}
+  s_pop_right_active:
+    fx: {group: pop}
+  s_pop_lower_active:
+    fx: {group: pop}
+  s_sling_left_active:
+    fx: {group: sling}
+  s_sling_right_active:
+    fx: {group: sling}
+  s_spinner_left_active:
+    fx: {group: spin}
+  s_spinner_right_active:
+    fx: {group: spin}
+  # the main music whenever no episode has its own
+  mode_base_started{current_player.episode_on==0}: play_music_main
+  episode_won: play_music_main
+  episode_lost: play_music_main
 
 # G-E-O-R-G-E: all six targets light an episode at the scoop
 accruals:
@@ -102,49 +165,7 @@ light_player:
     l_target_g2: "off"
     l_target_e2: "off"
 
-# Music, callouts and effects (machines/jetsons/sounds.yaml says where each comes from).
-sound_player:
-  mode_base_started:
-    music_main: {bus: music, loops: -1}
-  episode_started:
-    music_episode: {bus: music, loops: -1}
-  episode_won:
-    music_main: {bus: music, loops: -1}
-    call_bravo: {bus: voice}
-    fx_jackpot: {bus: effects}
-  episode_lost:
-    music_main: {bus: music, loops: -1}
-  george_complete: {fx_lit: {bus: effects}}
-  episode_stage_started: {fx_stage: {bus: effects}}
-  episode_stage_started{turn=="TestDrive"}: {call_test_drive: {bus: voice}}
-  episode_stage_started{turn=="TrafficJam"}: {call_traffic_jam: {bus: voice}}
-  episode_stage_started{turn=="Cops"}: {call_cops: {bus: voice}}
-  s_pop_left_active: {fx_pop_1: {bus: effects}}
-  s_pop_right_active: {fx_pop_2: {bus: effects}}
-  s_pop_lower_active: {fx_pop_3: {bus: effects}}
-  s_sling_left_active: {fx_sling_left: {bus: effects}}
-  s_sling_right_active: {fx_sling_right: {bus: effects}}
-  s_spinner_left_active: {fx_spinner: {bus: effects}}
-  s_spinner_right_active: {fx_spinner: {bus: effects}}
-  s_target_g1_active: {fx_target: {bus: effects}}
-  s_target_e1_active: {fx_target: {bus: effects}}
-  s_target_o_active: {fx_target: {bus: effects}}
-  s_target_r_active: {fx_target: {bus: effects}}
-  s_target_g2_active: {fx_target: {bus: effects}}
-  s_target_e2_active: {fx_target: {bus: effects}}
-  shot_orbit_left: {fx_shot: {bus: effects}}
-  shot_orbit_right: {fx_shot: {bus: effects}}
-  shot_ramp: {fx_shot: {bus: effects}}
-  shot_loop: {fx_shot: {bus: effects}}
-  shot_captive: {fx_shot: {bus: effects}}
-  shot_saucer: {fx_shot: {bus: effects}}
-  shot_scoop: {fx_scoop: {bus: effects}}
-
-# Light shows (machines/jetsons/shows).
+# Light shows (machines/jetsons/shows). Episodes flash the inserts in their own colour from code.
 show_player:
   george_complete:
     characters_chase: {loops: 2, priority: 20}
-  episode_stage_started:
-    flash_inserts: {loops: 2, priority: 30}
-  episode_won:
-    flash_inserts: {loops: 7, priority: 30}

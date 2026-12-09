@@ -125,7 +125,8 @@ func _read() -> void:
 		$View/Goal/Head.text = "SHOOT"
 		$View/Goal/Main.text = "THE SCOOP TO START THE EPISODE" if ready else "THE SIX TARGETS TO SPELL GEORGE"
 		$View/Worth/Head.text = "COMING UP"
-		$View/Worth/Main.text = "A NEW EPISODE"
+		var coming := str(p.get("episode_next", ""))
+		$View/Worth/Main.text = coming if coming != "" else "A NEW EPISODE"
 		$View/Worth/Main.add_theme_font_size_override("font_size", _fit($View/Worth/Main, 50, 0.0))
 		$View/Worth/Sub.text = ""
 		$View/TV/Clip.show_clip(["idle"])

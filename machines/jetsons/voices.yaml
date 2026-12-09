@@ -1,0 +1,56 @@
+# Who probably says a line, judged by its wording: tools/media/find_lines.py uses this.
+# match: words that mark a line as this voice's.  skip: words that rule it out.
+# videos: which files to look in (the 1962 season has the voices everyone knows).
+# PROVISIONAL: wording is a guess at the speaker. Check each pick by ear.
+
+george:
+  match: "^(jane|hooba|oh,? boy|yes,? (mr\\.? )?spacely|help|whoa|judy|elroy|astro),?\\b|stop this crazy thing|^why,? (i|that)"
+  skip: "george|daddy|mr\\. j|dad\\b"
+  videos: "S01E"
+  count: 10
+jane:
+  match: "^(oh,? )?george[,!.]|^george,? dear|^now,? george|dear\\b.*george|^judy,|^elroy,"
+  skip: "jetson|mr\\.|jane"
+  videos: "S01E"
+  count: 8
+judy:
+  match: "daddy|^oh,? mother|^mother,|dreamy|jet screamer|^like,"
+  skip: "judy"
+  videos: "S01E"
+  count: 8
+elroy:
+  match: "^(gee|golly|gosh|boy|wow),? (dad|pop|mom)|^hi,? (dad|pop|mom)|^(gee|golly) whiz|^okay,? (dad|pop|mom)"
+  skip: "elroy"
+  videos: "S01E"
+  count: 8
+astro:
+  match: "\\br(uh|orge|ight|eally|okay|ello|i love|astro)\\b|^r[aeiou]\\w+,? r[aeiou]\\w+"
+  skip: "right|really|ready|rosie|robot|run\\b"
+  videos: "S01E"
+  seconds: [0.4, 3.0]
+  count: 8
+rosie:
+  match: "mr\\.? j\\b|mrs\\.? j\\b|^yes,? (ma'am|mum|sir)|^coming,? (mr|mrs)"
+  skip: "rosie|jetson"
+  videos: "S01E|S02E"
+  count: 8
+orbitty:
+  match: "orbit+y"
+  videos: "S02E|S03E"
+  words: 6
+  count: 6
+
+# for any shot made: short, happy outbursts from anyone
+cheer:
+  match: "^(wow|whee+|yippee+|hooray|hurray|oh,? boy|yahoo|gee whiz|fantastic|terrific|wonderful|bravo|great|golly|zowie|yay|hot dog|we did it|i did it|you did it|nice (going|work|shot)|atta ?boy|that's it|perfect)[!., ]*$|^(wow|whee+|yippee+|hooray|oh,? boy)[!,]"
+  videos: "S01E|S02E"
+  seconds: [0.4, 1.8]
+  words: 4
+  count: 16
+# for a miss, a drain or a stage lost
+groan:
+  match: "^(oh,? no|uh[- ]oh|oh,? dear|help|ouch|yikes|whoa|oh,? brother|good grief|not again)[!., ]*$"
+  videos: "S01E|S02E"
+  seconds: [0.4, 1.8]
+  words: 4
+  count: 8

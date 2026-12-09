@@ -1,31 +1,135 @@
-# The game's music, callouts and effects. tools/media/sounds.py cuts them into machines/jetsons/sounds/<bus>/.
+# The game's music, effects and callouts. tools/media/sounds.py cuts them into machines/jetsons/sounds/<bus>/
+# and writes config/sounds_auto.yaml, so posting play_<name> plays any of them.
 # A sound comes from the stock game's code archive (stock: a path inside the zip) or from the show
 # (show: [part of the video's file name, start second, end second]).
 #
-# docs/research/stock_sounds.csv lists every stock sound with its length and any words in it.
-# PROVISIONAL: nobody has listened to these yet. The stock effects are picked by name and length,
-# the show lines by their transcript.
+# Names ending _1, _2 ... are a group: the game asks for "hit" or "george" and gets a different one each time
+# (core/pincore/voice.py). docs/research/stock_sounds.csv lists every stock sound.
+# PROVISIONAL: the stock effects are picked by name and length and the show lines by their wording.
+# Listen, and delete or swap what does not fit.
 
 music:
-  music_main:         {stock: SFX/_FZ/ZMA.wav}          # 300 s bed
-  music_episode:      {stock: SFX/_FZ/ZBA.wav}          # 302 s bed
-
-voice:
-  call_test_drive:    {stock: SFX/_FP/PD0.wav}
-  call_traffic_jam:   {show: [S01E02, 78.5, 80.75]}
-  call_cops:          {show: [S01E03, 708.0, 713.9]}
-  call_bravo:         {stock: SFX/_FN/NAA.wav}
+  music_main:         {stock: SFX/_FZ/ZMA.wav}
+  music_bed_1:        {stock: SFX/_FZ/ZBA.wav}
+  music_bed_2:        {stock: SFX/_FZ/ZBB.wav}
+  music_bed_3:        {stock: SFX/_FZ/ZBC.wav}
+  music_bed_4:        {stock: SFX/_FZ/ZBD.wav}
+  music_bed_5:        {stock: SFX/_FZ/ZBE.wav}
+  music_bed_6:        {stock: SFX/_FZ/ZBF.wav}
+  music_bed_7:        {stock: SFX/_FZ/ZWZ.wav}
 
 effects:
-  fx_pop_1:           {stock: SFX/_FP/PO0.wav}
-  fx_pop_2:           {stock: SFX/_FP/PO1.wav}
-  fx_pop_3:           {stock: SFX/_FP/PO2.wav}
-  fx_sling_left:      {stock: SFX/_FS/SPL.wav}
-  fx_sling_right:     {stock: SFX/_FS/SPR.wav}
-  fx_spinner:         {stock: SFX/_FS/SPI.wav}
-  fx_target:          {stock: SFX/_FQ/Q00.wav}
-  fx_shot:            {stock: SFX/_FG/G00.wav}
-  fx_scoop:           {stock: SFX/_FS/SC0.wav}
-  fx_stage:           {stock: SFX/_FR/RUN.wav}
-  fx_jackpot:         {stock: SFX/_FJ/JPA.wav}
-  fx_lit:             {stock: SFX/_FL/LWC.wav}
+  # a target or a shot: eight different ones, never the same twice running
+  hit_1:              {stock: SFX/_FQ/Q00.wav}
+  hit_2:              {stock: SFX/_FQ/Q01.wav}
+  hit_3:              {stock: SFX/_FQ/Q02.wav}
+  hit_4:              {stock: SFX/_FQ/Q03.wav}
+  hit_5:              {stock: SFX/_FG/G01.wav}
+  hit_6:              {stock: SFX/_FG/G02.wav}
+  hit_7:              {stock: SFX/_FG/G03.wav}
+  hit_8:              {stock: SFX/_FG/GT0.wav}
+  pop_1:              {stock: SFX/_FP/PO0.wav}
+  pop_2:              {stock: SFX/_FP/PO1.wav}
+  pop_3:              {stock: SFX/_FP/PO2.wav}
+  sling_1:            {stock: SFX/_FS/SPL.wav}
+  sling_2:            {stock: SFX/_FS/SPR.wav}
+  spin_1:             {stock: SFX/_FS/SPI.wav}
+  scoop_1:            {stock: SFX/_FS/SC0.wav}
+  scoop_2:            {stock: SFX/_FS/SC1.wav}
+  stage_1:            {stock: SFX/_FR/RUN.wav}
+  stage_2:            {stock: SFX/_FL/LWR.wav}
+  stage_3:            {stock: SFX/_FO/ORR.wav}
+  lit_1:              {stock: SFX/_FL/LWA.wav}
+  lit_2:              {stock: SFX/_FL/LWB.wav}
+  lit_3:              {stock: SFX/_FL/LWC.wav}
+  jackpot_1:          {stock: SFX/_FJ/JPA.wav}
+  jackpot_2:          {stock: SFX/_FJ/JPB.wav}
+  jackpot_3:          {stock: SFX/_FJ/JPC.wav}
+  jackpot_4:          {stock: SFX/_FJ/JPD.wav}
+  jackpot_5:          {stock: SFX/_FJ/JPE.wav}
+  fanfare_1:          {stock: SFX/_FN/NES.wav}
+
+voice:
+  bravo_1:            {stock: SFX/_FN/NAA.wav}
+  bravo_2:            {stock: SFX/_FN/NBD.wav}
+  # --- found by tools/media/find_lines.py: do not edit below, re-run it ---
+  george_1:              {show: [S01E01, 40.84, 42.99]}
+  george_2:              {show: [S01E03, 534.67, 536.56]}
+  george_3:              {show: [S01E05, 156.8, 157.89]}
+  george_4:              {show: [S01E09, 362.85, 365.34]}
+  george_5:              {show: [S01E11, 914.65, 916.86]}
+  george_6:              {show: [S01E14, 148.33, 150.18]}
+  george_7:              {show: [S01E16, 1172.4, 1175.21]}
+  george_8:              {show: [S01E19, 429.56, 431.33]}
+  george_9:              {show: [S01E21, 740.48, 742.33]}
+  george_10:             {show: [S01E23, 826.31, 828.1]}
+  jane_1:                {show: [S01E01, 179.5, 182.15]}
+  jane_2:                {show: [S01E02, 919.25, 921.34]}
+  jane_3:                {show: [S01E04, 1114.9, 1117.49]}
+  jane_4:                {show: [S01E07, 1180.54, 1183.41]}
+  jane_5:                {show: [S01E11, 379.67, 381.92]}
+  jane_6:                {show: [S01E14, 103.51, 105.88]}
+  jane_7:                {show: [S01E18, 402.44, 403.91]}
+  jane_8:                {show: [S01E21, 1312.02, 1314.27]}
+  judy_1:                {show: [S01E01, 125.08, 126.77]}
+  judy_2:                {show: [S01E02, 447.38, 450.53]}
+  judy_3:                {show: [S01E02, 621.34, 623.83]}
+  judy_4:                {show: [S01E02, 1462.14, 1464.63]}
+  judy_5:                {show: [S01E04, 816.9, 818.71]}
+  judy_6:                {show: [S01E08, 1449.06, 1452.13]}
+  judy_7:                {show: [S01E14, 120.61, 123.24]}
+  judy_8:                {show: [S01E21, 1347.04, 1349.11]}
+  elroy_1:               {show: [S01E01, 177.12, 178.09]}
+  elroy_2:               {show: [S01E05, 735.12, 737.99]}
+  elroy_3:               {show: [S01E06, 1403.46, 1405.69]}
+  elroy_4:               {show: [S01E07, 839.27, 840.48]}
+  elroy_5:               {show: [S01E09, 307.7, 309.77]}
+  elroy_6:               {show: [S01E13, 454.04, 456.79]}
+  elroy_7:               {show: [S01E13, 1322.47, 1325.18]}
+  elroy_8:               {show: [S01E21, 573.2, 575.85]}
+  astro_1:               {show: [S01E02, 1071.44, 1072.83]}
+  astro_2:               {show: [S01E05, 439.75, 441.7]}
+  astro_3:               {show: [S01E12, 869.67, 871.72]}
+  astro_4:               {show: [S01E15, 85.5, 86.83]}
+  astro_5:               {show: [S01E15, 1401.64, 1403.77]}
+  astro_6:               {show: [S01E19, 926.09, 927.58]}
+  astro_7:               {show: [S01E21, 1240.74, 1241.55]}
+  astro_8:               {show: [S01E24, 191.91, 193.5]}
+  rosie_1:               {show: [S01E01, 566.4, 567.41]}
+  rosie_2:               {show: [S01E11, 1237.36, 1240.51]}
+  rosie_3:               {show: [S02E02, 1245.08, 1247.25]}
+  rosie_4:               {show: [S02E13, 575.0, 576.97]}
+  rosie_5:               {show: [S02E18, 992.38, 994.97]}
+  rosie_6:               {show: [S02E24, 1248.37, 1250.18]}
+  rosie_7:               {show: [S02E33, 578.16, 579.45]}
+  rosie_8:               {show: [S02E38, 85.72, 87.37]}
+  orbitty_1:             {show: [S02E01, 434.03, 435.48]}
+  orbitty_2:             {show: [S02E01, 674.7, 676.37]}
+  orbitty_3:             {show: [S02E16, 87.9, 88.75]}
+  orbitty_4:             {show: [S02E26, 1051.05, 1053.72]}
+  orbitty_5:             {show: [S02E29, 607.97, 611.14]}
+  orbitty_6:             {show: [S02E40, 720.28, 722.73]}
+  cheer_1:               {show: [S01E01, 810.16, 810.99]}
+  cheer_2:               {show: [S01E03, 555.24, 556.45]}
+  cheer_3:               {show: [S01E04, 493.74, 494.91]}
+  cheer_4:               {show: [S01E12, 938.43, 939.72]}
+  cheer_5:               {show: [S01E13, 720.24, 721.03]}
+  cheer_6:               {show: [S01E15, 493.38, 494.97]}
+  cheer_7:               {show: [S01E17, 1126.18, 1127.01]}
+  cheer_8:               {show: [S01E22, 589.32, 590.15]}
+  cheer_9:               {show: [S02E01, 278.3, 279.09]}
+  cheer_10:              {show: [S02E03, 880.22, 880.93]}
+  cheer_11:              {show: [S02E05, 1201.53, 1203.5]}
+  cheer_12:              {show: [S02E07, 230.25, 230.96]}
+  cheer_13:              {show: [S02E19, 1152.37, 1154.34]}
+  cheer_14:              {show: [S02E21, 150.1, 151.31]}
+  cheer_15:              {show: [S02E24, 929.04, 930.27]}
+  cheer_16:              {show: [S02E30, 635.67, 637.58]}
+  groan_1:               {show: [S01E01, 1019.04, 1019.71]}
+  groan_2:               {show: [S01E02, 110.19, 111.1]}
+  groan_3:               {show: [S01E02, 648.04, 649.03]}
+  groan_4:               {show: [S01E04, 831.48, 832.35]}
+  groan_5:               {show: [S01E09, 1281.6, 1282.35]}
+  groan_6:               {show: [S01E09, 1312.86, 1313.61]}
+  groan_7:               {show: [S01E11, 306.72, 307.47]}
+  groan_8:               {show: [S02E17, 1061.57, 1062.6]}

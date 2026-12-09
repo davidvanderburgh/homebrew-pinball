@@ -1,0 +1,8 @@
+#config_version=6
+
+# Episode: Walkies. Its stages are in code/walkies.py.
+
+mode:
+  start_events: start_episode_walkies
+  priority: 300
+  code: walkies.Walkies

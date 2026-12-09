@@ -1,0 +1,8 @@
+#config_version=6
+
+# Episode: Spring cleaning. Its stages are in code/cleaning.py.
+
+mode:
+  start_events: start_episode_cleaning
+  priority: 300
+  code: cleaning.Cleaning

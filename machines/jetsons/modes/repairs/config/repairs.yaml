@@ -1,0 +1,8 @@
+#config_version=6
+
+# Episode: Repair job. Its stages are in code/repairs.py.
+
+mode:
+  start_events: start_episode_repairs
+  priority: 300
+  code: repairs.Repairs

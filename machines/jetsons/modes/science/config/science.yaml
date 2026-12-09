@@ -1,0 +1,8 @@
+#config_version=6
+
+# Episode: Science fair. Its stages are in code/science.py.
+
+mode:
+  start_events: start_episode_science
+  priority: 300
+  code: science.Science

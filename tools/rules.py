@@ -1,0 +1,233 @@
+"""Write a game's rules chart from its own code, so the chart cannot drift from the game.
+
+    python tools/rules.py <game>
+
+Reads machines/<game>/modes/base/config/base.yaml (the episodes, wizard modes,
+skill shots, bonus and plain scoring) and every episode's code (its stages and
+what they are worth), and writes docs/rules/<game>_rules.html: one page to
+read or print.
+"""
+import html
+import importlib.util
+import pathlib
+import sys
+
+from ruamel.yaml import YAML
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "core"))
+
+SHOTS = {"scoop": "scoop", "captive": "captive ball", "orbit_left": "left orbit", "ramp": "ramp",
+         "loop": "Elroy loop", "saucer": "saucer", "orbit_right": "right orbit"}
+SWITCHES = {"s_sling_left_active": "Slingshot", "s_pop_left_active": "Pop bumper", "s_spinner_left_active": "Spinner, each turn",
+            "s_target_g1_active": "GEORGE target", "s_lane_left_active": "Top lane", "shot_orbit_left": "Orbit",
+            "shot_ramp": "Ramp", "shot_loop": "Elroy loop", "shot_captive": "Captive ball", "shot_scoop": "Scoop",
+            "shot_saucer": "Saucer", "george_complete": "Spelling GEORGE", "lanes_complete": "All three top lanes"}
+
+
+def money(n):
+    n = int(n)
+    if n >= 1000000:
+        return ("%.2f" % (n / 1000000.0)).rstrip("0").rstrip(".") + "M"
+    return format(n, ",")
+
+
+def shots(names):
+    names = list(names)
+    if len(names) == len(SHOTS):
+        return "any shot"
+    words = [SHOTS.get(n, n) for n in names]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " or " + words[-1]
+
+
+def load(game, mode):
+    path = ROOT / "machines" / game / "modes" / mode / "code" / (mode + ".py")
+    spec = importlib.util.spec_from_file_location("rules_" + mode, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    from pincore.staged import StagedMode
+    cls = next(v for v in vars(module).values()
+               if isinstance(v, type) and issubclass(v, StagedMode) and v.__module__ == module.__name__)
+    return module, cls
+
+
+def stage(cls):
+    """One stage in a sentence, from what kind it is and its numbers."""
+    kind = next((b.__name__ for b in cls.__mro__ if b.__name__.startswith("_")), "")
+    clock = " in %d seconds" % cls.seconds if getattr(cls, "seconds", 0) else ""
+    if kind == "_Collect":
+        text = "%d shots: %s%s. %s each." % (cls.need, shots(cls.shots), clock, money(cls.points))
+    elif kind == "_Each":
+        text = "The %s, once each%s. %s each." % (shots(cls.shots).replace(" or ", " and "), clock, money(cls.points))
+    elif kind == "_Order":
+        text = "In order: %s. %s, then twice that, and so on." % (
+            ", ".join(SHOTS.get(s, s) for s in cls.shots), money(cls.points))
+    elif kind == "_NoRepeat":
+        text = "%d shots (%s), never the same one twice running or the value halves. %s each." % (
+            cls.need, shots(cls.shots), money(cls.points))
+    elif kind == "_Rush":
+        text = "%d seconds: every shot (%s) adds %s." % (cls.seconds, shots(cls.shots), money(cls.points))
+    elif kind == "_Hurry":
+        text = "The %s within %d seconds: worth %s, falling to %s." % (
+            SHOTS.get(cls.target, cls.target), cls.seconds, money(cls.top), money(cls.floor))
+    elif kind == "_Finish":
+        text = "The %s pays the episode's value %d times over and wins it." % (SHOTS.get(cls.target, cls.target), cls.times)
+    else:
+        text = cls.goal.capitalize() + "." + (" %d seconds." % cls.seconds if getattr(cls, "seconds", 0) else "")
+    return "<b>%s</b><br>%s" % (html.escape(cls.title.title()), html.escape(text))
+
+
+def stages(entry):
+    if isinstance(entry, (tuple, list)):
+        return "<div class=or>one of these, drawn each time</div>" + "<hr>".join(stage(c) for c in entry)
+    return stage(entry)
+
+
+def rows(pairs):
+    return "".join("<tr><td>%s</td><td class=num>%s</td></tr>" % (html.escape(str(a)), html.escape(str(b))) for a, b in pairs)
+
+
+def main(game):
+    yaml = YAML(typ="safe")
+    base = yaml.load((ROOT / "machines" / game / "modes" / "base" / "config" / "base.yaml").read_text())
+    settings = base["mode_settings"]
+
+    episodes = ""
+    for entry in settings["episodes"]:
+        for n, mode in enumerate(entry["modes"]):
+            _, cls = load(game, mode)
+            cells = "".join("<td>%s</td>" % stages(s) for s in cls.stages)
+            who = "<td rowspan=%d class=who style='border-left:8px solid #%s'>%s</td>" % (
+                len(entry["modes"]), cls.color, entry["who"].title()) if n == 0 else ""
+            episodes += "<tr>%s<td><b style='color:#%s'>%s</b><br><i>%s</i><br><span class=pay>pays %s to %s</span></td>%s</tr>" % (
+                who, cls.color, html.escape(cls.title.title()), html.escape(cls.blurb), money(cls.least), money(cls.most), cells)
+
+    wizards = ""
+    for wizard in settings["wizards"]:
+        module, cls = load(game, wizard["mode"])
+        config = yaml.load((ROOT / "machines" / game / "modes" / wizard["mode"] / "config" / (wizard["mode"] + ".yaml")).read_text())
+        ball = next(iter(config.get("multiballs", {}).values()), {})
+        when = "every episode of every character won" if wizard["after"] == "all" else "%d characters lit" % wizard["after"]
+        paragraphs = [" ".join(p.split()) for p in (module.__doc__ or "").split("\n\n")]
+        numbers = ", ".join("%s %s" % (name.lower().replace("_", " "), money(value)) for name, value in vars(module).items()
+                            if name.isupper() and isinstance(value, int) and value >= 100000)
+        wizards += ("<div class=card style='border-top:8px solid #%s'><h3>%s</h3><div class=when>%s balls &middot; starts with %s"
+                    " &middot; ball save %s</div>%s<p class=pay>%s</p></div>") % (
+            cls.color, html.escape(cls.title.title()), ball.get("ball_count", "?"), when, ball.get("shoot_again", ""),
+            "".join("<p>%s</p>" % html.escape(p) for p in paragraphs[1:] if p), html.escape(numbers))
+
+    plain = {}
+    for event, what in base["variable_player"].items():
+        if event in SWITCHES and isinstance(what, dict) and "score" in what:
+            plain[SWITCHES[event]] = money(what["score"])
+    skill = settings["skill"]
+    bonus = settings["bonus"]
+    after = [w["after"] for w in settings["wizards"] if w["after"] != "all"]
+    names = {w["mode"]: load(game, w["mode"])[1].title.title() for w in settings["wizards"]}
+    flow = ["Start", "The set tunes in: a random episode", "Flippers choose, launch starts it", "Always in an episode"]
+    flow += ["%d characters lit: %s" % (w["after"], names[w["mode"]]) for w in settings["wizards"] if w["after"] != "all"]
+    flow += ["The other episode of each character", "All %d won: %s" % (
+        sum(len(e["modes"]) for e in settings["episodes"]), names[[w for w in settings["wizards"] if w["after"] == "all"][0]["mode"]]),
+        "Everything can be won again"]
+
+    page = PAGE % dict(
+        game=game.title(),
+        flow="<span class=arrow>&rarr;</span>".join("<span class=step>%s</span>" % html.escape(s) for s in flow),
+        lock=settings["choose"].get("lock_after", 30),
+        boost=money(settings["boost"]),
+        skill_lane=money(skill["lane_award"]), skill_seconds=skill["seconds"],
+        skill_rows=rows([("The lit top lane (the flippers move it)", "%s, +0.5M for each one made, and bonus +1X" % money(skill["lane_award"]))]
+                        + [("The %s before anything else" % SHOTS.get(s, s), "%s: %s" % (v[0].title(), money(v[1])))
+                           for s, v in skill["shots"].items()]),
+        episodes=episodes, wizards=wizards, plain=rows(sorted(plain.items(), key=lambda p: p[0])),
+        bonus=rows([(i["label"].title() + (" (whole game)" if i.get("keep") else " (this ball)"), money(i["each"]) + " each")
+                    for i in bonus["items"]]),
+        most_x=bonus["most_x"], first=after[0])
+    out = ROOT / "docs" / "rules" / (game + "_rules.html")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page, encoding="utf-8", newline="\n")
+    print(out)
+
+
+PAGE = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The %(game)s: rules chart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { background:#0d1a45; color:#fff7d6; font:16px/1.45 "Segoe UI", system-ui, sans-serif; margin:0; padding:28px; }
+main { max-width:1280px; margin:auto; }
+h1 { color:#ff9433; font-size:40px; margin:0 0 4px; } h2 { color:#73e6eb; margin:36px 0 10px; border-bottom:2px solid #2fb7ac; padding-bottom:4px; }
+h3 { margin:0 0 4px; color:#ffdb4d; } p { margin:8px 0; } i { color:#b9c6e8; }
+.sub { color:#b9c6e8; margin-bottom:18px; }
+.flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.step { background:#2fb7ac; color:#0d1a45; font-weight:600; padding:8px 12px; border-radius:18px; border:3px solid #fff7d6; }
+.arrow { color:#ff9433; font-size:24px; }
+table { border-collapse:collapse; width:100%%; background:#13235c; } td, th { border:1px solid #2a3f86; padding:8px 10px; vertical-align:top; }
+th { background:#2fb7ac; color:#0d1a45; text-align:left; } td.num { text-align:right; white-space:nowrap; color:#ffdb4d; }
+td.who { font-size:20px; font-weight:700; width:90px; } .pay { color:#ffdb4d; } .or { color:#ff9433; font-size:13px; text-transform:uppercase; }
+hr { border:0; border-top:1px dashed #2a3f86; margin:6px 0; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px; }
+.card { background:#13235c; border-radius:10px; padding:14px 16px; } .when { color:#73e6eb; font-size:14px; margin-bottom:6px; }
+.two { display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:18px; }
+ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
+@media print { body { background:#fff; color:#000; } table, .card { background:#fff; } td.num, .pay, h3 { color:#000; } i, .sub { color:#444; } }
+</style></head><body><main>
+<h1>The %(game)s</h1>
+<div class=sub>Rules chart, written from the game's code by tools/rules.py. Every number here is the one the game uses.</div>
+
+<h2>The game in one line</h2>
+<div class=flow>%(flow)s</div>
+
+<div class=two>
+<div><h2>Starting a ball</h2>
+<ul>
+<li><b>Choosing your episode.</b> Before a player's first launch the set tunes in: static on every card for under two seconds, landing on an episode drawn at random.</li>
+<li><b>Flippers</b> step through all the episodes. <b>Launch</b> starts the one showing.</li>
+<li><b>Both flippers together</b> lock the choice in without launching. Both again lets go. %(lock)s seconds untouched locks it too.</li>
+<li><b>Always in an episode.</b> When one ends, the next character not yet lit starts by itself three seconds later, with one of that character's two episodes drawn at random.</li>
+<li><b>Spell GEORGE</b> on the six targets: +%(boost)s to the running episode's value.</li>
+</ul></div>
+<div><h2>Skill shots</h2>
+<p>All on at once for %(skill_seconds)s seconds as the ball is launched. Only the first shot counts.</p>
+<table>%(skill_rows)s</table></div>
+</div>
+
+<h2>The fourteen episodes</h2>
+<p>Each has three stages. Shots build the episode's <b>value</b>; the last stage pays it. Winning lights the character's insert in the episode's colour.
+A drain keeps your place once: the next ball carries on at the stage reached. A second drain loses the episode and the next character starts.</p>
+<table><tr><th>Character</th><th>Episode</th><th>Stage 1</th><th>Stage 2</th><th>Stage 3</th></tr>%(episodes)s</table>
+
+<h2>The multiballs</h2>
+<p>A multiball takes the place of the next episode. Jackpots score as they are made, and it ends when one ball is left. The first starts at %(first)s characters lit.</p>
+<div class=cards>%(wizards)s</div>
+
+<div class=two>
+<div><h2>End-of-ball bonus</h2>
+<table>%(bonus)s</table>
+<p>The total is multiplied by the <b>bonus multiplier</b>: +1 each time all three top lanes are made and +1 for a lane skill shot, up to %(most_x)sX. It goes back to 1X for the next ball.
+Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
+<div><h2>Always scoring</h2>
+<table>%(plain)s</table></div>
+</div>
+
+<div class=two>
+<div><h2>Co-op</h2>
+<ul>
+<li>Hold <b>both flippers while pressing Start</b>, or turn on the operator setting "Co-op play".</li>
+<li>Up to four players share one season: episodes won, multiballs played and the episode in progress pass from each player's ball to the next player's.</li>
+<li>Only the first player chooses an episode. Scores stay each player's own.</li>
+</ul></div>
+<div><h2>High scores</h2>
+<ul>
+<li>A board of four for the whole game, and a board of three for every episode and multiball (the best single award).</li>
+<li>Make any board and you enter three initials when the game ends: flippers change the letter, Launch enters it.</li>
+<li>Attract shows the grand champions, then the champion of each episode.</li>
+</ul></div>
+</div>
+</main></body></html>
+"""
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    main(sys.argv[1])

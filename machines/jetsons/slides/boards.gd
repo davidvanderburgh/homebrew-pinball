@@ -5,7 +5,8 @@ extends Control
 ## First the grand champions, then the champion of each episode, six to a page,
 ## then the TROPHY ROOM (core/pincore/players.py): the saved players ranked by
 ## trophies, and a wall of trophies for each of the top three, won ones lit.
-## The right flipper in attract opens the trophy room at once.
+## Before them all, how to play. The flippers step through the screens, either
+## way; left alone they turn by themselves.
 
 const CREAM := Color(1.0, 0.97, 0.84)
 const YELLOW := Color(1.0, 0.86, 0.3)
@@ -20,27 +21,26 @@ var _pages: Array = []     # each: [title, [[left, middle, right], ...]]
 var _at := -1              # the page showing; -1 while the opening plays
 var _left := CLIP
 var _time := 0.0
-var _room := -1            # the trophy room counter when last looked
+var _step := 0             # the flippers' count when last looked
+var _stepped := false      # it has been looked at once
 var _cup: Texture2D = preload("res://art/trophy.png")
 
 @onready var _font: Font = load("res://fonts/Righteous-Regular.ttf")
 
 
-func tick(delta: float, records: String, players: String = "", trophies: String = "", room: int = 0) -> void:
+func tick(delta: float, records: String, players: String = "", trophies: String = "", step: int = 0) -> void:
 	_time += delta
 	$Back.position.x = -150.0 + 60.0 * sin(_time * 0.25)
 	if records + players + trophies != _json:
 		_json = records + players + trophies
 		_read(records)
 		_read_players(players, trophies)
-	if room != _room:                                 # the right flipper: straight to the trophy room
-		if _room >= 0:
-			for n in range(_pages.size()):
-				if _pages[n][0] == "Trophy room":
-					_at = n - 1
-					_left = 0.0
-					break
-		_room = room
+	if step != _step:                                 # a flipper: that many screens on, or back
+		if _stepped:
+			_turn(step - _step)
+		_step = step
+		_stepped = true
+		return
 	_left -= delta
 	if _left > 0.0:
 		return
@@ -54,8 +54,26 @@ func tick(delta: float, records: String, players: String = "", trophies: String 
 		_show(_pages[_at])
 
 
+## Move `by` screens: the opening counts as one, between the last page and the first.
+func _turn(by: int) -> void:
+	var screens := _pages.size() + 1
+	_at = posmod(_at + 1 + by, screens) - 1
+	if _at < 0:
+		_left = CLIP
+		_fade(false)
+	else:
+		_left = PAGE * 2.5                             # chosen by hand: it stays a while
+		_show(_pages[_at])
+
+
 func _read(records: String) -> void:
 	_pages.clear()
+	_pages.append(["How to play", [
+		["START", "", "PLAY A GAME"],
+		["LEFT FLIPPER + START", "", "PLAY AS A SAVED PLAYER"],
+		["BOTH FLIPPERS + START", "", "CO-OP: SHARE ONE SEASON"],
+		["HOLD BOTH FLIPPERS", "", "CHALLENGE: ONE MODE, ONE BALL"],
+		["A FLIPPER", "", "THE NEXT SCREEN"]]])
 	var data = JSON.parse_string(records)
 	if typeof(data) != TYPE_DICTIONARY:
 		return
@@ -157,6 +175,14 @@ func _show(page: Array) -> void:
 		row.modulate.a = 0.0
 		var grand: bool = str(rows[n][0]).length() <= 2
 		var words: bool = not str(rows[n][2]).left(1).is_valid_int() or str(rows[n][2]).contains(" ")     # not a score
+		if str(rows[n][1]) == "":                     # two columns: what to press, and what it does
+			_text(row, str(rows[n][0]), 0.0, wide * 0.42, YELLOW, HORIZONTAL_ALIGNMENT_LEFT, 26)
+			_text(row, str(rows[n][2]), wide * 0.42, wide * 0.58, CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 26)
+			$Rows.add_child(row)
+			var come := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			come.tween_property(row, "position:x", 0.0, 0.35).set_delay(0.09 * n)
+			come.tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.09 * n)
+			continue
 		_text(row, str(rows[n][0]), 0.0, wide * (0.1 if grand else 0.5), TEAL if grand else CREAM, HORIZONTAL_ALIGNMENT_LEFT, 40 if grand else 28)
 		_text(row, str(rows[n][1]), wide * (0.14 if grand else 0.5), wide * 0.16, YELLOW, HORIZONTAL_ALIGNMENT_LEFT, 40 if grand else 30)
 		_text(row, str(rows[n][2]), wide * 0.4, wide * 0.6, CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 30 if words or not grand else 40)

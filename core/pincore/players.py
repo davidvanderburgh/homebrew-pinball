@@ -26,9 +26,13 @@ given when a game ends. Each is won once per player.
 
 Kept over power-off in the machine value `pincore_players` (JSON):
 {"players": [{"name", "games", "best", "counts": {id: n}, "trophies": [id, ...]}]}.
-`pincore_trophies` is "id|NAME|text;..." for the display's trophy room, and
-`pincore_trophy_room` goes up by one when the right flipper is pressed with
-no game on: the display opens the room. For the display in a game: player
+`pincore_trophies` is "id|NAME|text;..." for the display's trophy room.
+
+ATTRACT. With no game on, the flippers step through the display's screens
+(the opening, how to play, the high score boards, the trophy room): the
+machine value `pincore_attract_step` goes up by one for the right flipper and
+down by one for the left, and the display moves that many screens. Not while
+the other flipper is held (both together open the challenge menu). For the display in a game: player
 values profile (the name, or ""), profile_choosing, profile_pick,
 profile_menu ("NAME|trophies;...;NEW PLAYER|-1"), profile_entry
 ("letters|place" while initials are entered), and trophy_count / trophy_last
@@ -40,7 +44,7 @@ from pincore.shaker import shake
 from pincore.voice import fx
 
 BASE_MODE = "base"
-SAVED, LIST, ROOM = "pincore_players", "pincore_trophies", "pincore_trophy_room"
+SAVED, LIST, STEP = "pincore_players", "pincore_trophies", "pincore_attract_step"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ "
 NEW = "NEW PLAYER"
 BOTH = 0.6             # seconds: a second flipper this soon after the first is "both together"
@@ -56,7 +60,7 @@ class Players:
         variables = machine.variables
         variables.configure_machine_var(SAVED, persist=True)
         variables.configure_machine_var(LIST, persist=False)
-        variables.configure_machine_var(ROOM, persist=False)
+        variables.configure_machine_var(STEP, persist=False)
         try:
             self.data = json.loads(variables.get_machine_var(SAVED) or "")
         except (TypeError, ValueError):
@@ -64,7 +68,7 @@ class Players:
         self.data.setdefault("players", [])
         variables.set_machine_var(SAVED, json.dumps(self.data))
         variables.set_machine_var(LIST, ";".join("%s|%s|%s" % (t["id"], t["name"], t["text"]) for t in self.trophies))
-        variables.set_machine_var(ROOM, 0)
+        variables.set_machine_var(STEP, 0)
         self._who = None           # (player, what to do when they have picked) while someone is picking
         self._letters = None       # the initials being entered, for NEW PLAYER
         self._stepped = (0, 0.0)
@@ -115,9 +119,10 @@ class Players:
         self.machine.delay.reset(name=_DELAY, ms=SECONDS * 1000, callback=self._take)
 
     def _flipper(self, by=1, **kwargs):
-        if self.machine.game is None:
-            if by == 1 and not self._held("left_flipper"):       # attract: the right flipper opens the trophy room
-                self.machine.variables.set_machine_var(ROOM, (self.machine.variables.get_machine_var(ROOM) or 0) + 1)
+        if self.machine.game is None:                 # attract: the flippers step through the display's screens
+            menu = getattr(self.machine, "pincore_challenge", None)
+            if not self._held("left_flipper" if by == 1 else "right_flipper") and not (menu and menu.open):
+                self.machine.variables.set_machine_var(STEP, (self.machine.variables.get_machine_var(STEP) or 0) + by)
             return
         if not self._who:
             return

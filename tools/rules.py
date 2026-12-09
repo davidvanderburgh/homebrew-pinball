@@ -227,7 +227,7 @@ Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
 <li>A saved player's name is on their score and goes on high score boards without asking. A plain Start plays as a guest.</li>
 </ul></div>
 <div><h2>Trophies</h2>
-<p>Won once each by a saved player, and kept. The <b>right flipper in attract</b> opens the trophy room: everyone ranked, then each player's wall.</p>
+<p>Won once each by a saved player, and kept. In attract, <b>the flippers step through the screens</b>, forwards and back: how to play, the high score boards, and the trophy room with everyone ranked and a wall for each of the top three.</p>
 <table>%(trophies)s</table></div>
 <div><h2>Challenge</h2>
 <ul>

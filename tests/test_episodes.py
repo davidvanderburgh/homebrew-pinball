@@ -485,11 +485,25 @@ class TestSavedPlayers(EpisodeCase):
         self.assertEqual(1, self.player["episode_on"])                       # and an episode is under way
         self.assertEqual(1, self.machine.playfield.balls)
 
-    def test_the_right_flipper_in_attract_opens_the_trophy_room(self):
+    def test_the_flippers_step_through_the_attract_screens(self):
         self.home()
-        before = self.machine.variables.get_machine_var("pincore_trophy_room")
+        step = lambda: self.machine.variables.get_machine_var("pincore_attract_step")
+        before = step()
         self.tap("s_flipper_right", 0.1)
-        self.assertEqual(before + 1, self.machine.variables.get_machine_var("pincore_trophy_room"))
+        self.tap("s_flipper_right", 0.1)
+        self.assertEqual(before + 2, step())
+        self.tap("s_flipper_left", 0.1)
+        self.assertEqual(before + 1, step())
+        self.hit_switch_and_run("s_flipper_left", 0.1)                       # both together is the challenge menu: no step for the second
+        at = step()
+        self.hit_switch_and_run("s_flipper_right", 0.1)
+        self.assertEqual(at, step())
+        self.release_switch_and_run("s_flipper_left", 0.1)
+        self.release_switch_and_run("s_flipper_right", 0.1)
+        self.start()
+        at = step()
+        self.tap("s_flipper_right", 0.1)                                     # in a game the flippers are flippers
+        self.assertEqual(at, step())
         self.assertEqual(24, len(self.machine.variables.get_machine_var("pincore_trophies").split(";")))
 
 

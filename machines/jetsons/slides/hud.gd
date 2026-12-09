@@ -27,6 +27,9 @@ var _won := -1          # episodes won when last looked
 var _value := 0         # the running episode's value when last looked
 var _title := ""        # and its title
 var _intro := false     # the intro is playing
+var _homes := {}        # where each piece of the HUD lives, for the fanfare to bring it back to
+var _fly: Tween
+const PIECES := {"George": Vector2(-1, 0), "Now": Vector2(1, 0), "Goal": Vector2(1, 0), "Worth": Vector2(1, 0), "Bar": Vector2(0, 1)}   # and the side each flies in from
 var _trophies := ""     # "player:trophies won this game" when last looked
 var _skills := ""       # "player:skill shots made" when last looked
 var _card_tween: Tween
@@ -107,8 +110,11 @@ func _read() -> void:
 	var intro: bool = not p.is_empty() and int(p.get("intro_on", 0)) == 1       # a game begins (slides/intro.gd)
 	if intro and not _intro:
 		$View/TV/Intro.play(int(p.get("number", 1)), 3.0 if int(p.get("number", 1)) == 1 else 1.5)
+		if int(p.get("number", 1)) == 1:
+			_fanfare()
 	elif _intro and not intro:
 		$View/TV/Intro.stop()
+		_settle()
 	_intro = intro
 	if picking:
 		asking = "picking"                           # the picture is taken: no menu, no bonus under it
@@ -204,6 +210,85 @@ func _read() -> void:
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
 		$View/Now/Head.text = "NOW SHOWING  -  CHALLENGE"
+
+
+## A game begins. The opening fills the whole display with the logo on it; then the picture pulls back into
+## the television as the set fades in round it, a space car swoops across, and the rest of the HUD flies in
+## from the sides and settles with a little bounce.
+func _fanfare() -> void:
+	var view: Control = $View
+	var tv: Control = $View/TV
+	var clip: Control = $View/TV/Clip
+	if _homes.is_empty():
+		_homes["TV"] = tv.position
+		for piece in PIECES:
+			_homes[piece] = view.get_node(piece).position
+	if _fly:
+		_fly.kill()
+	_fly = create_tween().set_parallel(true)
+	var hold := 1.1                                   # seconds the picture stays full
+	var back := 1.0                                   # seconds it takes to pull back
+	# the television, grown about the middle of its picture until the picture covers the display
+	tv.pivot_offset = clip.position + clip.size / 2.0
+	tv.scale = Vector2.ONE * maxf(view.size.x / clip.size.x, view.size.y / clip.size.y) * 1.03
+	tv.position = Vector2(_homes["TV"].x, view.size.y / 2.0 - tv.pivot_offset.y)
+	$View/TV/Set.modulate.a = 0.0
+	var antenna: Control = $View/TV/Antenna
+	antenna.pivot_offset = Vector2(antenna.size.x / 2.0, antenna.size.y)
+	antenna.scale = Vector2(1.0, 0.0)
+	_fly.tween_property(tv, "scale", Vector2.ONE, back).set_delay(hold).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_fly.tween_property(tv, "position", _homes["TV"], back).set_delay(hold).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_fly.tween_property($View/TV/Set, "modulate:a", 1.0, 0.5).set_delay(hold + 0.25).set_trans(Tween.TRANS_SINE)
+	_fly.tween_property(antenna, "scale", Vector2.ONE, 0.45).set_delay(hold + back - 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# the rest, from off the display, one after another
+	var n := 0
+	for piece in PIECES:
+		var node: Control = view.get_node(piece)
+		var from: Vector2 = PIECES[piece]
+		node.pivot_offset = node.size / 2.0
+		node.position = _homes[piece] + Vector2(from.x * 1000.0, from.y * 460.0 - absf(from.x) * 120.0)
+		node.rotation = 0.2 * from.x
+		var at := hold + 0.45 + 0.12 * n
+		_fly.tween_property(node, "position", _homes[piece], 0.75).set_delay(at).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_fly.tween_property(node, "rotation", 0.0, 0.85).set_delay(at).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		n += 1
+	# a space car across the front, in one swooping arc
+	var car := TextureRect.new()
+	car.texture = load("res://art/car.png")
+	car.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	car.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	car.size = Vector2(420, 280)
+	car.pivot_offset = car.size / 2.0
+	car.z_index = 60
+	car.position = Vector2(-600, 400)
+	view.add_child(car)
+	var wide: float = view.size.x
+	_fly.tween_method(func(t: float) -> void:
+		car.position = Vector2(lerpf(-500.0, wide + 120.0, t), 430.0 - 300.0 * sin(t * PI))
+		car.rotation = lerpf(-0.45, 0.4, t)
+		car.scale = Vector2.ONE * lerpf(1.25, 0.7, t), 0.0, 1.0, 1.15).set_delay(hold - 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_fly.tween_callback(car.queue_free).set_delay(hold + 1.0)
+
+
+## Everything where it lives: the fanfare is over, or was cut short.
+func _settle() -> void:
+	if _homes.is_empty():
+		return
+	if _fly:
+		_fly.kill()
+		_fly = null
+	var tv: Control = $View/TV
+	tv.scale = Vector2.ONE
+	tv.position = _homes["TV"]
+	$View/TV/Set.modulate.a = 1.0
+	$View/TV/Antenna.scale = Vector2.ONE
+	for piece in PIECES:
+		var node: Control = $View.get_node(piece)
+		node.position = _homes[piece]
+		node.rotation = 0.0
+	for child in $View.get_children():
+		if child is TextureRect and child.z_index == 60:      # the space car, if it was still crossing
+			child.queue_free()
 
 
 ## The choose-your-episode screen (slides/menu.gd): up before a player's first launch.

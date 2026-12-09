@@ -21,7 +21,7 @@ func play(player: int, seconds: float) -> void:
 	$Logo.modulate.a = 0.0
 	$Logo.rotation = -0.25
 	$Who.modulate.a = 0.0
-	$Who.position.y = middle.y + 190.0
+	$Who.position.y = middle.y + 150.0              # kept close under the logo: at full screen only the middle of the picture shows
 	$Flash.color.a = 0.9
 	if _run:
 		_run.kill()
@@ -34,7 +34,7 @@ func play(player: int, seconds: float) -> void:
 	_run.tween_property($Logo, "rotation", 0.0, 0.6).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_run.tween_property($Logo, "modulate:a", 1.0, 0.2).set_delay(0.12)
 	_run.tween_property($Who, "modulate:a", 1.0, 0.3).set_delay(0.6)
-	_run.tween_property($Who, "position:y", middle.y + 150.0, 0.4).set_delay(0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_run.tween_property($Who, "position:y", middle.y + 104.0, 0.4).set_delay(0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# and away, just before the time is up: the logo flies out towards the viewer
 	var leave := maxf(0.9, seconds - 0.45)
 	_run.tween_property($Logo, "scale", Vector2.ONE * 3.2, 0.4).set_delay(leave).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

@@ -649,18 +649,18 @@ color = Color(0.03, 0.05, 0.18, 0.45)
 [node name="Burst" type="TextureRect" parent="View/TV/Intro"]
 layout_mode = 0
 offset_left = 125.0
-offset_top = 0.0
+offset_top = -20.0
 offset_right = 725.0
-offset_bottom = 600.0
+offset_bottom = 580.0
 texture = ExtResource("burst")
 expand_mode = 1
 
 [node name="Logo" type="TextureRect" parent="View/TV/Intro"]
 layout_mode = 0
 offset_left = 95.0
-offset_top = 130.0
+offset_top = 110.0
 offset_right = 755.0
-offset_bottom = 430.0
+offset_bottom = 410.0
 texture = ExtResource("logo")
 expand_mode = 1
 stretch_mode = 5

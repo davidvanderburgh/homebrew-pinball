@@ -26,6 +26,7 @@ var _said := ""         # what the last card announced
 var _won := -1          # episodes won when last looked
 var _value := 0         # the running episode's value when last looked
 var _title := ""        # and its title
+var _skills := ""       # "player:skill shots made" when last looked
 var _card_tween: Tween
 
 
@@ -160,6 +161,19 @@ func _read() -> void:
 		button.get_node("Dome").modulate = Color(1, 1, 1) if lit else BUTTON_OFF
 		button.get_node("Letter").add_theme_color_override("font_color", CREAM if lit else DIM_TEXT)
 	$View/George/Hint.text = "SPELL GEORGE: +2,000,000 TO THE EPISODE" if spelled < 6 else "BOOST!"
+
+	# skill shots: on for a few seconds after the launch
+	if int(p.get("skill_on", 0)) == 1:
+		var lane: String = ["LEFT", "MIDDLE", "RIGHT"][clampi(int(p.get("skill_lane", 0)), 0, 2)]
+		$View/George/Hint.text = "SKILL SHOT: THE %s TOP LANE\nFLIPPERS MOVE IT  -  RAMP FOR THE SUPER" % lane
+	var skills := "%d:%d" % [_up, int(p.get("skill_count", 0))]
+	if _skills != "" and skills != _skills and skills.get_slice(":", 0) == _skills.get_slice(":", 0):
+		var made := str(p.get("skill_last", "")).split("|")
+		if made.size() == 2:
+			_card("FIRST SHOT", made[0], _commas(int(made[1])))
+	_skills = skills
+	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
+		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 
 
 ## The choose-your-episode screen (slides/menu.gd): up before a player's first launch.

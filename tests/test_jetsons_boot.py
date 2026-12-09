@@ -37,6 +37,7 @@ class JetsonsCase(MpfMachineTestCase):
     def start(self):
         """A game started. The choice of episode starts on a random one: the tests put it on the first."""
         self.home()
+        self.machine.pincore_skill_off = not getattr(self, "skill_shots", False)     # most tests want plain first shots
         self.hit_and_release_switch("s_start")
         self.advance_time_and_run(5)
         player = self.machine.game.player

@@ -33,8 +33,19 @@ and uses this class as its code. Then, for each player:
   - with every character lit the episodes not yet won come round (the other
     one of each character), and with every episode won the `after: all`
     wizard starts: the finale. After it everything can be won again;
-  - the boost_event adds `boost` to the running episode's value.
+  - the boost_event adds `boost` to the running episode's value;
+  - CO-OP: with the operator setting "Co-op play" on, or both flippers held
+    as the first ball is served, the players of a game share one season:
+    episodes won, wizard modes played and the episode in progress (with its
+    stage and value) pass from each player's ball to the next player's. Only
+    the first player chooses an episode. Scores stay each player's own.
+    Player value `coop` is 1 in such a game.
+
+Skill shots (pincore.skill) and the end-of-ball bonus (pincore.bonus) are
+set up here too, from the same mode_settings.
 """
+import copy
+
 from mpf.core.mode import Mode
 
 from pincore.bonus import listen as bonus_listen
@@ -42,9 +53,13 @@ from pincore.dice import dice
 from pincore.lamps import flash
 from pincore.records import listen as records_listen
 from pincore.shaker import listen as shaker_listen, shake
+from pincore.skill import Skill
 from pincore.voice import fx, listen as voice_listen, say
 
 KEY = "pincore_picker"
+#: per episode or wizard mode, what a co-op game passes from player to player
+SHARED_PER_MODE = ("state", "stage", "picks", "resumes", "memory", "value")
+SHARED = ("episodes_won", "episodes_done", "episode_pick", "episode_variant", "episode_chosen", "episode_next")
 BLINK = 0.3            # seconds a lamp is on, then off
 PAUSE = 3.0            # seconds between one episode ending and the next starting
 TICKS = (0, 80, 170, 270, 380, 510, 660, 840, 1060, 1340, 1700)      # ms: the opening spin's clicks, slowing
@@ -57,6 +72,7 @@ class Picker(Mode):
     def mode_init(self):
         bonus_listen(self.machine)
         records_listen(self.machine)
+        self.machine.events.add_handler("ball_ending", self._share_out, priority=-100)     # after the modes have stopped
         shaker_listen(self.machine)
         voice_listen(self.machine)
 
@@ -95,11 +111,48 @@ class Picker(Mode):
     def _title(self, mode):
         return getattr(self.machine.modes[mode], "title", mode.upper())
 
+    # ---- co-op: one season for the whole table ----
+    def _shared_keys(self):
+        modes = [m for entry in self.episodes for m in entry["modes"]] + [w["mode"] for w in self.wizards]
+        return ["%s_%s" % (mode, what) for mode in modes for what in SHARED_PER_MODE] + list(SHARED)
+
+    def _coop(self):
+        """Is this a co-op game? Decided as its first ball is served."""
+        game = self.machine.game
+        if getattr(self, "_coop_game", None) is not game:          # a new game
+            try:
+                wanted = int(self.machine.settings.get_setting_value("coop")) == 1
+            except Exception:           # no such setting in this machine
+                wanted = False
+            self._coop_game = game
+            self._coop_on = wanted or (self._held(1) and self._held(-1))
+            self._shared = None
+        return self._coop_on
+
+    def _share_in(self):
+        """This player picks the season up where the last player left it."""
+        if self._shared:
+            for key, value in self._shared.items():
+                self.player[key] = copy.deepcopy(value)
+            running = self._running()                 # the episode the last player left in progress: carry it on
+            if running and not self.machine.modes[running].active:
+                self.machine.modes[running].start()
+
+    def _share_out(self, **kwargs):
+        game = self.machine.game
+        if game and game.player and getattr(self, "_coop_game", None) is game and self._coop_on:
+            self._shared = {key: copy.deepcopy(game.player[key]) for key in self._shared_keys()}
+
     # ---- the mode ----
     def mode_start(self, **kwargs):
         choose = self.settings.get("choose") or {}
         self._flippers = {1: choose.get("next", "s_flipper_right_active"), -1: choose.get("back", "s_flipper_left_active")}
         self._stepped = (0, 0.0)                      # the last step: which way, and when
+        self.player["coop"] = 1 if self._coop() else 0
+        if self.player["coop"]:
+            self._share_in()
+        if self.settings.get("skill"):
+            self.skill = Skill(self, self.settings["skill"], self._flippers)
         self.add_mode_event_handler(self._flippers[1], self._step, by=1)
         self.add_mode_event_handler(self._flippers[-1], self._step, by=-1)
         self.add_mode_event_handler(choose.get("start", "s_launch_active"), self._chosen)

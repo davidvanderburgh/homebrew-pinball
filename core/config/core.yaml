@@ -25,6 +25,9 @@ player_vars:
   episode_locked: {initial_value: 0}                      # 1 once the choice is locked in (both flippers, or the timer)
   episode_menu: {initial_value: '', value_type: str}      # WHO:TITLE/TITLE;WHO:... for that screen
   episode_stage: {initial_value: 0}
+  skill_on: {initial_value: 0}                            # skill shots (pincore.skill)
+  skill_last: {initial_value: '', value_type: str}        # NAME|points of the last one made
+  coop: {initial_value: 0}                                # 1 in a co-op game (pincore.picker)
   bonus_on: {initial_value: 0}                            # 1 while the end-of-ball bonus is counted (pincore.bonus)
   bonus_step: {initial_value: 0}
   bonus_x: {initial_value: 1}
@@ -47,3 +50,9 @@ settings:
     default: 1
     key_type: int
     sort: 100
+  coop:
+    label: Co-op play
+    values: {0: "Off", 1: "On"}
+    default: 0
+    key_type: int
+    sort: 110

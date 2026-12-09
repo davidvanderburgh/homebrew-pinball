@@ -201,6 +201,99 @@ class TestBonus(EpisodeCase):
         self.assertEqual(0, self.player["bonus_on"])
 
 
+class TestSkillShots(EpisodeCase):
+    skill_shots = True
+
+    def launched(self):
+        self.begin(0)
+        self.assertEqual(1, self.player["skill_on"])
+        return self.player["score"]
+
+    def test_the_lit_lane_is_a_skill_shot_and_the_flippers_move_it(self):
+        score = self.launched()
+        lanes = ("s_lane_left", "s_lane_middle", "s_lane_right")
+        at = self.player["skill_lane"]
+        self.tap("s_flipper_right", 0.1)
+        self.assertEqual((at + 1) % 3, self.player["skill_lane"])
+        self.tap(lanes[self.player["skill_lane"]], 0.2)
+        self.assertEqual(score + 1000000 + 2500, self.player["score"])
+        self.assertEqual(2, self.player["bonus_x"])
+        self.assertEqual("SKILL SHOT|1000000", self.player["skill_last"])
+        self.assertEqual(0, self.player["skill_on"])
+
+    def test_the_wrong_lane_ends_it(self):
+        score = self.launched()
+        lanes = ("s_lane_left", "s_lane_middle", "s_lane_right")
+        self.tap(lanes[(self.player["skill_lane"] + 1) % 3], 0.2)
+        self.assertEqual(score + 2500, self.player["score"])
+        self.assertEqual(0, self.player["skill_on"])
+
+    def test_the_ramp_first_is_the_super_and_the_captive_ball_the_secret(self):
+        score = self.launched()
+        self.tap("s_ramp", 0.2)
+        self.assertGreaterEqual(self.player["score"] - score, 3000000)
+        self.assertEqual("SUPER SKILL SHOT|3000000", self.player["skill_last"])
+        self.tap("s_captive_ball", 0.2)                                      # only the first shot counts
+        self.assertEqual("SUPER SKILL SHOT|3000000", self.player["skill_last"])
+
+    def test_ten_seconds_and_it_is_gone(self):
+        score = self.launched()
+        self.advance_time_and_run(11)
+        self.assertEqual(0, self.player["skill_on"])
+        self.tap("s_captive_ball", 0.2)
+        self.assertLess(self.player["score"] - score, 1000000)
+
+
+class TestCoop(EpisodeCase):
+
+    def start_two(self, coop):
+        self.home()
+        self.machine.pincore_skill_off = True
+        if coop:
+            self.hit_switch_and_run("s_flipper_left", 0.1)                   # both flippers held as the game starts
+            self.hit_switch_and_run("s_flipper_right", 0.1)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1)
+        self.release_switch_and_run("s_flipper_left", 0.1)
+        self.release_switch_and_run("s_flipper_right", 0.1)
+        self.hit_and_release_switch("s_start")                               # a second player
+        self.advance_time_and_run(4)
+        self.assertEqual(2, self.machine.game.num_players)
+        self.player["episode_pick"], self.player["episode_variant"] = 1, 0   # Shopping Spree
+        self.machine.modes["base"]._show_pick()
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+
+    def test_in_co_op_the_next_player_carries_the_season_on(self):
+        self.start_two(coop=True)
+        self.assertEqual(1, self.player["coop"])
+        self.play_out("shopping")
+        self.advance_time_and_run(4)                                         # on to Judy
+        running = self.player["episode_title"]
+        self.shoot("ramp")
+        self.drain()
+        self.advance_time_and_run(4)
+        self.assertEqual(2, self.player.number)
+        self.assertEqual(0, self.player["episode_choosing"])                 # no choosing: the season is under way
+        self.assertEqual("won", self.player["shopping_state"])
+        self.assertEqual(1, self.player["episodes_won"])
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.assertEqual(running, self.player["episode_title"])              # the same episode, picked up
+        self.assertEqual(0, self.player["score"] // 10000000)                # but the score is each player's own
+
+    def test_without_co_op_each_player_has_their_own_season(self):
+        self.start_two(coop=False)
+        self.assertEqual(0, self.player["coop"])
+        self.play_out("shopping")
+        self.advance_time_and_run(4)
+        self.drain()
+        self.advance_time_and_run(4)
+        self.assertEqual(2, self.player.number)
+        self.assertEqual(1, self.player["episode_choosing"])
+        self.assertEqual(0, self.player["episodes_won"])
+
+
 class TestRecords(EpisodeCase):
 
     def end_the_game(self):

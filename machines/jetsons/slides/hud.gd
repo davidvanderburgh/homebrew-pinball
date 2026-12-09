@@ -52,8 +52,7 @@ func _seats(up: int, playing: int) -> void:
 		num.modulate.a = 1.0 if in_game else 0.45
 		if in_game:
 			score.text = _commas(int(MPF.game.players[n - 1].get("score", 0)))
-			var big := 92 if is_up else 58
-			score.add_theme_font_size_override("font_size", big if score.text.length() <= 7 else big * 3 / 4)
+			score.add_theme_font_size_override("font_size", _fit(score, 88 if is_up else 56))
 			score.add_theme_color_override("font_color", NAVY if is_up else CREAM)
 		else:
 			score.text = "PRESS START" if playing > 0 and n == playing + 1 else ""
@@ -101,6 +100,16 @@ func _read() -> void:
 			$Info/George/Title.text = "Push the buttons, George!"
 			$Info/George/Hint.text = "%d MORE TO LIGHT AN EPISODE" % (6 - spelled)
 		$TV/Clip.show_clip(["idle"])
+
+
+## The largest size, up to most, at which a label's text fits its width: 10,000,000,000 has to fit.
+func _fit(label: Label, most: int) -> int:
+	var font := label.get_theme_font("font")
+	var room := label.size.x - 36.0
+	var size := most
+	while size > 20 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+		size -= 2
+	return size
 
 
 func _slug(text: String) -> String:

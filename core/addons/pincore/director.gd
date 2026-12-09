@@ -10,6 +10,7 @@ extends Node
 ##   on s_scoop           a ball lands on a switch and stays
 ##   off s_scoop
 ##   event some_event     post an MPF event
+##   score player value   show this score for a player (the display's copy only)
 ##   shot name            save the display as <PINBALL_SHOTS>/name.png
 ##
 ## The display closes after the last step.
@@ -51,6 +52,9 @@ func _play() -> void:
 				MPF.server.send_switch(part[1], 0)
 			"event":
 				MPF.server.send_event(part[1])
+			"score":
+				# the display's copy only, for pictures: MPF's own score is untouched
+				MPF.game.players[int(part[1]) - 1]["score"] = int(part[2])
 			"shot":
 				await RenderingServer.frame_post_draw
 				var picture := get_viewport().get_texture().get_image()

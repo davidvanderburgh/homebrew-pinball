@@ -3,8 +3,9 @@ extends MPFSlide
 ##   television   the 4:3 picture, most of the height, in the middle
 ##   George       on the left: his six buttons, the meter that lights an episode
 ##   three tiles  on the right: what is on, what to shoot, what it is worth
-##   score bar    short, along the bottom: ball, a screen for each player
-##                (the one at the flippers lit), episodes won
+##   score bar    short, along the bottom: a screen for each player with their
+##                score, a dot for each episode they have won and, for the
+##                player at the flippers (the lit one), the ball number
 ## An award or a new stage takes the television over for a moment (`_card`).
 ## It reads MPF ten times a second.
 
@@ -20,9 +21,11 @@ const CARD_SECONDS := 2.2
 var _since := 1.0
 var _time := 0.0
 var _up := 1            # the player at the flippers
+var _ball := 1
 var _said := ""         # what the last card announced
 var _won := -1          # episodes won when last looked
 var _value := 0         # the running episode's value when last looked
+var _title := ""        # and its title
 var _card_tween: Tween
 
 
@@ -54,14 +57,27 @@ func _seats(up: int, playing: int) -> void:
 		var score: Label = seat.get_node("Score")
 		num.add_theme_color_override("font_color", NAVY if is_up else TEAL)
 		num.modulate.a = 1.0 if in_game else 0.45
+		var ball: Label = seat.get_node("Ball")
+		ball.visible = is_up and in_game
+		ball.text = "BALL %d" % _ball
+		ball.add_theme_color_override("font_color", NAVY)
+		# a dot for each episode this player has won, in the episode's colour
+		var done := PackedStringArray()
+		if in_game:
+			done = str(MPF.game.players[n - 1].get("episodes_done", "")).split(",", false)
+		for d in range(1, 9):
+			var dot: Panel = seat.get_node("D%d" % d)
+			dot.visible = d <= done.size()
+			if dot.visible:
+				dot.self_modulate = Color.html(done[d - 1])
 		if in_game:
 			score.text = _commas(int(MPF.game.players[n - 1].get("score", 0)))
-			score.add_theme_font_size_override("font_size", _fit(score, 62 if is_up else 44))
+			score.add_theme_font_size_override("font_size", _fit(score, 56 if is_up else 42, 8.0))
 			score.add_theme_color_override("font_color", NAVY if is_up else CREAM)
 		else:
 			score.text = "PRESS START" if playing > 0 and n == playing + 1 else ""
 			score.add_theme_color_override("font_color", DIM_TEXT)
-			score.add_theme_font_size_override("font_size", 32)
+			score.add_theme_font_size_override("font_size", 28)
 
 
 func _read() -> void:
@@ -69,20 +85,20 @@ func _read() -> void:
 	if p.is_empty():
 		return
 	_up = int(p.get("number", 1))
-	$Bar/Ball/Value.text = str(int(p.get("ball", 1)))
+	_ball = int(p.get("ball", 1))
 	var won := int(p.get("episodes_won", 0))
-	$Bar/Won/Value.text = str(won)
 
 	var in_episode: bool = int(p.get("episode_on", 0)) == 1
 	var ready: bool = int(p.get("episode_ready", 0)) == 1
 	var value := int(p.get("episode_value", 0))
 	if _won >= 0 and won > _won:
-		_card("EPISODE WON", _commas(_value), "%d WON SO FAR" % won)
+		_card("EPISODE WON", _commas(_value), _title.capitalize())
 		_said = ""
 	_won = won
 	if in_episode:
 		_value = value
 		var title := str(p.get("episode_title", ""))
+		_title = title
 		var stage := str(p.get("episode_stage_title", ""))
 		var goal := str(p.get("episode_goal", ""))
 		var stage_of := "STAGE %d OF %d" % [int(p.get("episode_stage", 0)), int(p.get("episode_stages", 0))]
@@ -108,9 +124,9 @@ func _read() -> void:
 		$Now/Sub.text = "" if ready else "NO EPISODE ON THE AIR"
 		$Goal/Head.text = "SHOOT"
 		$Goal/Main.text = "THE SCOOP TO START THE EPISODE" if ready else "THE SIX TARGETS TO SPELL GEORGE"
-		$Worth/Head.text = "EPISODES WON"
-		$Worth/Main.text = str(won)
-		$Worth/Main.add_theme_font_size_override("font_size", 50)
+		$Worth/Head.text = "COMING UP"
+		$Worth/Main.text = "A NEW EPISODE"
+		$Worth/Main.add_theme_font_size_override("font_size", _fit($Worth/Main, 50, 0.0))
 		$Worth/Sub.text = ""
 		$TV/Clip.show_clip(["idle"])
 		if ready and _said != "lit":

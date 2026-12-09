@@ -1,0 +1,78 @@
+# The generated art for the Jetsons display. tools/media/art.py makes candidates from it.
+# Every prompt is "<style>, <the piece's own words>, <ending>", so every piece shares one look.
+# docs/design/style_guide.md says what that look is and why.
+
+style: >-
+  1962 space age googie cartoon prop, flat cel animation style, clean even black outlines,
+  flat colours with one simple highlight, smooth teal body with cream trim and a thin chrome edge,
+  small coral red accents
+
+# what a prop is drawn on, so it can be cut out: magenta goes clear, and a green screen becomes a hole
+prop: seen exactly from the front, centred, plain solid magenta background, no text, no characters, no stand, no reflection
+screen: the screen is filled with one flat pure bright green colour and nothing is on it
+
+pieces:
+  tvframe:
+    size: [1152, 896]
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8]
+    screen: true
+    subject: >-
+      a television set, its screen is one huge rounded rectangle in 4:3 proportion that takes up almost the whole
+      picture, the cabinet is only a thin shell around the screen, a narrow speaker slot and two small round coral
+      knobs on the thin bottom edge, two short thin rabbit-ear antennas with small coral ball tips on top, two small feet
+    picked: 6
+  monitor:
+    size: [1024, 512]
+    seeds: [1]
+    screen: true
+    subject: >-
+      a wide score display unit, one wide rounded rectangular screen taking most of the unit, thick smooth rounded
+      casing around it, two small round coral lamps on the top corners
+    picked: 1
+  scorebar:
+    size: [2464, 176]     # the generator leaves about a fifth of the width empty, so ask for more and crop
+    seeds: [25]
+    screen: true
+    whole: true          # fills the picture edge to edge, no background
+    subject: >-
+      orthographic front elevation of a long low control console strip, edge to edge, flat, no perspective, exactly
+      four identical wide short rounded rectangular screens in one evenly spaced row, each inside a smooth cream bezel,
+      the panel gaps between and beside the screens are each filled with a different arrangement of controls and no
+      two gaps are alike, one gap has a round dial gauge over two toggle switches, one has a column of three coloured
+      push buttons beside a speaker grille, one has a small lever and a keypad with indicator lamps, one has two
+      dials and a row of tiny lamps, a chrome trim line along the top edge
+    picked: 25           # cropped to the console's own 1644 pixels, then fitted to 1920
+  button:
+    size: [512, 512]
+    seeds: [1]
+    subject: one big round push button seen from the front and slightly above, glossy coral red dome sitting in a chrome and cream ring base
+    picked: 1
+  car:
+    size: [768, 512]
+    seeds: [2]
+    subject: >-
+      a small empty flying saucer car seen from the side, flying to the right, flat boomerang shaped coral red and
+      cream body with a clear glass bubble dome on top, short tail fin, nobody inside
+    picked: 2
+
+# not props: made with their own words
+backdrops:
+  sky:
+    size: [1920, 1088]
+    seeds: [3]
+    prompt: >-
+      1962 cartoon background painting, wide view of a retro-futuristic city in the sky, googie space age
+      architecture, round saucer shaped apartment towers and domed platforms standing on very tall thin poles, rising
+      out of soft clouds at the bottom, big open bright blue sky with long soft swirling streaks of lighter blue and
+      white, flat gouache colours, limited palette of sky blue, teal, cream, coral red and mustard yellow, clean simple
+      mid-century modern shapes, buildings grouped at the left and right edges leaving the centre sky open and empty,
+      no characters, no vehicles, no text
+    picked: 3
+  burst:
+    size: [512, 512]
+    seeds: [1]
+    prompt: >-
+      mid-century modern atomic starburst ornament, 1950s googie sign sparkle, eight thin tapering pointed rays of
+      different lengths from a small centre diamond, flat pure white shape, perfectly symmetrical, centred, plain
+      solid black background, vector graphic, no text, no gradient
+    picked: 1

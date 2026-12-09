@@ -375,3 +375,52 @@ From the wire-to-board chart and PinMAME source comments:
 - The machine needs 38 matrix switches + about 10 cabinet inputs and 16 driven coils (flippers count as 4). That fits a cabinet board plus one or two FP-I/O boards.
 - The stock lamps are an 8x8 matrix. FAST's modern route is serial RGB LEDs on an EXP board, so the insert lighting would be rewired or replaced rather than driven as a matrix. MPF docs do list "matrix lights" under FAST; whether that suits a Neuron build was not checked.
 - Coils run on about 48-50V, which is FAST's normal range.
+
+## From photos of a working machine (2026-12-08)
+
+David sent two photos of a working Jetsons. What can be read from them, and what it means for our rules.
+
+### Printed under the clearcoat: cannot change
+
+The insert cluster between the slingshots is printed artwork with fixed labels. Our rules have to use these
+names for these lamps.
+
+- A heading reads: light all seven characters to start Orbit City Multiball.
+- Seven character inserts: George, Judy, Jane, Astro, Elroy, Rosie, Orbitty.
+- A centre insert for Jet Screamer.
+- Two multiball inserts: Orbit City Multiball and Spacely vs Cogswell Multiball, with a "LIGHT" insert between.
+- A footer reads: complete both multiballs to light Eep Opp Ork Ah Ah Multiball.
+- A "JET AGAIN" insert between the flippers (shoot again).
+
+Elsewhere on the playfield, as far as the photos show:
+
+- Three "J E T" lanes at the top.
+- "C E O" lettered inserts in front of the pop bumpers.
+- Lettered round inserts down both sides (S, A, J readable on the left; R, G and more on the right).
+- Named inserts beside figures in the upper playfield (Elroy, Judy, Astro readable).
+
+### Mechs and toys seen
+
+- Three pop bumpers, upper middle.
+- A clear ramp from the left that crosses the top and returns down the right side.
+- A talking computer toy on the left with a target or scoop under it.
+- Figures: Jane, Judy and Astro on the upper playfield; a desk scene lower left; a "Cogs" building on the right.
+- Two slingshots, two flippers, lane guides with printed plastics.
+
+### What this changes in our rules
+
+- **The seven character inserts are the natural episode list.** One episode per character lights its insert;
+  all seven start Orbit City Multiball, exactly as the heading says. Our current "spell GEORGE on six targets"
+  start has no lamps to show it and should become "light a character".
+- **Two multiballs and a third for completing both** are promised by the artwork. We need all three.
+- **The per-player dots on the display** should be seven, in the characters' order.
+- Still to confirm from the machine itself: every lettered insert's full word, which switch is under the
+  computer toy, and the spinner the stock game's skill shot names ("left spinner" is on its display).
+
+### The display
+
+- The stock display is a small panel in the speaker board, under the backglass. Measured off the photo its
+  opening is about twice as wide as it is tall (roughly 2:1), not 16:9.
+- The backglass shows the show's logo, so the HUD does not need it.
+- **Open:** which LCD goes in that opening, and its resolution. The HUD is drawn at 1920x1080 today and must
+  be re-laid once this is known.

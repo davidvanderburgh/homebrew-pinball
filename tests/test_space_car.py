@@ -123,6 +123,7 @@ class TestStages(SpaceCarCase):
         self.assertModeNotRunning("space_car")
         self.assertEqual("won", self.player["space_car_state"])
         self.assertEqual(1, self.player["episodes_won"])
+        self.assertEqual("ff6b5a", self.player["episodes_done"])     # the episode's dot, for the score bar
         self.assertEqual(score + value * 5 + 10000, self.player["score"])     # 10,000: the scoop itself
         self.assertEqual(0, self.player["episode_on"])
         self.assertEqual("", self.player["episode_lit"])

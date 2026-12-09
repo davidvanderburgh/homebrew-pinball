@@ -84,6 +84,7 @@ class StagedMode(Mode):
     """An episode: stages in order, some drawn from a pool."""
 
     title = ""
+    color = "ffd84d"   # this episode's dot beside the score of a player who has won it
     stages = ()
     resumes = 1        # how many drains the episode survives
 
@@ -203,6 +204,8 @@ class StagedMode(Mode):
         self.player["score"] += int(award)
         self.state = "won"
         self.player["episodes_won"] = (self.player["episodes_won"] or 0) + 1
+        done = [c for c in str(self.player["episodes_done"] or "").split(",") if c]
+        self.player["episodes_done"] = ",".join(done + [self.color])
         self.machine.events.post("episode_won", episode=self.name, award=int(award))
         self.stop()
 

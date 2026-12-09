@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xxrxt3ar7jbl"
-path="res://.godot/imported/barbody.png-6492ee7780048585347d2fbb4cc25e85.ctex"
+uid="uid://b57egjebypdlr"
+path="res://.godot/imported/scorebar.png-b9de642eccedeb6b637336dcf6791374.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/barbody.png"
-dest_files=["res://.godot/imported/barbody.png-6492ee7780048585347d2fbb4cc25e85.ctex"]
+source_file="res://art/scorebar.png"
+dest_files=["res://.godot/imported/scorebar.png-b9de642eccedeb6b637336dcf6791374.ctex"]
 
 [params]
 

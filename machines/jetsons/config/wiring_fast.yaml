@@ -2,14 +2,17 @@
 
 # Which FAST board pin each part is on, and how hard each coil fires.
 #
-# PROVISIONAL: made by tools/gen_wiring.py. The boards are not bought and the
-# harness is not measured. Fix the numbers when the boards are on the bench;
-# nothing else in the game changes. Remove this paragraph then.
+# The switch and coil pins follow machines/jetsons/harness.yaml, the wiring plan Ben builds from
+# (tools/wiring.py draws it and checks it against this file). They are chosen to match Spooky's own
+# numbers: playfield switches 0-31 are Spooky's 0-31, pf2 switches are Spooky's minus 32, pf1 drivers
+# are Spooky's coils 0-7 and pf2 drivers are Spooky's coils minus 8.
 #
-# Plan: FAST Neuron, one I/O loop, one expansion board for the lights
+# The lights are not final: their numbers are the order the LED chains are wired in, which
+# is decided at the machine.
+#
 #   cab  FP-I/O-0024  24 switches              cabinet and coin door
-#   pf1  FP-I/O-3208  32 switches, 8 drivers   lower playfield
-#   pf2  FP-I/O-1616  16 switches, 16 drivers  upper playfield
+#   pf1  FP-I/O-3208  32 switches, 8 drivers   switch columns 0-3, coil bank 0
+#   pf2  FP-I/O-1616  16 switches, 16 drivers  switch column 4 and the trough optos, coil banks 1 and 2
 #   exp  FP-EXP-0071  serial RGB lights, 4 servos (the Orbitty topper)
 
 hardware:
@@ -41,41 +44,41 @@ switches:
   s_door_open: {number: cab-6}
   s_service_red: {number: cab-7}
   s_service_green: {number: cab-8}
-  s_trough_1: {number: pf1-0}
-  s_trough_2: {number: pf1-1}
-  s_trough_3: {number: pf1-2}
-  s_trough_jam: {number: pf1-3}
-  s_shooter_lane: {number: pf1-4}
-  s_flipper_left_eos: {number: pf1-5}
-  s_flipper_right_eos: {number: pf1-6}
-  s_outlane_left: {number: pf1-7}
-  s_inlane_left: {number: pf1-8}
-  s_sling_left: {number: pf1-9}
-  s_sling_right: {number: pf1-10}
-  s_inlane_right: {number: pf1-11}
-  s_outlane_right: {number: pf1-12}
-  s_extra_ball: {number: pf1-13}
-  s_scoop: {number: pf1-14}
-  s_captive_ball: {number: pf1-15}
-  s_orbit_left: {number: pf1-16}
-  s_elroy_loop: {number: pf1-17}
-  s_saucer: {number: pf1-18}
-  s_orbit_right: {number: pf1-19}
-  s_target_g1: {number: pf1-20}
-  s_target_e1: {number: pf1-21}
-  s_target_o: {number: pf1-22}
-  s_target_r: {number: pf1-23}
-  s_target_g2: {number: pf1-24}
-  s_target_e2: {number: pf1-25}
-  s_lane_left: {number: pf1-26}
-  s_lane_middle: {number: pf1-27}
-  s_lane_right: {number: pf1-28}
-  s_pop_left: {number: pf1-29}
-  s_pop_right: {number: pf1-30}
-  s_pop_lower: {number: pf1-31}
-  s_ramp: {number: pf2-0}
-  s_spinner_left: {number: pf2-1}
-  s_spinner_right: {number: pf2-2}
+  s_trough_1: {number: pf2-1}
+  s_trough_2: {number: pf2-2}
+  s_trough_3: {number: pf2-3}
+  s_trough_jam: {number: pf2-7, type: NC}      # an opto: closed while it sees its beam
+  s_shooter_lane: {number: pf2-0}
+  s_flipper_left_eos: {number: pf1-13}
+  s_flipper_right_eos: {number: pf2-4}
+  s_outlane_left: {number: pf1-12}
+  s_inlane_left: {number: pf1-11}
+  s_sling_left: {number: pf1-10}
+  s_sling_right: {number: pf1-27}
+  s_inlane_right: {number: pf1-28}
+  s_outlane_right: {number: pf1-29}
+  s_extra_ball: {number: pf1-9}
+  s_scoop: {number: pf1-8}
+  s_captive_ball: {number: pf1-1}
+  s_orbit_left: {number: pf2-5}
+  s_elroy_loop: {number: pf1-5}
+  s_saucer: {number: pf1-6}
+  s_orbit_right: {number: pf1-0}
+  s_target_g1: {number: pf1-16}
+  s_target_e1: {number: pf1-17}
+  s_target_o: {number: pf1-18}
+  s_target_r: {number: pf1-24}
+  s_target_g2: {number: pf1-25}
+  s_target_e2: {number: pf1-26}
+  s_lane_left: {number: pf1-4}
+  s_lane_middle: {number: pf1-3}
+  s_lane_right: {number: pf1-2}
+  s_pop_left: {number: pf1-20}
+  s_pop_right: {number: pf1-21}
+  s_pop_lower: {number: pf1-19}
+  s_ramp: {number: pf1-7}
+  s_spinner_left: {number: pf1-14}
+  s_spinner_right: {number: pf1-15}
 
 coils:
   c_knocker: {number: pf1-0, default_pulse_ms: 15}
@@ -89,11 +92,11 @@ coils:
   c_scoop: {number: pf2-0, default_pulse_ms: 20}
   c_sling_left: {number: pf2-1, default_pulse_ms: 15}
   c_sling_right: {number: pf2-2, default_pulse_ms: 15}
-  c_up_post: {number: pf2-3, default_pulse_ms: 20}
-  c_pop_lower: {number: pf2-4, default_pulse_ms: 15}
-  c_pop_left: {number: pf2-5, default_pulse_ms: 15}
-  c_saucer: {number: pf2-6, default_pulse_ms: 20}
-  c_pop_right: {number: pf2-7, default_pulse_ms: 15}
+  c_up_post: {number: pf2-8, default_pulse_ms: 20}
+  c_pop_lower: {number: pf2-9, default_pulse_ms: 15}
+  c_pop_left: {number: pf2-10, default_pulse_ms: 15}
+  c_saucer: {number: pf2-11, default_pulse_ms: 20}
+  c_pop_right: {number: pf2-12, default_pulse_ms: 15}
 
 lights:
   l_george: {number: exp-1-1, subtype: led, type: rgb}

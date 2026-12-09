@@ -1,60 +1,140 @@
 extends Control
-## Choose your episode: a row of cards that glides sideways, the chosen one
-## large in the middle with its neighbours small and dim either side.
+## Choose your episode: a ring of television cards that glides sideways, the
+## chosen one large in the middle and playing its clip, its neighbours smaller
+## and darker either side.
 ##
 ## hud.gd calls show_menu(menu, pick, variant) with the picker's values:
 ## menu is "WHO:TITLE|colour|blurb/TITLE|colour|blurb;WHO:...", pick the
-## character and variant which of their episodes. Each card shows the episode's
-## thumbnail (res://thumbs/<title in lower case with _>.png, made by
-## tools/media/thumbs.py), its title and a bar in its colour.
+## character and variant which of their episodes. When the menu comes up it
+## spins the ring and lands on that episode (the picker draws it at random, so
+## no episode is favoured); after that each flipper press glides one card.
+##
+## A card shows the episode's thumbnail (res://thumbs/<name>.png, made by
+## tools/media/thumbs.py) and, once the ring has settled on it, loops the first
+## scene of its clip (res://clips/<name>/episode.ogv). <name> is the title in
+## lower case with _ for spaces.
 
 const CARD := Vector2(264, 356)       # a card, as drawn (art/card.png is 606 x 816)
 const STEP := 236.0                   # from one card's middle to the next
 const BIG := 1.14                     # the chosen card's size; the others are SMALL
 const SMALL := 0.78
-const GLIDE := 0.38                   # seconds a move takes
+const GLIDE := 0.38                   # seconds one step takes
+const SPIN := 3.2                     # seconds the opening spin takes
+const TURNS := 2                      # times round the ring the spin goes before it lands
+const LOOP := 5.9                     # seconds of the clip the chosen card repeats (its first scene)
 const NAVY := Color(0.05, 0.1, 0.27)
 const CREAM := Color(1.0, 0.97, 0.84)
 const ART := 606.0                    # card.png's width; SCREEN and PLATE are measured on it
 const SCREEN := Rect2(50, 156, 504, 402)
 const PLATE := Rect2(66, 594, 476, 152)
 
+var at := 0.0                         # where the ring is, in cards: 3.0 has card 3 in the middle
+
 var _menu := ""
 var _cards: Array[Control] = []
-var _info: Array[Dictionary] = []     # per card: who, title, color, blurb
-var _at := -1
+var _info: Array[Dictionary] = []     # per card: who, title, name, color, blurb, pick, variant
+var _chosen := -1                     # the card the picker says is chosen
+var _named := -1                      # the card whose name and blurb are showing
+var _fresh := true                    # the menu has just come up: spin
 var _move: Tween
 var _time := 0.0
+var _settle := 0.0                    # seconds until the chosen card starts its clip
+var _video: VideoStreamPlayer
+var _hole: Control                    # holds the video, clipped to the card's screen
 
 @onready var _strip: Control = $Strip
 @onready var _font: Font = load("res://fonts/Righteous-Regular.ttf")
 @onready var _frame: Texture2D = load("res://art/card.png")
 
 
+func _ready() -> void:
+	var by := CARD.x / ART
+	_hole = Control.new()
+	_hole.clip_contents = true
+	_hole.position = SCREEN.position * by
+	_hole.size = SCREEN.size * by
+	_video = VideoStreamPlayer.new()
+	_video.expand = true
+	_video.size = Vector2(_hole.size.y * 4.0 / 3.0, _hole.size.y)          # the clips are 4:3
+	_video.position = Vector2((_hole.size.x - _video.size.x) / 2.0, 0)
+	_video.finished.connect(_again)
+	_hole.add_child(_video)
+	visibility_changed.connect(_shown_or_hidden)
+
+
 func show_menu(menu: String, pick: int, variant: int) -> void:
 	if menu != _menu:
 		_build(menu)
+	if _info.is_empty():
+		return
 	var index := 0
 	for n in range(_info.size()):
 		if _info[n]["pick"] == pick and _info[n]["variant"] == variant:
 			index = n
-	if index != _at:
-		_go(index, _at < 0)
+	if _fresh:
+		_fresh = false
+		_chosen = index
+		_spin(index)
+	elif index != _chosen:
+		_chosen = index
+		_go(index)
+
+
+func _shown_or_hidden() -> void:
+	if not is_visible_in_tree():
+		_fresh = true
+		_quiet()
 
 
 func _process(delta: float) -> void:
+	if _cards.is_empty():
+		return
 	_time += delta
-	if _at >= 0 and _at < _cards.size():          # the chosen card breathes a little
-		_cards[_at].get_node("Bar").modulate.a = 0.75 + 0.25 * sin(_time * 5.0)
+	_lay_out()
+	if _settle > 0.0:
+		_settle -= delta
+		if _settle <= 0.0:
+			_play()
+	elif _video.is_playing() and _video.stream_position > LOOP:
+		_again()
+
+
+## Put every card where `at` says: the ring wraps, so the last card sits left of the first.
+func _lay_out() -> void:
+	var count := _cards.size()
+	var middle := _strip.size.x / 2.0 - CARD.x / 2.0
+	for n in range(count):
+		var off := wrapf(n - at, -count / 2.0, count / 2.0)
+		var near := clampf(1.0 - absf(off), 0.0, 1.0)
+		var card := _cards[n]
+		card.visible = absf(off) < 3.0
+		card.position = Vector2(middle + off * STEP, lerpf(22.0, 0.0, near))
+		card.scale = Vector2.ONE * lerpf(SMALL, BIG, near)
+		var light := lerpf(clampf(0.72 - 0.17 * absf(off), 0.3, 0.6), 1.0, near)    # solid, darker further out
+		card.modulate = Color(light, light, minf(light * 1.15, 1.0), 1.0)
+		card.z_index = 10 if absf(off) < 0.5 else 0
+		var pulsing := n == _chosen and near > 0.95
+		card.get_node("Bar").modulate.a = (0.75 + 0.25 * sin(_time * 5.0)) if pulsing else 1.0
+	$Back.position.x = -150.0 + 90.0 * cos(at * TAU / count)                  # the backdrop drifts behind
+	var front := posmod(roundi(at), count)
+	if front != _named:
+		_named = front
+		var info := _info[front]
+		$Who.text = info["who"]
+		$Who.add_theme_color_override("font_color", info["color"])
+		$Blurb.text = info["blurb"]
+		$Count.text = "%d OF %d" % [front + 1, count]
 
 
 func _build(menu: String) -> void:
 	_menu = menu
+	_quiet()
 	for card in _cards:
 		card.queue_free()
 	_cards.clear()
 	_info.clear()
-	_at = -1
+	_chosen = -1
+	_named = -1
 	var rows := menu.split(";", false)
 	for pick in range(rows.size()):
 		var parts := rows[pick].split(":")
@@ -64,17 +144,17 @@ func _build(menu: String) -> void:
 		for variant in range(episodes.size()):
 			var bits := episodes[variant].split("|")
 			var info := {"who": parts[0], "title": bits[0], "pick": pick, "variant": variant,
+				"name": bits[0].to_lower().replace(" ", "_"),
 				"color": Color.html(bits[1]) if bits.size() > 1 else CREAM,
 				"blurb": bits[2] if bits.size() > 2 else ""}
 			_info.append(info)
-			_cards.append(_card(info, _cards.size()))
+			_cards.append(_card(info))
 
 
-func _card(info: Dictionary, n: int) -> Control:
+func _card(info: Dictionary) -> Control:
 	var card := Control.new()
 	card.size = CARD
 	card.pivot_offset = CARD / 2.0
-	card.position = Vector2(n * STEP, 0)
 	var by := CARD.x / ART
 	var screen := Rect2(SCREEN.position * by, SCREEN.size * by)
 	var plate := Rect2(PLATE.position * by, PLATE.size * by)
@@ -85,7 +165,7 @@ func _card(info: Dictionary, n: int) -> Control:
 	glass.size = screen.size
 	card.add_child(glass)
 	var shot := TextureRect.new()
-	var path := "res://thumbs/%s.png" % str(info["title"]).to_lower().replace(" ", "_")
+	var path := "res://thumbs/%s.png" % info["name"]
 	if ResourceLoader.exists(path):
 		shot.texture = load(path)
 	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -95,6 +175,7 @@ func _card(info: Dictionary, n: int) -> Control:
 	shot.size = screen.size
 	card.add_child(shot)
 	var frame := TextureRect.new()
+	frame.name = "Frame"
 	frame.texture = _frame
 	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	frame.size = CARD
@@ -118,38 +199,61 @@ func _card(info: Dictionary, n: int) -> Control:
 	bar.position = Vector2(plate.position.x + 16, plate.end.y - 11)
 	bar.size = Vector2(plate.size.x - 32, 5)
 	card.add_child(bar)
-	card.scale = Vector2.ONE * SMALL
-	card.modulate = Color(0.5, 0.5, 0.58, 1.0)
 	_strip.add_child(card)
 	return card
 
 
-## Glide to card `index`: the row slides, the chosen card grows and the rest shrink and dim.
-func _go(index: int, at_once: bool) -> void:
-	_at = index
-	var info := _info[index]
-	var where := _strip.size.x / 2.0 - CARD.x / 2.0 - index * STEP
+## Glide to card `index` the short way round.
+func _go(index: int) -> void:
+	var count := _cards.size()
+	_glide(at + wrapf(index - at, -count / 2.0, count / 2.0), GLIDE, Tween.TRANS_CUBIC)
+
+
+## The opening spin: a few times round the ring, slowing, to land on card `index`.
+func _spin(index: int) -> void:
+	var count := _cards.size()
+	at = index - TURNS * count - count / 2.0
+	_glide(float(index), SPIN, Tween.TRANS_QUART)
+
+
+func _glide(to: float, seconds: float, curve: Tween.TransitionType) -> void:
+	_quiet()
 	if _move:
 		_move.kill()
-	var seconds := 0.0 if at_once else GLIDE
-	_move = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_move.tween_property(_strip, "position:x", where, seconds)
-	_move.tween_property($Back, "position:x", -60.0 - index * 14.0, seconds)        # the backdrop drifts behind
-	for n in range(_cards.size()):
-		var chosen := n == index
-		var far: float = absf(n - index)
-		_move.tween_property(_cards[n], "scale", Vector2.ONE * (BIG if chosen else SMALL), seconds)
-		_move.tween_property(_cards[n], "position:y", 0.0 if chosen else 22.0, seconds)
-		var light := 1.0 if chosen else clampf(0.72 - 0.17 * far, 0.3, 0.6)      # solid, but darker the further away
-		_move.tween_property(_cards[n], "modulate", Color(light, light, light * 1.15, 1.0), seconds)
-		_cards[n].z_index = 10 if chosen else 0
-	$Who.text = info["who"]
-	$Who.add_theme_color_override("font_color", info["color"])
-	$Blurb.text = info["blurb"]
-	$Count.text = "%d OF %d" % [index + 1, _info.size()]
-	if not at_once:                                   # the name and the blurb blink in with the move
-		$Who.modulate.a = 0.0
-		$Blurb.modulate.a = 0.0
-		var words := create_tween().set_parallel(true)
-		words.tween_property($Who, "modulate:a", 1.0, GLIDE)
-		words.tween_property($Blurb, "modulate:a", 1.0, GLIDE)
+	_move = create_tween().set_trans(curve).set_ease(Tween.EASE_OUT)
+	_move.tween_property(self, "at", to, seconds)
+	_settle = seconds + 0.25
+
+
+# ---- the chosen card's clip ----
+func _quiet() -> void:
+	_settle = 0.0
+	if _video == null:
+		return
+	_video.stop()
+	_video.stream = null
+	if _hole.get_parent():
+		_hole.get_parent().remove_child(_hole)
+
+
+func _play() -> void:
+	if _chosen < 0 or _chosen >= _cards.size():
+		return
+	var path := "res://clips/%s/episode.ogv" % _info[_chosen]["name"]
+	if not FileAccess.file_exists(path):
+		return
+	var card := _cards[_chosen]
+	card.add_child(_hole)
+	card.move_child(_hole, card.get_node("Frame").get_index())        # over the thumbnail, under the frame
+	var video := VideoStreamTheora.new()
+	video.file = path
+	_video.stream = video
+	_video.play()
+	_hole.modulate.a = 0.0
+	create_tween().tween_property(_hole, "modulate:a", 1.0, 0.35)
+
+
+func _again() -> void:
+	if _video.stream:
+		_video.stop()
+		_video.play()

@@ -14,8 +14,10 @@ episodes, and its wizard modes:
       boost: 2000000
 
 and uses this class as its code. Then, for each player:
-  - before their first ball is launched they CHOOSE an episode: the flippers
-    step through every episode of every character, and launching starts it
+  - before their first ball is launched they CHOOSE an episode: the choice
+    starts on one drawn at random (the display spins to it, so none is
+    favoured), the flippers step through every episode of every character,
+    and launching starts it
     (the display shows the list: player values episode_choosing, episode_pick,
     episode_variant and episode_menu, which is WHO:TITLE|colour|blurb/TITLE|colour|blurb;WHO:...);
   - they are always in an episode: when one ends, the next character not yet
@@ -36,6 +38,7 @@ from pincore.voice import fx, listen as voice_listen, say
 KEY = "pincore_picker"
 BLINK = 0.3            # seconds a lamp is on, then off
 PAUSE = 3.0            # seconds between one episode ending and the next starting
+TICKS = (0, 110, 230, 360, 510, 690, 910, 1180, 1520, 1950, 2500)    # ms: the opening spin's clicks, slowing
 
 
 class Picker(Mode):
@@ -95,6 +98,7 @@ class Picker(Mode):
         self._phase = False
         if self.player["episode_chosen"] != 1:
             self.player["episode_choosing"] = 1
+            self._land()
             self._show_pick()
         elif not self._running():
             self.delay.add(1000, self._next, "picker_next")      # a new ball with nothing running: straight into the next
@@ -104,6 +108,8 @@ class Picker(Mode):
     def mode_stop(self, **kwargs):
         self.delay.remove("picker_blink")
         self.delay.remove("picker_next")
+        for n in range(len(TICKS)):
+            self.delay.remove("picker_tick_%d" % n)
         for entry in self.episodes + self.wizards:
             lamp = self.machine.lights.get(entry.get("light") or "")
             if lamp:
@@ -112,6 +118,16 @@ class Picker(Mode):
     # ---- choosing, before the first launch ----
     def _flat(self):
         return [(c, v) for c, entry in enumerate(self.episodes) for v in range(len(entry["modes"]))]
+
+    def _land(self):
+        """Start the choice on an episode drawn at random, with the clicks of the display's spin."""
+        self.player["episode_pick"], self.player["episode_variant"] = dice(self.machine).choice(self._flat())
+        for n, ms in enumerate(TICKS):
+            self.delay.add(ms + 1, self._tick, "picker_tick_%d" % n)
+
+    def _tick(self):
+        if self.player["episode_choosing"] == 1:
+            fx(self.machine, "spin")
 
     def _step(self, by=1, **kwargs):
         if self.player["episode_choosing"] != 1:

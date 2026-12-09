@@ -23,68 +23,73 @@ the_space_car/cops_on_your_tail:
 the_space_car/park_it:
   - [S01E01, 47.85, 53.9]
 
-# --- one clip per episode, three scenes around that character's lines (written by a script) ---
-shopping_spree/episode:
-  - [S01E01, 177.9, 183.9]
-  - [S01E02, 917.7, 923.7]
-  - [S01E04, 1113.3, 1119.3]
-driving_lesson/episode:
-  - [S01E07, 1179.0, 1185.0]
-  - [S01E11, 378.1, 384.1]
-  - [S01E14, 101.9, 107.9]
-the_big_concert/episode:
-  - [S01E01, 123.5, 129.5]
-  - [S01E02, 445.8, 451.8]
-  - [S01E02, 619.8, 625.8]
-dear_diary/episode:
-  - [S01E04, 815.3, 821.3]
-  - [S01E08, 1447.5, 1453.5]
-  - [S01E14, 119.0, 125.0]
-science_fair/episode:
-  - [S01E01, 175.6, 181.6]
-  - [S01E05, 733.5, 739.5]
-  - [S01E06, 1401.9, 1407.9]
-space_cadet/episode:
-  - [S01E07, 837.7, 843.7]
-  - [S01E09, 306.1, 312.1]
-  - [S01E13, 452.5, 458.5]
-walkies/episode:
-  - [S01E02, 1069.9, 1075.9]
-  - [S01E05, 438.2, 444.2]
-  - [S01E12, 868.1, 874.1]
-cat_chase/episode:
-  - [S01E15, 83.9, 89.9]
-  - [S01E15, 1400.1, 1406.1]
-  - [S01E19, 924.5, 930.5]
-spring_cleaning/episode:
-  - [S01E01, 564.8, 570.8]
-  - [S01E11, 1235.8, 1241.8]
-  - [S02E02, 1243.5, 1249.5]
-the_day_off/episode:
-  - [S02E13, 573.4, 579.4]
-  - [S02E18, 990.8, 996.8]
-  - [S02E24, 1246.8, 1252.8]
-repair_job/episode:
-  - [S02E01, 432.5, 438.5]
-  - [S02E01, 673.1, 679.1]
-  - [S02E16, 86.3, 92.3]
-hide_and_seek/episode:
-  - [S02E26, 1049.5, 1055.5]
-  - [S02E29, 606.4, 612.4]
-  - [S02E40, 718.7, 724.7]
-push_the_button/episode:
-  - [S01E03, 533.1, 539.1]
-  - [S01E05, 155.2, 161.2]
-  - [S01E09, 361.3, 367.3]
-jet_screamer_live/episode:
-  - [S01E01, 808.6, 814.6]
-  - [S01E03, 553.7, 559.7]
-  - [S01E04, 492.2, 498.2]
-spacely_vs_cogswell/episode:
-  - [S01E12, 936.9, 942.9]
-  - [S01E13, 718.7, 724.7]
-  - [S01E15, 491.8, 497.8]
-orbit_city/episode:
-  - [S01E17, 1124.6, 1130.6]
-  - [S01E22, 587.8, 593.8]
-  - [S02E01, 276.7, 282.7]
+# --- one clip per episode: three scenes of its character, picked by eye from the episodes ---
+# (the choosing screen loops the first scene in the episode's card, and its thumbnail is taken from it)
+the_space_car/episode:          # George in the morning traffic
+  - [S01E02, 103, 109]
+  - [S01E02, 133, 139]
+  - [S01E02, 238, 244]
+push_the_button/episode:        # George at his console
+  - [S01E18, 73, 79]
+  - [S01E18, 88, 94]
+  - [S01E10, 703, 709]
+shopping_spree/episode:         # Jane at the robot maid shop
+  - [S01E01, 658, 664]
+  - [S01E01, 673, 679]
+  - [S01E01, 721, 727]
+driving_lesson/episode:         # Jane and her instructor
+  - [S01E18, 748, 754]
+  - [S01E18, 928, 934]
+  - [S01E18, 1318, 1324]
+the_big_concert/episode:        # Judy and Jet Screamer
+  - [S01E02, 448, 454]
+  - [S01E02, 1228, 1234]
+  - [S01E02, 1258, 1264]
+dear_diary/episode:             # Judy in love
+  - [S01E08, 238, 244]
+  - [S01E08, 283, 289]
+  - [S01E08, 1348, 1354]
+science_fair/episode:           # Elroy at the controls
+  - [S01E02, 658, 664]
+  - [S01E02, 673, 679]
+  - [S01E04, 628, 634]
+space_cadet/episode:            # Elroy the scout, on the moon
+  - [S01E06, 1168, 1174]
+  - [S01E06, 1198, 1204]
+  - [S01E06, 1288, 1294]
+walkies/episode:                # Astro arrives
+  - [S01E04, 253, 259]
+  - [S01E04, 268, 274]
+  - [S01E04, 838, 844]
+cat_chase/episode:              # Astro, the electric dog and the cat burglar
+  - [S01E04, 988, 994]
+  - [S01E04, 1003, 1009]
+  - [S01E04, 1438, 1444]
+spring_cleaning/episode:        # Rosie shows what she can do
+  - [S01E01, 763, 769]
+  - [S01E01, 1288, 1294]
+  - [S01E01, 1063, 1069]
+the_day_off/episode:            # Rosie and Mac
+  - [S01E08, 628, 634]
+  - [S01E08, 643, 649]
+  - [S01E08, 823, 829]
+repair_job/episode:             # Orbitty and Elroy
+  - [S02E01, 613, 619]
+  - [S02E01, 703, 709]
+  - [S02E01, 598, 604]
+hide_and_seek/episode:          # Orbitty turns up in Elroy's room
+  - [S02E01, 403, 409]
+  - [S02E01, 433, 439]
+  - [S02E01, 1243, 1249]
+jet_screamer_live/episode:      # Jet Screamer sings
+  - [S01E02, 313, 319]
+  - [S01E02, 748, 754]
+  - [S01E02, 1378, 1384]
+spacely_vs_cogswell/episode:    # the two bosses
+  - [S01E14, 778, 784]
+  - [S01E14, 793, 799]
+  - [S01E14, 253, 259]
+orbit_city/episode:             # the city itself
+  - [S01E01, 14, 20]
+  - [S01E01, 852, 858]
+  - [S01E02, 192, 198]

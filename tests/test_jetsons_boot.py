@@ -35,9 +35,13 @@ class JetsonsCase(MpfMachineTestCase):
         self.advance_time_and_run(8)
 
     def start(self):
+        """A game started. The choice of episode starts on a random one: the tests put it on the first."""
         self.home()
         self.hit_and_release_switch("s_start")
         self.advance_time_and_run(5)
+        player = self.machine.game.player
+        player["episode_pick"], player["episode_variant"] = 0, 0
+        self.machine.modes["base"]._show_pick()
 
 
 class TestBoot(JetsonsCase):

@@ -57,20 +57,34 @@ class TestChoosing(EpisodeCase):
     def test_the_flippers_step_through_every_episode_before_the_first_launch(self):
         self.start()
         self.assertEqual(1, self.player["episode_choosing"])
-        self.assertEqual("THE SPACE CAR", self.player["episode_next"])
+        titles = [t for _, pair in CHARACTERS for t in pair]
+        first = titles.index(self.player["episode_next"])
         seen = []
         for _ in range(14):
             seen.append(self.player["episode_next"])
             self.tap("s_flipper_right", 0.1)
-        self.assertEqual([t for _, titles in CHARACTERS for t in titles], seen)
-        self.assertEqual("THE SPACE CAR", self.player["episode_next"])       # and round again
+        self.assertEqual(titles[first:] + titles[:first], seen)
+        self.assertEqual(titles[first], self.player["episode_next"])         # and round again
         self.tap("s_flipper_left", 0.1)
-        self.assertEqual("HIDE AND SEEK", self.player["episode_next"])
+        self.assertEqual(titles[first - 1], self.player["episode_next"])
+
+    def test_the_choice_starts_on_an_episode_drawn_at_random(self):
+        from pincore.dice import seed
+        self.start()
+        base = self.machine.modes["base"]
+        landed = set()
+        for n in range(40):
+            seed(self.machine, n)
+            base._land()
+            landed.add((self.player["episode_pick"], self.player["episode_variant"]))
+        self.assertGreater(len(landed), 9, "the spin keeps landing on the same few episodes")
 
     def test_launching_starts_the_one_chosen(self):
         self.start()
-        for _ in range(3):
-            self.tap("s_flipper_right", 0.1)                                 # George's two, then Jane's second
+        for _ in range(14):
+            if self.player["episode_next"] == "DRIVING LESSON":
+                break
+            self.tap("s_flipper_right", 0.1)
         self.assertEqual("DRIVING LESSON", self.player["episode_next"])
         self.hit_and_release_switch("s_launch")
         self.advance_time_and_run(5)

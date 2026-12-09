@@ -18,10 +18,14 @@ const GLASS_UP := Color(1.0, 0.86, 0.3)       # the lit screen of the player who
 var _since := 1.0
 var _time := 0.0
 var _up := 1            # the player at the flippers
+var _said := ""         # what the banner last announced
+var _banner_home := 0.0
 
 
 func _ready() -> void:
 	$TV/Clip.show_clip(["idle"])
+	_banner_home = $TV/Banner.position.x
+	$TV/Banner.visible = false
 	_seats(1, 1)
 
 
@@ -31,6 +35,8 @@ func _process(delta: float) -> void:
 	if _since >= 0.1:
 		_since = 0.0
 		_read()
+	$TV/Star1.rotation = _time * 0.6
+	$TV/Star2.rotation = -_time * 0.6
 	for n in range(1, 7):
 		$Info/George/Buttons.get_node("B%d/Burst" % n).rotation = _time * 0.5 + n
 	_seats(_up, MPF.game.players.size())
@@ -84,6 +90,7 @@ func _read() -> void:
 		$Info/Episode/Clock.visible = left >= 0
 		$Info/Episode/Clock/Left.text = str(left)
 		$TV/Clip.show_clip(["%s/%s" % [_slug(title), _slug(stage)], "%s/episode" % _slug(title), "idle"])
+		_announce(stage)
 	else:
 		var spelled := 0
 		for n in range(1, 7):
@@ -95,14 +102,34 @@ func _read() -> void:
 			button.get_node("Letter").add_theme_color_override("font_color", CREAM if on else DIM_TEXT)
 		if ready:
 			$Info/George/Title.text = "Episode is lit!"
+			_announce("EPISODE IS LIT")
 			$Info/George/Hint.text = "SHOOT THE SCOOP TO START IT"
 		else:
 			$Info/George/Title.text = "Push the buttons, George!"
+			_said = ""
 			$Info/George/Hint.text = "%d MORE TO LIGHT AN EPISODE" % (6 - spelled)
 		$TV/Clip.show_clip(["idle"])
 
 
-## The largest size, up to most, at which a label's text fits its width: 10,000,000,000 has to fit.
+## Slide the sign in over the bottom of the picture, hold it, and slide it away. Once per new thing to say.
+func _announce(text: String) -> void:
+	if text == "" or text == _said:
+		return
+	_said = text
+	var banner: Control = $TV/Banner
+	var words: Label = banner.get_node("Text")
+	words.text = text
+	words.add_theme_font_size_override("font_size", _fit(words, 56))
+	banner.visible = true
+	banner.position.x = _banner_home - 1000.0
+	var slide := create_tween()
+	slide.tween_property(banner, "position:x", _banner_home, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	slide.tween_interval(3.0)
+	slide.tween_property(banner, "position:x", _banner_home - 1000.0, 0.3)
+	slide.tween_callback(func() -> void: banner.visible = false)
+
+
+## The largest size, up to `most`, at which a label's text fits its width: 10,000,000,000 has to fit.
 func _fit(label: Label, most: int) -> int:
 	var font := label.get_theme_font("font")
 	var room := label.size.x - 36.0

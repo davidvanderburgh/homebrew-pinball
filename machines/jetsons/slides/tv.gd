@@ -20,8 +20,18 @@ func show_clip(names: Array) -> void:
 			video.file = path
 			stream = video
 			play()
+			_flash()
 		return
 	if _playing != "":
 		_playing = ""
 		stop()
 		stream = null
+
+
+## A quick white flash over the picture, like changing channel.
+func _flash() -> void:
+	var flash := get_node_or_null("../Flash") as ColorRect
+	if flash == null:
+		return
+	flash.color.a = 0.85
+	create_tween().tween_property(flash, "color:a", 0.0, 0.45)

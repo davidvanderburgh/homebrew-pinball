@@ -11,9 +11,11 @@
 [ext_resource type="Texture2D" path="res://art/logo.png" id="logo"]
 [ext_resource type="Texture2D" path="res://art/button.png" id="button"]
 [ext_resource type="Texture2D" path="res://art/burst.png" id="burst"]
+[ext_resource type="Texture2D" path="res://art/monitor.png" id="monitor"]
+[ext_resource type="Texture2D" path="res://art/antenna.png" id="antenna"]
+[ext_resource type="Texture2D" path="res://art/tvframe.png" id="tvframe"]
 [ext_resource type="Texture2D" path="res://art/scorebar.png" id="scorebar"]
 [ext_resource type="Texture2D" path="res://art/pod.png" id="pod"]
-[ext_resource type="Texture2D" path="res://art/info.png" id="info"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 bg_color = Color(0.05, 0.1, 0.27, 0.9)
@@ -131,20 +133,305 @@ expand_mode = 1
 script = ExtResource("flyer")
 speed = 70.0
 
+[node name="TV" type="Control" parent="."]
+layout_mode = 0
+offset_left = 454.0
+offset_top = 40.0
+offset_right = 1465.0
+offset_bottom = 842.0
+
+[node name="Dark" type="ColorRect" parent="TV"]
+layout_mode = 0
+offset_left = 37.0
+offset_top = 33.0
+offset_right = 974.0
+offset_bottom = 738.0
+color = Color(0.02, 0.04, 0.1, 1)
+
+[node name="Clip" type="VideoStreamPlayer" parent="TV"]
+layout_mode = 0
+offset_left = 37.0
+offset_top = 33.0
+offset_right = 974.0
+offset_bottom = 738.0
+expand = true
+loop = true
+volume_db = -80.0
+script = ExtResource("tvscript")
+
+[node name="Flash" type="ColorRect" parent="TV"]
+layout_mode = 0
+offset_left = 37.0
+offset_top = 33.0
+offset_right = 974.0
+offset_bottom = 738.0
+color = Color(1, 1, 1, 0)
+mouse_filter = 2
+
+[node name="Banner" type="Control" parent="TV"]
+layout_mode = 0
+offset_left = 61.0
+offset_top = 584.0
+offset_right = 861.0
+offset_bottom = 703.0
+
+[node name="Sign" type="TextureRect" parent="TV/Banner"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 800.0
+offset_bottom = 119.0
+texture = ExtResource("banner")
+expand_mode = 1
+
+[node name="Text" type="Label" parent="TV/Banner"]
+layout_mode = 0
+offset_left = 104.0
+offset_top = 12.0
+offset_right = 700.0
+offset_bottom = 104.0
+theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 52
+text = "STAGE"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Set" type="NinePatchRect" parent="TV"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1011.0
+offset_bottom = 802.0
+texture = ExtResource("tvframe")
+patch_margin_left = 150
+patch_margin_top = 84
+patch_margin_right = 150
+patch_margin_bottom = 114
+mouse_filter = 2
+
+[node name="Antenna" type="TextureRect" parent="TV"]
+layout_mode = 0
+offset_left = 378.0
+offset_top = -29.0
+offset_right = 632.0
+offset_bottom = 2.0
+texture = ExtResource("antenna")
+expand_mode = 1
+
 [node name="Logo" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 22.0
-offset_top = 34.0
-offset_right = 394.0
-offset_bottom = 178.0
+offset_left = 16.0
+offset_top = 26.0
+offset_right = 440.0
+offset_bottom = 189.0
 texture = ExtResource("logo")
 expand_mode = 1
 
+[node name="Episode" type="Control" parent="."]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 204.0
+offset_right = 446.0
+offset_bottom = 848.0
+
+[node name="Glass" type="ColorRect" parent="Episode"]
+layout_mode = 0
+offset_left = 31.0
+offset_top = 53.0
+offset_right = 409.0
+offset_bottom = 611.0
+color = Color(0.04, 0.08, 0.22, 1)
+
+[node name="On" type="Control" parent="Episode"]
+layout_mode = 0
+offset_left = 51.0
+offset_top = 67.0
+offset_right = 389.0
+offset_bottom = 597.0
+
+[node name="Title" type="Label" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 338.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = ExtResource("hand")
+theme_override_font_sizes/font_size = 44
+text = "Episode"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Stage" type="Label" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 66.0
+offset_right = 338.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 22
+text = "STAGE 1 OF 3"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 96.0
+offset_right = 338.0
+offset_bottom = 140.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 32
+text = "STAGE"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Rule" type="ColorRect" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 146.0
+offset_right = 338.0
+offset_bottom = 149.0
+color = Color(0.45, 0.9, 0.92, 0.6)
+
+[node name="Goal" type="Label" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 156.0
+offset_right = 338.0
+offset_bottom = 326.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 30
+text = "GOAL"
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Rule2" type="ColorRect" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 334.0
+offset_right = 338.0
+offset_bottom = 337.0
+color = Color(0.45, 0.9, 0.92, 0.6)
+
+[node name="ValueName" type="Label" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 342.0
+offset_right = 338.0
+offset_bottom = 370.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 20
+text = "EPISODE VALUE"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Value" type="Label" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 368.0
+offset_right = 338.0
+offset_bottom = 430.0
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 50
+text = "0"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Stat" type="Label" parent="Episode/On"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 430.0
+offset_right = 338.0
+offset_bottom = 464.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 24
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Clock" type="Panel" parent="Episode/On"]
+layout_mode = 0
+offset_left = 246.0
+offset_top = 438.0
+offset_right = 336.0
+offset_bottom = 528.0
+theme_override_styles/panel = SubResource("clock")
+
+[node name="Left" type="Label" parent="Episode/On/Clock"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 90.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 52
+text = "20"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Off" type="Control" parent="Episode"]
+layout_mode = 0
+offset_left = 51.0
+offset_top = 67.0
+offset_right = 389.0
+offset_bottom = 597.0
+
+[node name="Title" type="Label" parent="Episode/Off"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 30.0
+offset_right = 338.0
+offset_bottom = 250.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = ExtResource("hand")
+theme_override_font_sizes/font_size = 52
+text = "No episode on the air"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="Episode/Off"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 270.0
+offset_right = 338.0
+offset_bottom = 470.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 30
+text = "SPELL GEORGE ON THE TARGETS, THEN SHOOT THE SCOOP"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Set" type="NinePatchRect" parent="Episode"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 440.0
+offset_bottom = 644.0
+texture = ExtResource("monitor")
+patch_margin_left = 100
+patch_margin_top = 88
+patch_margin_right = 100
+patch_margin_bottom = 68
+mouse_filter = 2
+
 [node name="Pod" type="Control" parent="."]
 layout_mode = 0
-offset_left = 398.0
+offset_left = 1501.0
 offset_top = 0.0
-offset_right = 998.0
+offset_right = 2101.0
 offset_bottom = 256.0
 scale = Vector2(0.64, 0.64)
 
@@ -192,210 +479,77 @@ texture = ExtResource("pod")
 expand_mode = 1
 mouse_filter = 2
 
-[node name="TV" type="Control" parent="."]
+[node name="George" type="Control" parent="."]
 layout_mode = 0
-offset_left = 796.0
-offset_top = 8.0
-offset_right = 1912.0
-offset_bottom = 850.0
+offset_left = 1473.0
+offset_top = 204.0
+offset_right = 1914.0
+offset_bottom = 848.0
 
-[node name="Dark" type="ColorRect" parent="TV"]
+[node name="Glass" type="ColorRect" parent="George"]
 layout_mode = 0
-offset_left = 11.0
-offset_top = 11.0
-offset_right = 1104.0
-offset_bottom = 831.0
-color = Color(0.02, 0.04, 0.1, 1)
-
-[node name="Clip" type="VideoStreamPlayer" parent="TV"]
-layout_mode = 0
-offset_left = 11.0
-offset_top = 11.0
-offset_right = 1104.0
-offset_bottom = 831.0
-expand = true
-loop = true
-volume_db = -80.0
-script = ExtResource("tvscript")
-
-[node name="Flash" type="ColorRect" parent="TV"]
-layout_mode = 0
-offset_left = 11.0
-offset_top = 11.0
-offset_right = 1104.0
-offset_bottom = 831.0
-color = Color(1, 1, 1, 0)
-mouse_filter = 2
-
-[node name="Banner" type="Control" parent="TV"]
-layout_mode = 0
-offset_left = 35.0
-offset_top = 652.0
-offset_right = 895.0
-offset_bottom = 780.0
-
-[node name="Sign" type="TextureRect" parent="TV/Banner"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 860.0
-offset_bottom = 128.0
-texture = ExtResource("banner")
-expand_mode = 1
-
-[node name="Text" type="Label" parent="TV/Banner"]
-layout_mode = 0
-offset_left = 112.0
-offset_top = 14.0
-offset_right = 752.0
-offset_bottom = 110.0
-theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 56
-text = "STAGE"
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Bezel" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 1115.0
-offset_bottom = 842.0
-theme_override_styles/panel = SubResource("bezel")
-
-[node name="Rivet1" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 26.0
-offset_top = 26.0
-offset_right = 50.0
-offset_bottom = 50.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Rivet2" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 1065.0
-offset_top = 26.0
-offset_right = 1089.0
-offset_bottom = 50.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Rivet3" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 26.0
-offset_top = 792.0
-offset_right = 50.0
-offset_bottom = 816.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Rivet4" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 1065.0
-offset_top = 792.0
-offset_right = 1089.0
-offset_bottom = 816.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Star1" type="TextureRect" parent="TV"]
-layout_mode = 0
-offset_left = -44.0
-offset_top = -30.0
-offset_right = 76.0
-offset_bottom = 90.0
-texture = ExtResource("burst")
-expand_mode = 1
-pivot_offset = Vector2(60, 60)
-modulate = Color(1, 0.9, 0.45, 1)
-
-[node name="Star2" type="TextureRect" parent="TV"]
-layout_mode = 0
-offset_left = 1039.0
-offset_top = -30.0
-offset_right = 1159.0
-offset_bottom = 90.0
-texture = ExtResource("burst")
-expand_mode = 1
-pivot_offset = Vector2(60, 60)
-modulate = Color(1, 0.9, 0.45, 1)
-
-[node name="Info" type="Control" parent="."]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 248.0
-offset_right = 868.0
-offset_bottom = 898.0
-scale = Vector2(0.9, 0.9)
-
-[node name="Glass" type="ColorRect" parent="Info"]
-layout_mode = 0
-offset_left = 77.0
-offset_top = 129.0
-offset_right = 782.0
-offset_bottom = 567.0
+offset_left = 31.0
+offset_top = 53.0
+offset_right = 409.0
+offset_bottom = 611.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="George" type="Control" parent="Info"]
+[node name="Title" type="Label" parent="George"]
 layout_mode = 0
-offset_left = 127.0
-offset_top = 145.0
-offset_right = 732.0
-offset_bottom = 575.0
-
-[node name="Title" type="Label" parent="Info/George"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 8.0
-offset_right = 604.0
-offset_bottom = 98.0
+offset_left = 51.0
+offset_top = 63.0
+offset_right = 389.0
+offset_bottom = 159.0
 theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
 theme_override_fonts/font = ExtResource("hand")
-theme_override_font_sizes/font_size = 60
+theme_override_font_sizes/font_size = 34
 text = "Push the buttons, George!"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
-[node name="Buttons" type="Control" parent="Info/George"]
+[node name="Buttons" type="Control" parent="George"]
 layout_mode = 0
-offset_left = -21.0
-offset_top = 110.0
-offset_right = 626.0
-offset_bottom = 300.0
+offset_left = 51.0
+offset_top = 191.0
+offset_right = 389.0
+offset_bottom = 521.0
 
-[node name="B1" type="Control" parent="Info/George/Buttons"]
+[node name="B1" type="Control" parent="George/Buttons"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 108.0
-offset_bottom = 190.0
+offset_right = 169.0
+offset_bottom = 110.0
 
-[node name="Burst" type="TextureRect" parent="Info/George/Buttons/B1"]
+[node name="Burst" type="TextureRect" parent="George/Buttons/B1"]
 layout_mode = 0
-offset_left = -31.0
-offset_top = 10.0
-offset_right = 139.0
-offset_bottom = 180.0
+offset_left = 4.0
+offset_top = -25.0
+offset_right = 164.0
+offset_bottom = 135.0
 texture = ExtResource("burst")
 expand_mode = 1
-pivot_offset = Vector2(85, 85)
+pivot_offset = Vector2(80, 80)
 
-[node name="Dome" type="TextureRect" parent="Info/George/Buttons/B1"]
+[node name="Dome" type="TextureRect" parent="George/Buttons/B1"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 52.0
-offset_right = 107.0
-offset_bottom = 136.0
+offset_left = 26.0
+offset_top = 12.0
+offset_right = 142.0
+offset_bottom = 104.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="Info/George/Buttons/B1"]
+[node name="Letter" type="Label" parent="George/Buttons/B1"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 44.0
-offset_right = 107.0
-offset_bottom = 122.0
+offset_left = 26.0
+offset_top = 4.0
+offset_right = 142.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 58
+theme_override_font_sizes/font_size = 62
 text = "G"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -406,41 +560,41 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B2" type="Control" parent="Info/George/Buttons"]
+[node name="B2" type="Control" parent="George/Buttons"]
 layout_mode = 0
-offset_left = 108.0
+offset_left = 169.0
 offset_top = 0.0
-offset_right = 216.0
-offset_bottom = 190.0
+offset_right = 338.0
+offset_bottom = 110.0
 
-[node name="Burst" type="TextureRect" parent="Info/George/Buttons/B2"]
+[node name="Burst" type="TextureRect" parent="George/Buttons/B2"]
 layout_mode = 0
-offset_left = -31.0
-offset_top = 10.0
-offset_right = 139.0
-offset_bottom = 180.0
+offset_left = 4.0
+offset_top = -25.0
+offset_right = 164.0
+offset_bottom = 135.0
 texture = ExtResource("burst")
 expand_mode = 1
-pivot_offset = Vector2(85, 85)
+pivot_offset = Vector2(80, 80)
 
-[node name="Dome" type="TextureRect" parent="Info/George/Buttons/B2"]
+[node name="Dome" type="TextureRect" parent="George/Buttons/B2"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 52.0
-offset_right = 107.0
-offset_bottom = 136.0
+offset_left = 26.0
+offset_top = 12.0
+offset_right = 142.0
+offset_bottom = 104.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="Info/George/Buttons/B2"]
+[node name="Letter" type="Label" parent="George/Buttons/B2"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 44.0
-offset_right = 107.0
-offset_bottom = 122.0
+offset_left = 26.0
+offset_top = 4.0
+offset_right = 142.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 58
+theme_override_font_sizes/font_size = 62
 text = "E"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -451,41 +605,41 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B3" type="Control" parent="Info/George/Buttons"]
+[node name="B3" type="Control" parent="George/Buttons"]
 layout_mode = 0
-offset_left = 216.0
-offset_top = 0.0
-offset_right = 324.0
-offset_bottom = 190.0
+offset_left = 0.0
+offset_top = 110.0
+offset_right = 169.0
+offset_bottom = 220.0
 
-[node name="Burst" type="TextureRect" parent="Info/George/Buttons/B3"]
+[node name="Burst" type="TextureRect" parent="George/Buttons/B3"]
 layout_mode = 0
-offset_left = -31.0
-offset_top = 10.0
-offset_right = 139.0
-offset_bottom = 180.0
+offset_left = 4.0
+offset_top = -25.0
+offset_right = 164.0
+offset_bottom = 135.0
 texture = ExtResource("burst")
 expand_mode = 1
-pivot_offset = Vector2(85, 85)
+pivot_offset = Vector2(80, 80)
 
-[node name="Dome" type="TextureRect" parent="Info/George/Buttons/B3"]
+[node name="Dome" type="TextureRect" parent="George/Buttons/B3"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 52.0
-offset_right = 107.0
-offset_bottom = 136.0
+offset_left = 26.0
+offset_top = 12.0
+offset_right = 142.0
+offset_bottom = 104.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="Info/George/Buttons/B3"]
+[node name="Letter" type="Label" parent="George/Buttons/B3"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 44.0
-offset_right = 107.0
-offset_bottom = 122.0
+offset_left = 26.0
+offset_top = 4.0
+offset_right = 142.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 58
+theme_override_font_sizes/font_size = 62
 text = "O"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -496,41 +650,41 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B4" type="Control" parent="Info/George/Buttons"]
+[node name="B4" type="Control" parent="George/Buttons"]
 layout_mode = 0
-offset_left = 324.0
-offset_top = 0.0
-offset_right = 432.0
-offset_bottom = 190.0
+offset_left = 169.0
+offset_top = 110.0
+offset_right = 338.0
+offset_bottom = 220.0
 
-[node name="Burst" type="TextureRect" parent="Info/George/Buttons/B4"]
+[node name="Burst" type="TextureRect" parent="George/Buttons/B4"]
 layout_mode = 0
-offset_left = -31.0
-offset_top = 10.0
-offset_right = 139.0
-offset_bottom = 180.0
+offset_left = 4.0
+offset_top = -25.0
+offset_right = 164.0
+offset_bottom = 135.0
 texture = ExtResource("burst")
 expand_mode = 1
-pivot_offset = Vector2(85, 85)
+pivot_offset = Vector2(80, 80)
 
-[node name="Dome" type="TextureRect" parent="Info/George/Buttons/B4"]
+[node name="Dome" type="TextureRect" parent="George/Buttons/B4"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 52.0
-offset_right = 107.0
-offset_bottom = 136.0
+offset_left = 26.0
+offset_top = 12.0
+offset_right = 142.0
+offset_bottom = 104.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="Info/George/Buttons/B4"]
+[node name="Letter" type="Label" parent="George/Buttons/B4"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 44.0
-offset_right = 107.0
-offset_bottom = 122.0
+offset_left = 26.0
+offset_top = 4.0
+offset_right = 142.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 58
+theme_override_font_sizes/font_size = 62
 text = "R"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -541,41 +695,41 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B5" type="Control" parent="Info/George/Buttons"]
+[node name="B5" type="Control" parent="George/Buttons"]
 layout_mode = 0
-offset_left = 432.0
-offset_top = 0.0
-offset_right = 540.0
-offset_bottom = 190.0
+offset_left = 0.0
+offset_top = 220.0
+offset_right = 169.0
+offset_bottom = 330.0
 
-[node name="Burst" type="TextureRect" parent="Info/George/Buttons/B5"]
+[node name="Burst" type="TextureRect" parent="George/Buttons/B5"]
 layout_mode = 0
-offset_left = -31.0
-offset_top = 10.0
-offset_right = 139.0
-offset_bottom = 180.0
+offset_left = 4.0
+offset_top = -25.0
+offset_right = 164.0
+offset_bottom = 135.0
 texture = ExtResource("burst")
 expand_mode = 1
-pivot_offset = Vector2(85, 85)
+pivot_offset = Vector2(80, 80)
 
-[node name="Dome" type="TextureRect" parent="Info/George/Buttons/B5"]
+[node name="Dome" type="TextureRect" parent="George/Buttons/B5"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 52.0
-offset_right = 107.0
-offset_bottom = 136.0
+offset_left = 26.0
+offset_top = 12.0
+offset_right = 142.0
+offset_bottom = 104.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="Info/George/Buttons/B5"]
+[node name="Letter" type="Label" parent="George/Buttons/B5"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 44.0
-offset_right = 107.0
-offset_bottom = 122.0
+offset_left = 26.0
+offset_top = 4.0
+offset_right = 142.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 58
+theme_override_font_sizes/font_size = 62
 text = "G"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -586,41 +740,41 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B6" type="Control" parent="Info/George/Buttons"]
+[node name="B6" type="Control" parent="George/Buttons"]
 layout_mode = 0
-offset_left = 540.0
-offset_top = 0.0
-offset_right = 648.0
-offset_bottom = 190.0
+offset_left = 169.0
+offset_top = 220.0
+offset_right = 338.0
+offset_bottom = 330.0
 
-[node name="Burst" type="TextureRect" parent="Info/George/Buttons/B6"]
+[node name="Burst" type="TextureRect" parent="George/Buttons/B6"]
 layout_mode = 0
-offset_left = -31.0
-offset_top = 10.0
-offset_right = 139.0
-offset_bottom = 180.0
+offset_left = 4.0
+offset_top = -25.0
+offset_right = 164.0
+offset_bottom = 135.0
 texture = ExtResource("burst")
 expand_mode = 1
-pivot_offset = Vector2(85, 85)
+pivot_offset = Vector2(80, 80)
 
-[node name="Dome" type="TextureRect" parent="Info/George/Buttons/B6"]
+[node name="Dome" type="TextureRect" parent="George/Buttons/B6"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 52.0
-offset_right = 107.0
-offset_bottom = 136.0
+offset_left = 26.0
+offset_top = 12.0
+offset_right = 142.0
+offset_bottom = 104.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="Info/George/Buttons/B6"]
+[node name="Letter" type="Label" parent="George/Buttons/B6"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 44.0
-offset_right = 107.0
-offset_bottom = 122.0
+offset_left = 26.0
+offset_top = 4.0
+offset_right = 142.0
+offset_bottom = 88.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 58
+theme_override_font_sizes/font_size = 62
 text = "E"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -631,150 +785,31 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="Hint" type="Label" parent="Info/George"]
+[node name="Hint" type="Label" parent="George"]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 306.0
-offset_right = 604.0
-offset_bottom = 386.0
+offset_left = 51.0
+offset_top = 525.0
+offset_right = 389.0
+offset_bottom = 597.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 34
-text = "SPELL GEORGE ON THE TARGETS"
+theme_override_font_sizes/font_size = 28
+text = "6 MORE TO LIGHT AN EPISODE"
 horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Episode" type="Control" parent="Info"]
-layout_mode = 0
-offset_left = 127.0
-offset_top = 145.0
-offset_right = 732.0
-offset_bottom = 575.0
-
-[node name="Title" type="Label" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 4.0
-offset_right = 474.0
-offset_bottom = 84.0
-theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
-theme_override_fonts/font = ExtResource("hand")
-theme_override_font_sizes/font_size = 54
-text = "Episode"
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Clock" type="Panel" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 488.0
-offset_top = 10.0
-offset_right = 600.0
-offset_bottom = 122.0
-theme_override_styles/panel = SubResource("clock")
-
-[node name="Left" type="Label" parent="Info/Episode/Clock"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 112.0
-offset_bottom = 112.0
-theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 64
-text = "20"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Stage" type="Label" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 86.0
-offset_right = 474.0
-offset_bottom = 126.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 27
-text = "STAGE 1 OF 3"
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Rule" type="ColorRect" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 128.0
-offset_right = 604.0
-offset_bottom = 131.0
-color = Color(0.45, 0.9, 0.92, 0.6)
-
-[node name="Goal" type="Label" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 136.0
-offset_right = 604.0
-offset_bottom = 268.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 38
-text = "GOAL"
-horizontal_alignment = 0
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Rule2" type="ColorRect" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 276.0
-offset_right = 604.0
-offset_bottom = 279.0
-color = Color(0.45, 0.9, 0.92, 0.6)
-
-[node name="ValueName" type="Label" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 284.0
-offset_right = 300.0
-offset_bottom = 314.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 22
-text = "EPISODE VALUE"
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Value" type="Label" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 310.0
-offset_right = 360.0
-offset_bottom = 388.0
-theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 58
-text = "0"
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Stat" type="Label" parent="Info/Episode"]
-layout_mode = 0
-offset_left = 300.0
-offset_top = 318.0
-offset_right = 604.0
-offset_bottom = 384.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 26
-text = ""
-horizontal_alignment = 2
-vertical_alignment = 1
-
-[node name="Art" type="TextureRect" parent="Info"]
+[node name="Set" type="NinePatchRect" parent="George"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 860.0
-offset_bottom = 650.0
-texture = ExtResource("info")
-expand_mode = 1
+offset_right = 440.0
+offset_bottom = 644.0
+texture = ExtResource("monitor")
+patch_margin_left = 100
+patch_margin_top = 88
+patch_margin_right = 100
+patch_margin_bottom = 68
 mouse_filter = 2
 
 [node name="Players" type="Control" parent="."]

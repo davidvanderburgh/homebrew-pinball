@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lkprx7v5r7pm"
-path="res://.godot/imported/info.png-e4b656018aab7a0376f74d6343e18e19.ctex"
+uid="uid://bm0ygcmr42qpu"
+path="res://.godot/imported/antenna.png-cbed0d6c26ce48b34a8d42f63c6fde1b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/info.png"
-dest_files=["res://.godot/imported/info.png-e4b656018aab7a0376f74d6343e18e19.ctex"]
+source_file="res://art/antenna.png"
+dest_files=["res://.godot/imported/antenna.png-cbed0d6c26ce48b34a8d42f63c6fde1b.ctex"]
 
 [params]
 

@@ -11,9 +11,11 @@
 [ext_resource type="Texture2D" path="res://art/logo.png" id="logo"]
 [ext_resource type="Texture2D" path="res://art/button.png" id="button"]
 [ext_resource type="Texture2D" path="res://art/burst.png" id="burst"]
+[ext_resource type="Texture2D" path="res://art/monitor.png" id="monitor"]
+[ext_resource type="Texture2D" path="res://art/antenna.png" id="antenna"]
+[ext_resource type="Texture2D" path="res://art/tvframe.png" id="tvframe"]
 [ext_resource type="Texture2D" path="res://art/scorebar.png" id="scorebar"]
 [ext_resource type="Texture2D" path="res://art/pod.png" id="pod"]
-[ext_resource type="Texture2D" path="res://art/info.png" id="info"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 bg_color = Color(0.05, 0.1, 0.27, 0.9)
@@ -131,36 +133,27 @@ expand_mode = 1
 script = ExtResource("flyer")
 speed = 70.0
 
-[node name="Logo" type="TextureRect" parent="."]
-layout_mode = 0
-offset_left = 30.0
-offset_top = 250.0
-offset_right = 790.0
-offset_bottom = 544.0
-texture = ExtResource("logo")
-expand_mode = 1
-
 [node name="TV" type="Control" parent="."]
 layout_mode = 0
-offset_left = 796.0
-offset_top = 8.0
-offset_right = 1912.0
-offset_bottom = 850.0
+offset_left = 454.0
+offset_top = 40.0
+offset_right = 1465.0
+offset_bottom = 842.0
 
 [node name="Dark" type="ColorRect" parent="TV"]
 layout_mode = 0
-offset_left = 11.0
-offset_top = 11.0
-offset_right = 1104.0
-offset_bottom = 831.0
+offset_left = 37.0
+offset_top = 33.0
+offset_right = 974.0
+offset_bottom = 738.0
 color = Color(0.02, 0.04, 0.1, 1)
 
 [node name="Clip" type="VideoStreamPlayer" parent="TV"]
 layout_mode = 0
-offset_left = 11.0
-offset_top = 11.0
-offset_right = 1104.0
-offset_bottom = 831.0
+offset_left = 37.0
+offset_top = 33.0
+offset_right = 974.0
+offset_bottom = 738.0
 expand = true
 loop = true
 volume_db = -80.0
@@ -168,103 +161,72 @@ script = ExtResource("tvscript")
 
 [node name="Flash" type="ColorRect" parent="TV"]
 layout_mode = 0
-offset_left = 11.0
-offset_top = 11.0
-offset_right = 1104.0
-offset_bottom = 831.0
+offset_left = 37.0
+offset_top = 33.0
+offset_right = 974.0
+offset_bottom = 738.0
 color = Color(1, 1, 1, 0)
 mouse_filter = 2
 
 [node name="Banner" type="Control" parent="TV"]
 layout_mode = 0
-offset_left = 35.0
-offset_top = 652.0
-offset_right = 895.0
-offset_bottom = 780.0
+offset_left = 61.0
+offset_top = 584.0
+offset_right = 861.0
+offset_bottom = 703.0
 
 [node name="Sign" type="TextureRect" parent="TV/Banner"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 860.0
-offset_bottom = 128.0
+offset_right = 800.0
+offset_bottom = 119.0
 texture = ExtResource("banner")
 expand_mode = 1
 
 [node name="Text" type="Label" parent="TV/Banner"]
 layout_mode = 0
-offset_left = 112.0
-offset_top = 14.0
-offset_right = 752.0
-offset_bottom = 110.0
+offset_left = 104.0
+offset_top = 12.0
+offset_right = 700.0
+offset_bottom = 104.0
 theme_override_colors/font_color = Color(0.05, 0.1, 0.27, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 56
+theme_override_font_sizes/font_size = 52
 text = "STAGE"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Bezel" type="Panel" parent="TV"]
+[node name="Set" type="NinePatchRect" parent="TV"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 1115.0
-offset_bottom = 842.0
-theme_override_styles/panel = SubResource("bezel")
+offset_right = 1011.0
+offset_bottom = 802.0
+texture = ExtResource("tvframe")
+patch_margin_left = 150
+patch_margin_top = 84
+patch_margin_right = 150
+patch_margin_bottom = 114
+mouse_filter = 2
 
-[node name="Rivet1" type="Panel" parent="TV"]
+[node name="Antenna" type="TextureRect" parent="TV"]
 layout_mode = 0
-offset_left = 26.0
-offset_top = 26.0
-offset_right = 50.0
-offset_bottom = 50.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Rivet2" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 1065.0
-offset_top = 26.0
-offset_right = 1089.0
-offset_bottom = 50.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Rivet3" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 26.0
-offset_top = 792.0
-offset_right = 50.0
-offset_bottom = 816.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Rivet4" type="Panel" parent="TV"]
-layout_mode = 0
-offset_left = 1065.0
-offset_top = 792.0
-offset_right = 1089.0
-offset_bottom = 816.0
-theme_override_styles/panel = SubResource("rivet")
-
-[node name="Star1" type="TextureRect" parent="TV"]
-layout_mode = 0
-offset_left = -44.0
-offset_top = -30.0
-offset_right = 76.0
-offset_bottom = 90.0
-texture = ExtResource("burst")
+offset_left = 378.0
+offset_top = -29.0
+offset_right = 632.0
+offset_bottom = 2.0
+texture = ExtResource("antenna")
 expand_mode = 1
-pivot_offset = Vector2(60, 60)
-modulate = Color(1, 0.9, 0.45, 1)
 
-[node name="Star2" type="TextureRect" parent="TV"]
+[node name="Logo" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 1039.0
-offset_top = -30.0
-offset_right = 1159.0
-offset_bottom = 90.0
-texture = ExtResource("burst")
+offset_left = 16.0
+offset_top = 300.0
+offset_right = 440.0
+offset_bottom = 463.0
+texture = ExtResource("logo")
 expand_mode = 1
-pivot_offset = Vector2(60, 60)
-modulate = Color(1, 0.9, 0.45, 1)
 
 [node name="Players" type="Control" parent="."]
 layout_mode = 0

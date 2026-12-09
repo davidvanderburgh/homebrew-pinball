@@ -110,6 +110,7 @@ func _read() -> void:
 	var intro: bool = not p.is_empty() and int(p.get("intro_on", 0)) == 1       # a game begins (slides/intro.gd)
 	if intro and not _intro:
 		$View/TV/Intro.play(int(p.get("number", 1)), 3.0 if int(p.get("number", 1)) == 1 else 1.5)
+		$View/TV/Menu.prepare(str(p.get("episode_menu", "")))
 		if int(p.get("number", 1)) == 1:
 			_fanfare()
 	elif _intro and not intro:

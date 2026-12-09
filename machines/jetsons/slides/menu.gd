@@ -100,6 +100,12 @@ func show_menu(menu: String, pick: int, variant: int) -> void:
 		_go(index)
 
 
+## Build the cards ahead of showing them (the intro does, under its opening flash), so the menu arrives without a pause.
+func prepare(menu: String) -> void:
+	if menu != "" and menu != _menu:
+		_build(menu)
+
+
 ## A plain list to choose from, with no opening spin: attract's challenge menu. `menu` has one entry per card.
 func show_list(menu: String, index: int, title: String, how: String) -> void:
 	_title_text = title

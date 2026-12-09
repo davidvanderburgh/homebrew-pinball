@@ -8,6 +8,14 @@ so each output frame shows what each looked like at that moment: the playfield
 on the left, the part of the display the cabinet's cut-out shows on the right.
 The display is shown pixel for pixel as it was drawn (1920x960) at 60 frames a
 second, so the clip is as sharp and as smooth as the screen itself.
+
+Each frame the display drew is used exactly once, in order: the display draws
+60 a second, so its frames ARE the clip's. Their clock times wobble by a few
+milliseconds (when each happened to be read back), and picking frames by the
+clock against a second 60-a-second clock repeats some and drops others, which
+looks like stutter the screen never had. A frame is repeated only where the
+display really did miss frames (a gap of more than a frame and a half), to
+keep the picture in step with the sound.
 With display/audio.wav (everything the display played) the clip has its sound.
 """
 import pathlib
@@ -50,15 +58,21 @@ def main(folder, out=None):
     ffmpeg = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % SIZE, "-r", str(FPS),
          "-i", "-"] + audio + ["-pix_fmt", "yuv420p", "-crf", "17", "-preset", "fast", str(out)], stdin=subprocess.PIPE)
-    fi = di = count = 0
+    fi = count = repeated = 0
     last = (None, None, None)
     field_kept = (None, None)
-    tick = 0
-    while start + tick * 1000.0 / FPS <= end:
-        when = start + tick * 1000.0 / FPS
-        tick += 1
+    shown = [d for d in display if start <= d[0] <= end]
+    step = 1000.0 / FPS
+    plan = []                           # the display frame for each frame of the clip
+    for when, dpath in shown:
+        due = (when - shown[0][0]) / step              # where the clock says this frame belongs
+        while plan and len(plan) < due - 0.6:          # the display missed frames here: hold the last one
+            plan.append(plan[-1])
+            repeated += 1
+        plan.append(dpath)
+    for tick, dpath in enumerate(plan):
+        when = shown[0][0] + tick * step
         fi, fpath = at(field, when, fi)
-        di, dpath = at(display, when, di)
         if (fpath, dpath) != last[:2]:
             if fpath != field_kept[0]:
                 field_kept = (fpath, Image.open(fpath).convert("RGB").resize((FIELD_WIDE, TALL), Image.LANCZOS))
@@ -70,9 +84,8 @@ def main(folder, out=None):
         count += 1
     ffmpeg.stdin.close()
     ffmpeg.wait()
-    drawn = len(display) / max(0.001, (display[-1][0] - display[0][0]) / 1000.0)
-    print("%dx%d, %d frames at %d a second (the display drew %.0f a second), %.0f s, %s -> %s"
-          % (SIZE + (count, FPS, drawn, count / FPS, "with sound" if audio else "no sound", out)))
+    print("%dx%d, %d frames at %d a second (%d repeated where the display missed some), %.0f s, %s -> %s"
+          % (SIZE + (count, FPS, repeated, count / FPS, "with sound" if audio else "no sound", out)))
     return out
 
 

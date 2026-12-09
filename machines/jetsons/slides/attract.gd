@@ -2,6 +2,7 @@ extends MPFSlide
 ## Attract: the logo, the show's opening on the television, and a start prompt that breathes on the score bar.
 
 var _time := 0.0
+static var _game_display: Resource      # the game's display, loaded ahead while nobody is playing
 
 
 func _ready() -> void:
@@ -12,10 +13,14 @@ func _ready() -> void:
 	$View/TV/Intro.visible = false
 	$View/TV/Initials.visible = false
 	$View/TV/Clip.show_clip(["attract", "idle"])
+	if _game_display == null:
+		ResourceLoader.load_threaded_request("res://slides/base.tscn")
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _game_display == null and ResourceLoader.load_threaded_get_status("res://slides/base.tscn") == ResourceLoader.THREAD_LOAD_LOADED:
+		_game_display = ResourceLoader.load_threaded_get("res://slides/base.tscn")     # kept, so the game finds it loaded
 	# both flippers held: the challenge menu takes the television (core/pincore/challenge.py)
 	var challenge := str(MPF.game.machine_vars.get("pincore_challenge", ""))
 	$View/TV/Menu.visible = challenge != ""

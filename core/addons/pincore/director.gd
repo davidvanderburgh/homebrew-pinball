@@ -27,6 +27,12 @@ var _folder := ""
 var _record := ""       # folder for the display's frames, or none
 var _writing := 0       # frames handed to worker threads and not yet on disk
 var _lock := Mutex.new()
+var _clock := 0.0
+var _frames := 0        # how the display itself is keeping up, printed at the end
+var _slow := 0          # frames that took over 25 ms
+var _worst := 0.0
+var _dropped := 0       # frames not saved because the writers were behind
+var _grab_ms := 0.0     # time spent reading frames back, in all
 const BACKLOG := 24     # frames that may wait to be written; past that, frames are dropped rather than slow the display
 var _sound: AudioEffectRecord      # records everything the display plays, for the clip
 
@@ -56,19 +62,42 @@ func _ready() -> void:
 	_play.call_deferred()
 
 
+func _process(delta: float) -> void:
+	if _steps.is_empty():
+		return
+	_frames += 1
+	_clock += delta
+	if delta > 0.025:
+		_slow += 1
+		print("director: slow frame, %.0f ms, %.2f s into the script" % [delta * 1000.0, _clock])
+	_worst = maxf(_worst, delta)
+
+
 ## Every frame, once it is drawn: take the picture here and let a worker thread write it.
 func _grab() -> void:
+	if OS.get_environment("PINBALL_NO_FRAMES") != "":
+		return
 	_lock.lock()
 	var waiting := _writing
 	_lock.unlock()
 	if waiting >= BACKLOG:
+		_dropped += 1
 		return
+	var began := Time.get_ticks_usec()
 	var picture := get_viewport().get_texture().get_image()
+	_grab_ms += (Time.get_ticks_usec() - began) / 1000.0
 	var path := "%s/%d.jpg" % [_record, int(Time.get_unix_time_from_system() * 1000.0)]
 	_lock.lock()
 	_writing += 1
 	_lock.unlock()
 	WorkerThreadPool.add_task(_write.bind(picture, path))
+
+
+func _write_png(picture: Image, path: String) -> void:
+	picture.save_png(path)
+	_lock.lock()
+	_writing -= 1
+	_lock.unlock()
 
 
 func _write(picture: Image, path: String) -> void:
@@ -108,9 +137,13 @@ func _play() -> void:
 				MPF.game.machine_vars[part[1]] = " ".join(part.slice(2))
 			"shot":
 				await RenderingServer.frame_post_draw
+				# written by a worker thread: saving a full-size PNG here would stop the display for a third of a second
 				var picture := get_viewport().get_texture().get_image()
-				picture.save_png("%s/%s.png" % [_folder, part[1]])
-				print("director: saved %s.png" % part[1])
+				_lock.lock()
+				_writing += 1
+				_lock.unlock()
+				WorkerThreadPool.add_task(_write_png.bind(picture, "%s/%s.png" % [_folder, part[1]]))
+				print("director: saving %s.png" % part[1])
 			_:
 				push_error("director: unknown step '%s'" % line)
 	if _sound:
@@ -121,7 +154,9 @@ func _play() -> void:
 			print("director: saved audio.wav, %.1f s" % mix.get_length())
 	if _record != "":
 		RenderingServer.frame_post_draw.disconnect(_grab)
-		while _writing > 0:                      # let the last frames reach the disk
-			await get_tree().process_frame
+	while _writing > 0:                          # let the last pictures reach the disk
+		await get_tree().process_frame
+	print("director: %d frames drawn, %d over 25 ms, slowest %.0f ms; %d not saved; reading frames back took %.1f ms each"
+			% [_frames, _slow, _worst * 1000.0, _dropped, _grab_ms / maxf(1.0, _frames)])
 	get_tree().notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()

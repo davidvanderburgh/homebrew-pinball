@@ -13,6 +13,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	$View/TV/Boards.tick(delta, str(MPF.game.machine_vars.get("pincore_records", "")))
 	var beat := 0.5 + 0.5 * sin(_time * 3.0)
 	$View/Bar/P1/Text.modulate = Color(1, 1, 1, 0.55 + 0.45 * beat)
 	$View/Bar/P2/Text.modulate = $View/Bar/P1/Text.modulate

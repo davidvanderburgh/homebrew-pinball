@@ -40,6 +40,7 @@ from mpf.core.mode import Mode
 from pincore.bonus import listen as bonus_listen
 from pincore.dice import dice
 from pincore.lamps import flash
+from pincore.records import listen as records_listen
 from pincore.shaker import listen as shaker_listen, shake
 from pincore.voice import fx, listen as voice_listen, say
 
@@ -55,6 +56,7 @@ class Picker(Mode):
 
     def mode_init(self):
         bonus_listen(self.machine)
+        records_listen(self.machine)
         shaker_listen(self.machine)
         voice_listen(self.machine)
 

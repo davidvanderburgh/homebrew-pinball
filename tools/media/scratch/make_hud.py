@@ -15,6 +15,8 @@ HEAD = '''[gd_scene format=3]
 [ext_resource type="Script" path="res://slides/view.gd" id="view"]
 [ext_resource type="Script" path="res://slides/menu.gd" id="menu"]
 [ext_resource type="Script" path="res://slides/bonus.gd" id="bonus"]
+[ext_resource type="Script" path="res://slides/initials.gd" id="initials"]
+[ext_resource type="Script" path="res://slides/boards.gd" id="boards"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -251,6 +253,24 @@ def television(s):
     s.label("TotalHead", "TV/Bonus", 0, vh - 178, vw + 8, 40, 26, "BONUS", TEAL)
     s.label("Total", "TV/Bonus", 0, vh - 146, vw + 8, 120, 96, "0", YELLOW, 1, "block", 12)
     rect(s, "Flash", "TV/Bonus", 0, 0, vw + 8, vh + 8, "1, 1, 1, 0")
+    # a record: the player enters three initials (slides/initials.gd)
+    s.node("Initials", "Control", "TV", left - 4, top - 4, vw + 8, vh + 8, 'clip_contents = true\nvisible = false\nscript = ExtResource("initials")\n')
+    s.picture("Back", "TV/Initials", -150, -115, vw + 510, (vw + 510) * 1080 / 1920.0, "menu_back")
+    rect(s, "Dim", "TV/Initials", 0, 0, vw + 8, vh + 8, "0.03, 0.05, 0.18, 0.62")
+    s.label("Title", "TV/Initials", 0, 10, vw + 8, 70, 54, "New record!", ORANGE, 1, "hand")
+    s.label("Who", "TV/Initials", 0, 84, vw + 8, 50, 38, "", CREAM, 1, "block", 8)
+    s.label("Boards", "TV/Initials", 60, 138, vw - 112, 84, 26, "", TEAL, 1, "block", 0, True)
+    for n in range(3):
+        lx = (vw + 8) / 2 - 240 + n * 170
+        s.label("L%d" % (n + 1), "TV/Initials", lx, 236, 140, 190, 170, "", YELLOW, 1, "block", 14)
+        rect(s, "U%d" % (n + 1), "TV/Initials", lx + 10, 430, 120, 10, "1, 0.86, 0.3, 1")
+    s.label("Hint", "TV/Initials", 0, vh - 96, vw + 8, 80, 23, "FLIPPERS CHANGE THE LETTER\nLAUNCH ENTERS IT", TEAL)
+    # attract: the high score boards take turns with the opening (slides/boards.gd)
+    s.node("Boards", "Control", "TV", left - 4, top - 4, vw + 8, vh + 8, 'clip_contents = true\nvisible = false\nscript = ExtResource("boards")\n')
+    s.picture("Back", "TV/Boards", -150, -115, vw + 510, (vw + 510) * 1080 / 1920.0, "menu_back")
+    rect(s, "Dim", "TV/Boards", 0, 0, vw + 8, vh + 8, "0.03, 0.05, 0.18, 0.62")
+    s.label("Title", "TV/Boards", 0, 14, vw + 8, 76, 56, "", ORANGE, 1, "hand")
+    s.node("Rows", "Control", "TV/Boards", 70, 130, vw - 132, 400)
     nine(s, "Set", "TV", 0, 0, wide, TV_H, "tvframe", TV_CORNER)
     s.picture("Antenna", "TV", (wide - 208) / 2, -58, 208, 64, "antenna")
     return (1920 - wide) / 2

@@ -13,7 +13,7 @@
 switches:
   # cabinet
   s_start:            {label: Start button, tags: start}                # stock cab 12
-  s_launch:           {label: Launch button}                            # stock cab 2
+  s_launch:           {label: Launch button, tags: launch}                          # stock cab 2
   s_flipper_left:     {label: Left flipper button, tags: left_flipper}  # stock cab 4
   s_flipper_right:    {label: Right flipper button, tags: right_flipper}  # stock cab 3
   s_tilt:             {label: Tilt bob, tags: tilt_warning}             # stock cab 8

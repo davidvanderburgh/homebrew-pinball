@@ -84,6 +84,10 @@ func _seats(up: int, playing: int) -> void:
 
 
 func _read() -> void:
+	var asking := str(MPF.game.machine_vars.get("pincore_initials", ""))       # a record: initials are being entered
+	$View/TV/Initials.visible = asking != ""
+	if asking != "":
+		$View/TV/Initials.show_entry(asking)
 	var p: Dictionary = MPF.game.player
 	if p.is_empty():
 		return
@@ -93,6 +97,8 @@ func _read() -> void:
 
 	_menu(p)
 	var counting: bool = int(p.get("bonus_on", 0)) == 1
+	if counting or asking != "":                 # these take the whole picture
+		$View/TV/Menu.visible = false
 	$View/TV/Bonus.visible = counting
 	if counting:
 		$View/TV/Bonus.show_bonus(str(p.get("bonus_lines", "")), int(p.get("bonus_step", 0)), int(p.get("bonus_x", 1)), int(p.get("bonus_total", 0)))

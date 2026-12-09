@@ -12,6 +12,7 @@ extends Node
 ##   event some_event     post an MPF event
 ##   score player value   show this score for a player (the display's copy only)
 ##   show player name value   show this value for a player (the display's copy only)
+##   machine name value   show this machine value (the display's copy only; the value may have spaces)
 ##   shot name            save the display as <PINBALL_SHOTS>/name.png
 ##
 ## With PINBALL_RECORD naming a folder it also saves every frame the display
@@ -102,6 +103,9 @@ func _play() -> void:
 			"show":
 				# show <player> <name> <value>: the display's copy of any player value, for pictures
 				MPF.game.players[int(part[1]) - 1][part[2]] = part[3]
+			"machine":
+				# machine <name> <value...>: the display's copy of a machine value, for pictures
+				MPF.game.machine_vars[part[1]] = " ".join(part.slice(2))
 			"shot":
 				await RenderingServer.frame_post_draw
 				var picture := get_viewport().get_texture().get_image()

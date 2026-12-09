@@ -201,6 +201,52 @@ class TestBonus(EpisodeCase):
         self.assertEqual(0, self.player["bonus_on"])
 
 
+class TestRecords(EpisodeCase):
+
+    def end_the_game(self):
+        for _ in range(3):
+            if self.machine.game.player["episode_choosing"] == 1 or self.machine.playfield.balls == 0:
+                self.hit_and_release_switch("s_launch")
+                self.advance_time_and_run(5)
+            self.drain()
+            self.advance_time_and_run(4)
+
+    def test_a_record_asks_for_initials_and_goes_on_both_boards(self):
+        import json
+        mode = self.begin(1)                                                 # Shopping Spree
+        self.play_out(mode)
+        records = self.machine.pincore_records
+        self.assertEqual({"shopping"}, set(self.player["records_best"]))
+        self.end_the_game()
+        asking = self.machine.variables.get_machine_var("pincore_initials")
+        self.assertTrue(asking.startswith("1|A__|0|GRAND CHAMPION, SHOPPING SPREE"), asking)
+        self.assertIsNotNone(self.machine.game)                              # the game waits
+        self.tap("s_flipper_right", 0.1)                                     # B
+        self.tap("s_launch", 0.1)
+        self.tap("s_flipper_left", 0.1)                                      # starts where the last was: B, back to A
+        self.tap("s_launch", 0.1)
+        self.assertEqual("1|BAA|2|GRAND CHAMPION, SHOPPING SPREE", self.machine.variables.get_machine_var("pincore_initials"))
+        self.tap("s_launch", 2)
+        self.assertEqual("", self.machine.variables.get_machine_var("pincore_initials"))
+        self.assertIsNone(self.machine.game)
+        boards = json.loads(self.machine.variables.get_machine_var("pincore_records"))
+        self.assertEqual("BAA", boards["grand"][0][0])
+        self.assertEqual("SHOPPING SPREE", boards["modes"]["shopping"]["title"])
+        self.assertEqual("BAA", boards["modes"]["shopping"]["top"][0][0])
+        self.assertGreaterEqual(boards["modes"]["shopping"]["top"][0][1], 10000000)
+        self.assertFalse(records.makes("shopping", 0))
+        self.assertTrue(records.makes("grand", 1))                           # the board has room
+
+    def test_initials_left_alone_are_entered_after_thirty_seconds(self):
+        self.begin(0)
+        self.tap("s_ramp", 0.2)
+        self.end_the_game()
+        self.assertNotEqual("", self.machine.variables.get_machine_var("pincore_initials"))
+        self.advance_time_and_run(32)
+        self.assertIsNone(self.machine.game)
+        self.assertEqual("AAA", self.machine.pincore_records.boards["grand"][0][0])
+
+
 class TestMultiballs(EpisodeCase):
     """The three wizard multiballs and the finale: each is reached by winning the episode before it."""
 

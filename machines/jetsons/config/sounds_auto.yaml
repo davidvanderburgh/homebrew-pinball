@@ -3,6 +3,8 @@
 # Written by tools/media/sounds.py from sounds.yaml. Do not edit: change sounds.yaml and re-run it.
 sound_player:
   play_music_main: {music_main: {bus: music, loops: -1}}
+  play_music_attract: {music_attract: {bus: music, loops: -1}}
+  play_music_ready: {music_ready: {bus: music, loops: -1}}
   play_music_bed_1: {music_bed_1: {bus: music, loops: -1}}
   play_music_bed_2: {music_bed_2: {bus: music, loops: -1}}
   play_music_bed_3: {music_bed_3: {bus: music, loops: -1}}
@@ -38,85 +40,85 @@ sound_player:
   play_jackpot_4: {jackpot_4: {bus: effects}}
   play_jackpot_5: {jackpot_5: {bus: effects}}
   play_fanfare_1: {fanfare_1: {bus: effects}}
-  play_bravo_1: {bravo_1: {bus: voice}}
-  play_bravo_2: {bravo_2: {bus: voice}}
-  play_george_1: {george_1: {bus: voice}}
-  play_george_2: {george_2: {bus: voice}}
-  play_george_3: {george_3: {bus: voice}}
-  play_george_4: {george_4: {bus: voice}}
-  play_george_5: {george_5: {bus: voice}}
-  play_george_6: {george_6: {bus: voice}}
-  play_george_7: {george_7: {bus: voice}}
-  play_george_8: {george_8: {bus: voice}}
-  play_george_9: {george_9: {bus: voice}}
-  play_george_10: {george_10: {bus: voice}}
-  play_jane_1: {jane_1: {bus: voice}}
-  play_jane_2: {jane_2: {bus: voice}}
-  play_jane_3: {jane_3: {bus: voice}}
-  play_jane_4: {jane_4: {bus: voice}}
-  play_jane_5: {jane_5: {bus: voice}}
-  play_jane_6: {jane_6: {bus: voice}}
-  play_jane_7: {jane_7: {bus: voice}}
-  play_jane_8: {jane_8: {bus: voice}}
-  play_judy_1: {judy_1: {bus: voice}}
-  play_judy_2: {judy_2: {bus: voice}}
-  play_judy_3: {judy_3: {bus: voice}}
-  play_judy_4: {judy_4: {bus: voice}}
-  play_judy_5: {judy_5: {bus: voice}}
-  play_judy_6: {judy_6: {bus: voice}}
-  play_judy_7: {judy_7: {bus: voice}}
-  play_judy_8: {judy_8: {bus: voice}}
-  play_elroy_1: {elroy_1: {bus: voice}}
-  play_elroy_2: {elroy_2: {bus: voice}}
-  play_elroy_3: {elroy_3: {bus: voice}}
-  play_elroy_4: {elroy_4: {bus: voice}}
-  play_elroy_5: {elroy_5: {bus: voice}}
-  play_elroy_6: {elroy_6: {bus: voice}}
-  play_elroy_7: {elroy_7: {bus: voice}}
-  play_elroy_8: {elroy_8: {bus: voice}}
-  play_astro_1: {astro_1: {bus: voice}}
-  play_astro_2: {astro_2: {bus: voice}}
-  play_astro_3: {astro_3: {bus: voice}}
-  play_astro_4: {astro_4: {bus: voice}}
-  play_astro_5: {astro_5: {bus: voice}}
-  play_astro_6: {astro_6: {bus: voice}}
-  play_astro_7: {astro_7: {bus: voice}}
-  play_astro_8: {astro_8: {bus: voice}}
-  play_rosie_1: {rosie_1: {bus: voice}}
-  play_rosie_2: {rosie_2: {bus: voice}}
-  play_rosie_3: {rosie_3: {bus: voice}}
-  play_rosie_4: {rosie_4: {bus: voice}}
-  play_rosie_5: {rosie_5: {bus: voice}}
-  play_rosie_6: {rosie_6: {bus: voice}}
-  play_rosie_7: {rosie_7: {bus: voice}}
-  play_rosie_8: {rosie_8: {bus: voice}}
-  play_orbitty_1: {orbitty_1: {bus: voice}}
-  play_orbitty_2: {orbitty_2: {bus: voice}}
-  play_orbitty_3: {orbitty_3: {bus: voice}}
-  play_orbitty_4: {orbitty_4: {bus: voice}}
-  play_orbitty_5: {orbitty_5: {bus: voice}}
-  play_orbitty_6: {orbitty_6: {bus: voice}}
-  play_cheer_1: {cheer_1: {bus: voice}}
-  play_cheer_2: {cheer_2: {bus: voice}}
-  play_cheer_3: {cheer_3: {bus: voice}}
-  play_cheer_4: {cheer_4: {bus: voice}}
-  play_cheer_5: {cheer_5: {bus: voice}}
-  play_cheer_6: {cheer_6: {bus: voice}}
-  play_cheer_7: {cheer_7: {bus: voice}}
-  play_cheer_8: {cheer_8: {bus: voice}}
-  play_cheer_9: {cheer_9: {bus: voice}}
-  play_cheer_10: {cheer_10: {bus: voice}}
-  play_cheer_11: {cheer_11: {bus: voice}}
-  play_cheer_12: {cheer_12: {bus: voice}}
-  play_cheer_13: {cheer_13: {bus: voice}}
-  play_cheer_14: {cheer_14: {bus: voice}}
-  play_cheer_15: {cheer_15: {bus: voice}}
-  play_cheer_16: {cheer_16: {bus: voice}}
-  play_groan_1: {groan_1: {bus: voice}}
-  play_groan_2: {groan_2: {bus: voice}}
-  play_groan_3: {groan_3: {bus: voice}}
-  play_groan_4: {groan_4: {bus: voice}}
-  play_groan_5: {groan_5: {bus: voice}}
-  play_groan_6: {groan_6: {bus: voice}}
-  play_groan_7: {groan_7: {bus: voice}}
-  play_groan_8: {groan_8: {bus: voice}}
+  play_bravo_1: {bravo_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_bravo_2: {bravo_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_1: {george_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_2: {george_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_3: {george_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_4: {george_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_5: {george_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_6: {george_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_7: {george_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_8: {george_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_9: {george_9: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_george_10: {george_10: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_1: {jane_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_2: {jane_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_3: {jane_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_4: {jane_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_5: {jane_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_6: {jane_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_7: {jane_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_jane_8: {jane_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_1: {judy_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_2: {judy_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_3: {judy_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_4: {judy_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_5: {judy_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_6: {judy_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_7: {judy_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_judy_8: {judy_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_1: {elroy_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_2: {elroy_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_3: {elroy_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_4: {elroy_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_5: {elroy_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_6: {elroy_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_7: {elroy_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_elroy_8: {elroy_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_1: {astro_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_2: {astro_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_3: {astro_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_4: {astro_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_5: {astro_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_6: {astro_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_7: {astro_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_astro_8: {astro_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_1: {rosie_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_2: {rosie_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_3: {rosie_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_4: {rosie_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_5: {rosie_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_6: {rosie_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_7: {rosie_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_rosie_8: {rosie_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_orbitty_1: {orbitty_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_orbitty_2: {orbitty_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_orbitty_3: {orbitty_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_orbitty_4: {orbitty_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_orbitty_5: {orbitty_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_orbitty_6: {orbitty_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_1: {cheer_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_2: {cheer_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_3: {cheer_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_4: {cheer_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_5: {cheer_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_6: {cheer_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_7: {cheer_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_8: {cheer_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_9: {cheer_9: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_10: {cheer_10: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_11: {cheer_11: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_12: {cheer_12: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_13: {cheer_13: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_14: {cheer_14: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_15: {cheer_15: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_cheer_16: {cheer_16: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_1: {groan_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_2: {groan_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_3: {groan_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_4: {groan_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_5: {groan_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_6: {groan_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_7: {groan_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_groan_8: {groan_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}

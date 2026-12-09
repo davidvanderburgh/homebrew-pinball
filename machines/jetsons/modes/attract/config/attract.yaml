@@ -4,3 +4,7 @@
 
 slide_player:
   mode_attract_started: attract
+
+# its own music while nobody is playing
+event_player:
+  mode_attract_started: play_music_attract

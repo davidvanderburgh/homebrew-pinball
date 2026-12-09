@@ -8,8 +8,13 @@
 # PROVISIONAL: the stock effects are picked by name and length and the show lines by their wording.
 # Listen, and delete or swap what does not fit.
 
+# Music: ten different stock tracks (compared by ear-free measurement: none of these is a copy of another).
+#   main      between episodes            attract   before a game
+#   ready     an episode is lit           bed_1..7  one per episode, George to Orbitty
 music:
   music_main:         {stock: SFX/_FZ/ZMA.wav}
+  music_attract:      {stock: SFX/_FZ/ZM0.wav}
+  music_ready:        {stock: SFX/_FZ/ZM2.wav}
   music_bed_1:        {stock: SFX/_FZ/ZBA.wav}
   music_bed_2:        {stock: SFX/_FZ/ZBB.wav}
   music_bed_3:        {stock: SFX/_FZ/ZBC.wav}

@@ -49,6 +49,7 @@ event_player:
     shake: {seconds: 0.4}
     fx: {group: lit}
     say: {group: cheer, gap: 0}
+    play_music_ready: {}
   # varied sounds (core/pincore/voice.py): a different one of the group each time
   s_target_g1_active:
     fx: {group: hit}

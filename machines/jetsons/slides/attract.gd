@@ -11,4 +11,5 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	var beat := 0.5 + 0.5 * sin(_time * 3.0)
-	$Start/Text.modulate = Color(1, 1, 1, 0.55 + 0.45 * beat)
+	$Players/P1/Text.modulate = Color(1, 1, 1, 0.55 + 0.45 * beat)
+	$Players/P2/Text.modulate = $Players/P1/Text.modulate

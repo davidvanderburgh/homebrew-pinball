@@ -1,7 +1,7 @@
 extends MPFSlide
 ## The Jetsons HUD, a space-age console:
-##   score screens   one per player along the bottom; the player at the
-##                   flippers has the big, lit one
+##   score console   one console along the bottom with a screen built in for
+##                   each player; the player at the flippers has the lit one
 ##   info monitor    George's six buttons, or the running episode
 ##   status pod      ball and episodes won, hanging from the top
 ##   television      clips from the show
@@ -14,9 +14,6 @@ const DIM_TEXT := Color(0.5, 0.62, 0.8)
 const BUTTON_OFF := Color(0.42, 0.45, 0.62)
 const GLASS := Color(0.04, 0.08, 0.22)
 const GLASS_UP := Color(1.0, 0.86, 0.3)       # the lit screen of the player who is up
-const SEAT_WIDE := 560.0        # a score screen at full size, as the scene draws it
-const SMALL := 0.7              # the size of the screens of players who are waiting
-const FLOOR := 1074.0           # where the screens stand
 
 var _since := 1.0
 var _time := 0.0
@@ -25,7 +22,7 @@ var _up := 1            # the player at the flippers
 
 func _ready() -> void:
 	$TV/Clip.show_clip(["idle"])
-	_seats(1, 1, 1.0)
+	_seats(1, 1)
 
 
 func _process(delta: float) -> void:
@@ -36,38 +33,32 @@ func _process(delta: float) -> void:
 		_read()
 	for n in range(1, 7):
 		$Info/George/Buttons.get_node("B%d/Burst" % n).rotation = _time * 0.5 + n
-	_seats(_up, MPF.game.players.size(), clampf(delta * 10.0, 0.0, 1.0))
+	_seats(_up, MPF.game.players.size())
 
 
-## Stand the four score screens along the console: the one that is up full size, the rest small.
-func _seats(up: int, playing: int, ease: float) -> void:
-	var gap := (1920.0 - SEAT_WIDE - 3.0 * SEAT_WIDE * SMALL) / 5.0
-	var x := gap
+## Light the score screen of the player who is up; the console's other three stay dark.
+func _seats(up: int, playing: int) -> void:
 	for n in range(1, 5):
-		var seat: Control = $Players.get_node("P%d" % n)
+		var glass: ColorRect = $Players.get_node("P%d" % n)
+		var star: TextureRect = $Players.get_node("Star%d" % n)
 		var is_up := n == up
 		var in_game := n <= playing
-		var size_now := 1.0 if is_up else SMALL
-		var wide := SEAT_WIDE * size_now
-		# the scene draws each seat SEAT_WIDE wide and scales it about its bottom centre
-		seat.position.x = lerpf(seat.position.x, x + wide / 2.0 - SEAT_WIDE / 2.0, ease)
-		seat.position.y = FLOOR - seat.size.y
-		seat.scale = seat.scale.lerp(Vector2(size_now, size_now), ease)
-		x += wide + gap
-		seat.get_node("Glass").color = GLASS_UP if is_up else GLASS
-		seat.modulate = Color(1, 1, 1) if in_game else Color(0.72, 0.76, 0.86)
-		var num: Label = seat.get_node("Num")
-		var score: Label = seat.get_node("Score")
+		glass.color = GLASS_UP if is_up else GLASS
+		star.visible = is_up
+		star.rotation = _time * 0.8
+		var num: Label = glass.get_node("Num")
+		var score: Label = glass.get_node("Score")
 		num.add_theme_color_override("font_color", NAVY if is_up else TEAL)
-		score.add_theme_color_override("font_color", NAVY if is_up else CREAM)
+		num.modulate.a = 1.0 if in_game else 0.45
 		if in_game:
 			score.text = _commas(int(MPF.game.players[n - 1].get("score", 0)))
-			score.add_theme_font_size_override("font_size", 84 if score.text.length() <= 9 else 64)
+			var big := 92 if is_up else 58
+			score.add_theme_font_size_override("font_size", big if score.text.length() <= 7 else big * 3 / 4)
+			score.add_theme_color_override("font_color", NAVY if is_up else CREAM)
 		else:
 			score.text = "PRESS START" if playing > 0 and n == playing + 1 else ""
 			score.add_theme_color_override("font_color", DIM_TEXT)
-			score.add_theme_font_size_override("font_size", 50)
-
+			score.add_theme_font_size_override("font_size", 40)
 
 func _read() -> void:
 	var p: Dictionary = MPF.game.player

@@ -32,6 +32,7 @@ player_vars:
   profile_entry: {initial_value: '', value_type: str}
   profile_choosing: {initial_value: 0}
   trophy_last: {initial_value: '', value_type: str}       # NAME|text of the last trophy won
+  intro_on: {initial_value: 0}                            # 1 while a player's intro plays (pincore.picker)
   challenge: {initial_value: 0}                           # 1 in a challenge game (pincore.challenge)
   coop: {initial_value: 0}                                # 1 in a co-op game (pincore.picker)
   bonus_on: {initial_value: 0}                            # 1 while the end-of-ball bonus is counted (pincore.bonus)

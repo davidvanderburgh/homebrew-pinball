@@ -235,3 +235,5 @@ light_player:
 show_player:
   george_complete:
     characters_chase: {loops: 2, priority: 20}
+  game_intro:                 # a game begins: the characters chase round while the title plays
+    characters_chase: {loops: 3, priority: 20}

@@ -18,6 +18,7 @@ HEAD = '''[gd_scene format=3]
 [ext_resource type="Script" path="res://slides/initials.gd" id="initials"]
 [ext_resource type="Script" path="res://slides/boards.gd" id="boards"]
 [ext_resource type="Script" path="res://slides/who.gd" id="who"]
+[ext_resource type="Script" path="res://slides/intro.gd" id="intro"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -266,6 +267,13 @@ def television(s):
         s.label("L%d" % (n + 1), "TV/Initials", lx, 236, 140, 190, 170, "", YELLOW, 1, "block", 14)
         rect(s, "U%d" % (n + 1), "TV/Initials", lx + 10, 430, 120, 10, "1, 0.86, 0.3, 1")
     s.label("Hint", "TV/Initials", 0, vh - 96, vw + 8, 80, 23, "FLIPPERS CHANGE THE LETTER\nLAUNCH ENTERS IT", TEAL)
+    # a game begins: the logo bursts in over the opening (slides/intro.gd)
+    s.node("Intro", "Control", "TV", left - 4, top - 4, vw + 8, vh + 8, 'clip_contents = true\nvisible = false\nscript = ExtResource("intro")\n')
+    rect(s, "Dim", "TV/Intro", 0, 0, vw + 8, vh + 8, "0.03, 0.05, 0.18, 0.45")
+    s.picture("Burst", "TV/Intro", (vw + 8) / 2 - 300, (vh + 8) / 2 - 320, 600, 600, "burst")
+    s.picture("Logo", "TV/Intro", (vw + 8) / 2 - 330, (vh + 8) / 2 - 190, 660, 300, "logo", "stretch_mode = 5\n")
+    s.label("Who", "TV/Intro", 0, (vh + 8) / 2 + 150, vw + 8, 70, 56, "", YELLOW, 1, "block", 12)
+    rect(s, "Flash", "TV/Intro", 0, 0, vw + 8, vh + 8, "1, 1, 1, 0")
     # a saved player says who they are (slides/who.gd)
     s.node("Who", "Control", "TV", left - 4, top - 4, vw + 8, vh + 8, 'clip_contents = true\nvisible = false\nscript = ExtResource("who")\n')
     s.picture("Back", "TV/Who", -150, -115, vw + 510, (vw + 510) * 1080 / 1920.0, "menu_back")

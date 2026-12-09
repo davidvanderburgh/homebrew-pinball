@@ -52,6 +52,38 @@ class EpisodeCase(SpaceCarCase):
         self.fail("%s never ended" % mode)
 
 
+class TestIntro(EpisodeCase):
+
+    def test_a_game_opens_with_an_intro_before_the_choice(self):
+        self.home()
+        self.machine.pincore_skill_off = True
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1.5)
+        self.assertEqual(1, self.player["intro_on"])
+        self.assertEqual(0, self.player["episode_choosing"])                 # not yet
+        self.advance_time_and_run(2)
+        self.assertEqual(0, self.player["intro_on"])
+        self.assertEqual(1, self.player["episode_choosing"])
+
+    def test_launching_cuts_the_intro_short(self):
+        self.home()
+        self.machine.pincore_skill_off = True
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1.5)
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.assertEqual(0, self.player["intro_on"])
+        self.assertEqual(1, self.player["episode_on"])                       # straight into the episode it landed on
+        self.assertEqual(1, self.machine.playfield.balls)
+
+    def test_the_intro_is_once_a_player_not_every_ball(self):
+        self.begin(0)
+        self.drain()
+        self.advance_time_and_run(4)
+        self.assertEqual(2, self.player.ball)
+        self.assertEqual(0, self.player["intro_on"])
+
+
 class TestChoosing(EpisodeCase):
 
     def test_the_flippers_step_through_every_episode_before_the_first_launch(self):

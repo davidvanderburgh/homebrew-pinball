@@ -184,7 +184,8 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <div class=two>
 <div><h2>Starting a ball</h2>
 <ul>
-<li><b>Choosing your episode.</b> Before a player's first launch the set tunes in: static on every card for under two seconds, landing on an episode drawn at random.</li>
+<li><b>The intro.</b> A game opens with the title, a fanfare, a rumble and a light show for three seconds. Launching skips it.</li>
+<li><b>Choosing your episode.</b> Then the set tunes in: static on every card for under two seconds, landing on an episode drawn at random.</li>
 <li><b>Flippers</b> step through all the episodes. <b>Launch</b> starts the one showing.</li>
 <li><b>Both flippers together</b> lock the choice in without launching. Both again lets go. %(lock)s seconds untouched locks it too.</li>
 <li><b>Always in an episode.</b> When one ends, the next character not yet lit starts by itself three seconds later, with one of that character's two episodes drawn at random.</li>

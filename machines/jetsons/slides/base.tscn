@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://slides/initials.gd" id="initials"]
 [ext_resource type="Script" path="res://slides/boards.gd" id="boards"]
 [ext_resource type="Script" path="res://slides/who.gd" id="who"]
+[ext_resource type="Script" path="res://slides/intro.gd" id="intro"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -626,6 +627,70 @@ text = "FLIPPERS CHANGE THE LETTER
 LAUNCH ENTERS IT"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Intro" type="Control" parent="View/TV"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 31.0
+offset_right = 886.0
+offset_bottom = 671.0
+clip_contents = true
+visible = false
+script = ExtResource("intro")
+
+[node name="Dim" type="ColorRect" parent="View/TV/Intro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 850.0
+offset_bottom = 640.0
+color = Color(0.03, 0.05, 0.18, 0.45)
+
+[node name="Burst" type="TextureRect" parent="View/TV/Intro"]
+layout_mode = 0
+offset_left = 125.0
+offset_top = 0.0
+offset_right = 725.0
+offset_bottom = 600.0
+texture = ExtResource("burst")
+expand_mode = 1
+
+[node name="Logo" type="TextureRect" parent="View/TV/Intro"]
+layout_mode = 0
+offset_left = 95.0
+offset_top = 130.0
+offset_right = 755.0
+offset_bottom = 430.0
+texture = ExtResource("logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Who" type="Label" parent="View/TV/Intro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 470.0
+offset_right = 850.0
+offset_bottom = 540.0
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 56
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_constants/outline_size = 12
+theme_override_colors/font_shadow_color = Color(0, 0.04, 0.15, 0.5)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 6
+theme_override_constants/shadow_outline_size = 12
+
+[node name="Flash" type="ColorRect" parent="View/TV/Intro"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 850.0
+offset_bottom = 640.0
+color = Color(1, 1, 1, 0)
 
 [node name="Who" type="Control" parent="View/TV"]
 layout_mode = 0

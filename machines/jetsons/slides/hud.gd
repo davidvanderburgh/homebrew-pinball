@@ -26,6 +26,7 @@ var _said := ""         # what the last card announced
 var _won := -1          # episodes won when last looked
 var _value := 0         # the running episode's value when last looked
 var _title := ""        # and its title
+var _intro := false     # the intro is playing
 var _trophies := ""     # "player:trophies won this game" when last looked
 var _skills := ""       # "player:skill shots made" when last looked
 var _card_tween: Tween
@@ -103,6 +104,12 @@ func _read() -> void:
 	elif entry != "":
 		$View/TV/Initials.show_entry("%d|%s|NEW PLAYER" % [int(p.get("number", 1)), entry], "Your initials",
 				"FLIPPERS CHANGE THE LETTER\nBOTH TOGETHER ENTER IT")
+	var intro: bool = not p.is_empty() and int(p.get("intro_on", 0)) == 1       # a game begins (slides/intro.gd)
+	if intro and not _intro:
+		$View/TV/Intro.play(int(p.get("number", 1)), 3.0 if int(p.get("number", 1)) == 1 else 1.5)
+	elif _intro and not intro:
+		$View/TV/Intro.stop()
+	_intro = intro
 	if picking:
 		asking = "picking"                           # the picture is taken: no menu, no bonus under it
 	if p.is_empty():

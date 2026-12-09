@@ -9,6 +9,7 @@ func _ready() -> void:
 	$View/TV/Menu.visible = false
 	$View/TV/Bonus.visible = false
 	$View/TV/Who.visible = false
+	$View/TV/Intro.visible = false
 	$View/TV/Initials.visible = false
 	$View/TV/Clip.show_clip(["attract", "idle"])
 

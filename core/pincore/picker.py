@@ -15,6 +15,10 @@ episodes, and its wizard modes:
       boost: 2000000
 
 and uses this class as its code. Then, for each player:
+  - their first ball opens with an INTRO: a fanfare, a rumble, a flash of every
+    insert and the event `game_intro` (for a light show), while the display
+    shows the game's title for INTRO seconds (player value intro_on; the first
+    player's is the long one). Launching the ball cuts it short;
   - before their first ball is launched they CHOOSE an episode: the choice
     starts on one drawn at random (the display spins to it for under two
     seconds, so none is favoured), then the flippers step through every episode of every character,
@@ -68,6 +72,7 @@ SHARED_PER_MODE = ("state", "stage", "picks", "resumes", "memory", "value")
 SHARED = ("episodes_won", "episodes_done", "episode_pick", "episode_variant", "episode_chosen", "episode_next")
 BLINK = 0.3            # seconds a lamp is on, then off
 PAUSE = 3.0            # seconds between one episode ending and the next starting
+INTRO = 3.0            # seconds the first player's intro lasts; the others get half
 TICKS = (0, 80, 170, 270, 380, 510, 660, 840, 1060, 1340, 1700)      # ms: the opening spin's clicks, slowing
 BOTH = 0.6             # seconds: a second flipper this soon after the first, with the first still held, is "both"
 SPIN = 1800            # ms the display's opening spin takes: the flippers do not choose until it has landed
@@ -178,6 +183,21 @@ class Picker(Mode):
         self._phase = False
         self._paint()
         self.delay.add(int(BLINK * 1000), self._blink, "picker_blink")
+        if self.player["intro_seen"] != 1:            # this player's first ball: the intro, then the rest
+            self.player["intro_seen"] = 1
+            self.player["intro_on"] = 1
+            fx(self.machine, "fanfare")
+            shake(self.machine, 0.7)
+            flash(self.machine, "insert", "white", times=6, ms=90)
+            self.machine.events.post("game_intro", player=self.player.number)
+            first = self.player.number == 1
+            self.delay.add(int(INTRO * 1000 * (1.0 if first else 0.5)), self._after_intro, "picker_intro")
+        else:
+            self._after_intro()
+
+    def _after_intro(self):
+        self.delay.remove("picker_intro")
+        self.player["intro_on"] = 0
         players = self.machine.pincore_players
         if players.wants(self.player):                # a saved player says who they are first (pincore.players)
             players.choose(self.player, self._enter)
@@ -206,6 +226,7 @@ class Picker(Mode):
         self.delay.remove("picker_next")
         self.delay.remove("picker_spin")
         self.delay.remove("picker_lock")
+        self.delay.remove("picker_intro")
         for n in range(len(TICKS)):
             self.delay.remove("picker_tick_%d" % n)
         for entry in self.episodes + self.wizards:
@@ -292,6 +313,8 @@ class Picker(Mode):
         self._paint()
 
     def _chosen(self, **kwargs):
+        if self.player["intro_on"] == 1:              # launched during the intro: cut it short and go
+            self._after_intro()
         if self.player["episode_choosing"] != 1:
             return
         self.player["episode_choosing"] = 0

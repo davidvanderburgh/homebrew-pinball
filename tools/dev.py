@@ -48,6 +48,9 @@ def app_window(url, title_size=(1560, 940)):
     # msImplicitSignin: without it Edge signs a new profile in to the Windows account and says so in a pop-up
     return subprocess.Popen([edge, "--app=" + url, "--user-data-dir=" + profile, "--no-first-run",
                              "--no-default-browser-check", "--disable-extensions", "--disable-features=msImplicitSignin",
+                             # keep it running at full speed behind the game window: it is watched, not clicked
+                             "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+                             "--disable-backgrounding-occluded-windows",
                              "--window-size=%d,%d" % title_size],
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -69,7 +72,7 @@ def main(argv):
         out, link = assemble(game, ROOT / "build" / ("dev-%d" % base)), "playfield_alt"
         (out / "config" / "playfield_alt.yaml").write_text(
             (project / "config" / "playfield_view.yaml").read_text().replace("5050", str(base)).replace("5052", str(field_port)))
-    logs = ROOT / "build" / "dev"
+    logs = ROOT / "build" / ("dev" if base == 5050 else "dev-%d-logs" % base)      # a second session never writes the first one's logs
     logs.mkdir(parents=True, exist_ok=True)
     running = []
     override = project / "override.cfg"

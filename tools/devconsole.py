@@ -293,7 +293,7 @@ input.sel { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); b
 .pf-status .txt { font: 12px var(--mono); color: var(--ink-2); white-space: pre; }
 .pf-stagewrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; padding: 8px; }
 .pf-stage { position: relative; height: 100%; flex: 0 0 auto; background: var(--field); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
-.pf-stage img { height: 100%; display: block; -webkit-user-drag: none; }
+.pf-stage canvas { height: 100%; display: block; }
 .pf-trough { display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px 3px; background: rgba(16,16,16,.92); border: 1px solid #3a3a3a; border-radius: 6px; }
 .pf-trough .balls { display: flex; gap: 3px; }
 .pf-trough .cell { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 2px; cursor: default; }
@@ -351,7 +351,7 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
 <div id="app">
  <div class="pf-body">
   <div class="pf-main">
-   <div class="pf-stagewrap"><div class="pf-stage"><img id="pf" src="/stream" alt="playfield" draggable="false"></div></div>
+   <div class="pf-stagewrap"><div class="pf-stage"><canvas id="pf" width="540" height="1080"></canvas></div></div>
    <div class="pf-status">
     <span class="pf-rig" id="rig">waiting for the game</span>
     <span class="txt" id="note"></span>
@@ -447,6 +447,18 @@ function build() {
   kb.append(el("div", "kp-hint", "click a row, or a switch on the playfield, to press it"));
   root.append(kb);
 }
+
+// ---- the playfield picture: one frame after another, each asked for when the last has arrived. A single
+// endless stream goes blank for good if the browser ever drops it (a window in the background, a
+// hiccup); this picks itself up again.
+(function picture() {
+  const ctx = $("pf").getContext("2d"), img = new Image(); let n = 0, asked = 0;
+  const next = () => { asked = performance.now(); img.src = "/frame?" + (n++); };
+  img.onload = () => { ctx.drawImage(img, 0, 0, 540, 1080); setTimeout(next, 25); };      // drawn only once it has all arrived: no flicker
+  img.onerror = () => setTimeout(next, 500);
+  setInterval(() => { if (performance.now() - asked > 3000) next(); }, 1000);      // and if neither ever comes
+  next();
+})();
 
 // ---- the playfield: a switch is pressed where it is drawn ---------------------
 function nearest(e) {

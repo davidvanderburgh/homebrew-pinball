@@ -634,6 +634,8 @@ async def web(reader, writer, field):
                 await asyncio.sleep(1 / FPS)
         except (ConnectionError, asyncio.CancelledError):
             pass
+    elif path == "/frame":                          # the picture as it is now, for the console page
+        answer(field.jpeg, "image/jpeg")
     elif path == "/favicon.ico" or path.startswith("/fonts/"):
         # the game's icon, and the page's fonts (IBM Plex, in tools/devfonts)
         file = (ROOT / "machines" / field.game / "art" / "icon.ico" if path == "/favicon.ico"

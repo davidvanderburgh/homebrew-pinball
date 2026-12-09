@@ -422,5 +422,6 @@ Elsewhere on the playfield, as far as the photos show:
 - The stock display is a small panel in the speaker board, under the backglass. Measured off the photo its
   opening is about twice as wide as it is tall (roughly 2:1), not 16:9.
 - The backglass shows the show's logo, so the HUD does not need it.
-- **Open:** which LCD goes in that opening, and its resolution. The HUD is drawn at 1920x1080 today and must
-  be re-laid once this is known.
+- A larger monitor will sit behind the opening and only the part behind the cut-out will show (David,
+  2026-12-08). The HUD is drawn in a 1920x960 visible window; `machines/jetsons/display.cfg` places it on the
+  monitor. **Open:** the monitor's size and where the cut-out falls on it, to be measured on the machine.

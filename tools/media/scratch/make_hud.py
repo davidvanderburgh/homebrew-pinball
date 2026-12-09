@@ -12,6 +12,7 @@ HEAD = '''[gd_scene format=3]
 [ext_resource type="Script" path="%s" id="script"]
 [ext_resource type="Script" path="res://slides/tv.gd" id="tvscript"]
 [ext_resource type="Script" path="res://slides/flyer.gd" id="flyer"]
+[ext_resource type="Script" path="res://slides/view.gd" id="view"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -103,21 +104,29 @@ corner_radius_bottom_left = 90
 '''
 
 
+VIEW_H = 960                 # the visible window is drawn 1920 wide by this tall: the cut-out is about 2:1
+
+
 class Scene:
     def __init__(self, script):
         self.out = [HEAD % script]
 
     def node(self, name, kind, parent, x, y, wd, ht, more=""):
+        parent = "View" if parent == "." else "View/" + parent      # everything is inside the visible window
         self.out.append('[node name="%s" type="%s" parent="%s"]\nlayout_mode = 0\noffset_left = %d.0\noffset_top = %d.0\n'
                         'offset_right = %d.0\noffset_bottom = %d.0\n%s' % (name, kind, parent, x, y, x + wd, y + ht, more))
 
     def root(self, name):
         self.out.append('[node name="%s" type="Control"]\nlayout_mode = 3\nanchors_preset = 15\nanchor_right = 1.0\n'
                         'anchor_bottom = 1.0\ngrow_horizontal = 2\ngrow_vertical = 2\nscript = ExtResource("script")\n' % name)
-        self.picture("Sky", ".", 0, 0, 1920, 1080, "sky")
-        for n, (x, y, wd, speed) in enumerate(((200, 205, 150, 46), (1100, 96, 96, 30), (-500, 330, 210, 70)), 1):
+        self.out.append('[node name="Black" type="ColorRect" parent="."]\nlayout_mode = 1\nanchors_preset = 15\n'
+                        'anchor_right = 1.0\nanchor_bottom = 1.0\ncolor = Color(0, 0, 0, 1)\n')
+        # the part of the monitor that shows through the cabinet's cut-out; view.gd places it from display.cfg
+        self.out.append('[node name="View" type="Control" parent="."]\nlayout_mode = 0\noffset_right = 1920.0\n'
+                        'offset_bottom = %d.0\nclip_contents = true\nscript = ExtResource("view")\n' % VIEW_H)
+        self.picture("Sky", ".", 0, -(1080 - VIEW_H) / 2, 1920, 1080, "sky")
+        for n, (x, y, wd, speed) in enumerate(((200, 150, 150, 46), (1100, 60, 96, 30), (-500, 260, 210, 70)), 1):
             self.picture("Car%d" % n, ".", x, y, wd, wd * 238 / 596, "car", 'script = ExtResource("flyer")\nspeed = %d.0\n' % speed)
-
     def box(self, name, parent, x, y, wd, ht):
         self.node(name, "Control", parent, x, y, wd, ht)
 
@@ -182,7 +191,7 @@ GLASS = "0.04, 0.08, 0.22, 1"
 # Proportions after Elvira's House of Horrors: a short score bar, the television most of the height in the
 # middle, a column either side.
 BAR_H = 164
-BAR_Y = 1080 - BAR_H
+BAR_Y = VIEW_H - BAR_H
 CELL_CORNER = (40, 40, 40, 40)           # cell.png: how much of each corner must not stretch
 CELL_EDGE = 15                           # and how thick its bezel is
 
@@ -271,16 +280,16 @@ def hud(path):
 
     # left column: George's six buttons, the meter that lights an episode (no logo: the backglass carries it)
     m = Monitor(s, "George", 4, 6, col, BAR_Y - 6 + 2)
-    s.label("Title", "George", m.x, m.y + 10, m.wd, 110, 38, "Push the buttons, George!", ORANGE, 1, "hand", 0, True)
-    cell = m.wd / 2.0
-    s.box("Buttons", "George", m.x, m.y + 150, m.wd, 540)
+    s.label("Title", "George", m.x, m.y + 6, m.wd, 70, 33, "Push the buttons, George!", ORANGE, 1, "hand")
+    cell = m.wd / 3.0
+    s.box("Buttons", "George", m.x, m.y + 100, m.wd, 400)
     for n, letter in enumerate("GEORGE", 1):
         b = "George/Buttons/B%d" % n
-        s.box("B%d" % n, "George/Buttons", ((n - 1) % 2) * cell, ((n - 1) // 2) * 176, cell, 176)
+        s.box("B%d" % n, "George/Buttons", ((n - 1) % 3) * cell, ((n - 1) // 3) * 200, cell, 200)
         s.picture("Burst", b, cell / 2 - 86, -14, 172, 172, "burst", "pivot_offset = Vector2(86, 86)\n")
         s.picture("Dome", b, cell / 2 - 62, 24, 124, 98, "button")
         s.label("Letter", b, cell / 2 - 62, 16, 124, 90, 66, letter, CREAM, 1, "block", 10)
-    s.label("Hint", "George", m.x, m.y + 690, m.wd, m.ht - 690, 28, "6 MORE TO LIGHT AN EPISODE", CREAM, 1, "block", 0, True)
+    s.label("Hint", "George", m.x, m.y + 520, m.wd, m.ht - 520, 30, "6 MORE TO LIGHT AN EPISODE", CREAM, 1, "block", 0, True)
     m.close()
 
     # right column: three tiles, each one thing to know - what is on, what to shoot, what it is worth
@@ -290,13 +299,13 @@ def hud(path):
         s.label("Head", name, m.x, m.y, m.wd, 26, 20, head, TEAL, 0)
         if name == "Now":
             s.label("Clock", name, m.x, m.y - 2, m.wd, 30, 26, "", ORANGE, 2)
-            s.label("Main", name, m.x, m.y + 30, m.wd, 84, 42, "", ORANGE, 0, "hand", 0, True)
-            s.label("Sub", name, m.x, m.y + 118, m.wd, m.ht - 118, 26, "", CREAM, 0, "block", 0, True)
+            s.label("Main", name, m.x, m.y + 26, m.wd, 56, 40, "", ORANGE, 0, "hand")
+            s.label("Sub", name, m.x, m.y + 84, m.wd, m.ht - 84, 24, "", CREAM, 0, "block", 0, True)
         elif name == "Goal":
-            s.label("Main", name, m.x, m.y + 30, m.wd, m.ht - 30, 27, "", CREAM, 0, "block", 0, True)
+            s.label("Main", name, m.x, m.y + 28, m.wd, m.ht - 28, 28, "", CREAM, 0, "block", 0, True)
         else:
-            s.label("Main", name, m.x, m.y + 34, m.wd, 76, 50, "0", YELLOW, 0)
-            s.label("Sub", name, m.x, m.y + 114, m.wd, m.ht - 114, 24, "", TEAL, 0, "block", 0, True)
+            s.label("Main", name, m.x, m.y + 26, m.wd, 66, 50, "0", YELLOW, 0)
+            s.label("Sub", name, m.x, m.y + 94, m.wd, m.ht - 94, 24, "", TEAL, 0, "block", 0, True)
         m.close()
 
     score_bar(s)
@@ -306,8 +315,7 @@ def hud(path):
 def attract(path):
     s = Scene("res://slides/attract.gd")
     s.root("Attract")
-    edge = television(s)
-    s.picture("Logo", ".", 8, 330, edge - 16, (edge - 16) * 371 / 960, "logo")
+    television(s)
     score_bar(s, ("PRESS", "START", "FREE", "PLAY"))
     s.write(path)
 

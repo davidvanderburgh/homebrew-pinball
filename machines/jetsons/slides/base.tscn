@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://slides/hud.gd" id="script"]
 [ext_resource type="Script" path="res://slides/tv.gd" id="tvscript"]
 [ext_resource type="Script" path="res://slides/flyer.gd" id="flyer"]
+[ext_resource type="Script" path="res://slides/view.gd" id="view"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -101,104 +102,118 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("script")
 
-[node name="Sky" type="TextureRect" parent="."]
+[node name="Black" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="View" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 960.0
+clip_contents = true
+script = ExtResource("view")
+
+[node name="Sky" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 0.0
+offset_top = -60.0
 offset_right = 1920.0
-offset_bottom = 1080.0
+offset_bottom = 1020.0
 texture = ExtResource("sky")
 expand_mode = 1
 
-[node name="Car1" type="TextureRect" parent="."]
+[node name="Car1" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = 200.0
-offset_top = 205.0
+offset_top = 150.0
 offset_right = 350.0
-offset_bottom = 264.0
+offset_bottom = 209.0
 texture = ExtResource("car")
 expand_mode = 1
 script = ExtResource("flyer")
 speed = 46.0
 
-[node name="Car2" type="TextureRect" parent="."]
+[node name="Car2" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = 1100.0
-offset_top = 96.0
+offset_top = 60.0
 offset_right = 1196.0
-offset_bottom = 134.0
+offset_bottom = 98.0
 texture = ExtResource("car")
 expand_mode = 1
 script = ExtResource("flyer")
 speed = 30.0
 
-[node name="Car3" type="TextureRect" parent="."]
+[node name="Car3" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = -500.0
-offset_top = 330.0
+offset_top = 260.0
 offset_right = -290.0
-offset_bottom = 413.0
+offset_bottom = 343.0
 texture = ExtResource("car")
 expand_mode = 1
 script = ExtResource("flyer")
 speed = 70.0
 
-[node name="TV" type="Control" parent="."]
+[node name="TV" type="Control" parent="View"]
 layout_mode = 0
-offset_left = 418.0
+offset_left = 498.0
 offset_top = 60.0
-offset_right = 1501.0
-offset_bottom = 920.0
+offset_right = 1421.0
+offset_bottom = 800.0
 
-[node name="Dark" type="ColorRect" parent="TV"]
+[node name="Dark" type="ColorRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 color = Color(0.02, 0.04, 0.1, 1)
 
-[node name="Clip" type="VideoStreamPlayer" parent="TV"]
+[node name="Clip" type="VideoStreamPlayer" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 expand = true
 loop = true
 volume_db = -80.0
 script = ExtResource("tvscript")
 
-[node name="Flash" type="ColorRect" parent="TV"]
+[node name="Flash" type="ColorRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 color = Color(1, 1, 1, 0)
 mouse_filter = 2
 
-[node name="Card" type="Control" parent="TV"]
+[node name="Card" type="Control" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 
-[node name="Dim" type="ColorRect" parent="TV/Card"]
+[node name="Dim" type="ColorRect" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 1010.0
-offset_bottom = 760.0
+offset_right = 850.0
+offset_bottom = 640.0
 color = Color(0.03, 0.06, 0.2, 0.78)
 
-[node name="Top" type="Label" parent="TV/Card"]
+[node name="Top" type="Label" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 150.0
-offset_right = 970.0
-offset_bottom = 230.0
+offset_top = 126.0
+offset_right = 810.0
+offset_bottom = 206.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 54
@@ -206,12 +221,12 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Big" type="Label" parent="TV/Card"]
+[node name="Big" type="Label" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 248.0
-offset_right = 970.0
-offset_bottom = 448.0
+offset_top = 208.0
+offset_right = 810.0
+offset_bottom = 408.0
 theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 150
@@ -225,12 +240,12 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 7
 theme_override_constants/shadow_outline_size = 14
 
-[node name="Bottom" type="Label" parent="TV/Card"]
+[node name="Bottom" type="Label" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 466.0
-offset_right = 970.0
-offset_bottom = 626.0
+offset_top = 391.0
+offset_right = 810.0
+offset_bottom = 551.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 50
@@ -239,12 +254,12 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Set" type="NinePatchRect" parent="TV"]
+[node name="Set" type="NinePatchRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 1082.0
-offset_bottom = 860.0
+offset_right = 922.0
+offset_bottom = 740.0
 texture = ExtResource("tvframe")
 patch_margin_left = 115
 patch_margin_top = 80
@@ -252,82 +267,81 @@ patch_margin_right = 115
 patch_margin_bottom = 116
 mouse_filter = 2
 
-[node name="Antenna" type="TextureRect" parent="TV"]
+[node name="Antenna" type="TextureRect" parent="View/TV"]
 layout_mode = 0
-offset_left = 437.0
+offset_left = 357.0
 offset_top = -58.0
-offset_right = 645.0
+offset_right = 565.0
 offset_bottom = 6.0
 texture = ExtResource("antenna")
 expand_mode = 1
 
-[node name="George" type="Control" parent="."]
+[node name="George" type="Control" parent="View"]
 layout_mode = 0
 offset_left = 4.0
 offset_top = 6.0
-offset_right = 412.0
-offset_bottom = 918.0
+offset_right = 492.0
+offset_bottom = 798.0
 
-[node name="Glass" type="ColorRect" parent="George"]
+[node name="Glass" type="ColorRect" parent="View/George"]
 layout_mode = 0
 offset_left = 31.0
 offset_top = 53.0
-offset_right = 377.0
-offset_bottom = 879.0
+offset_right = 457.0
+offset_bottom = 759.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Title" type="Label" parent="George"]
+[node name="Title" type="Label" parent="View/George"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 73.0
-offset_right = 359.0
-offset_bottom = 183.0
+offset_top = 69.0
+offset_right = 439.0
+offset_bottom = 139.0
 theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
 theme_override_fonts/font = ExtResource("hand")
-theme_override_font_sizes/font_size = 38
+theme_override_font_sizes/font_size = 33
 text = "Push the buttons, George!"
 horizontal_alignment = 1
 vertical_alignment = 1
-autowrap_mode = 3
 
-[node name="Buttons" type="Control" parent="George"]
+[node name="Buttons" type="Control" parent="View/George"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 213.0
-offset_right = 359.0
-offset_bottom = 753.0
+offset_top = 163.0
+offset_right = 439.0
+offset_bottom = 563.0
 
-[node name="B1" type="Control" parent="George/Buttons"]
+[node name="B1" type="Control" parent="View/George/Buttons"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 155.0
-offset_bottom = 176.0
+offset_right = 130.0
+offset_bottom = 200.0
 
-[node name="Burst" type="TextureRect" parent="George/Buttons/B1"]
+[node name="Burst" type="TextureRect" parent="View/George/Buttons/B1"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -20.0
 offset_top = -14.0
-offset_right = 163.0
+offset_right = 151.0
 offset_bottom = 158.0
 texture = ExtResource("burst")
 expand_mode = 1
 pivot_offset = Vector2(86, 86)
 
-[node name="Dome" type="TextureRect" parent="George/Buttons/B1"]
+[node name="Dome" type="TextureRect" parent="View/George/Buttons/B1"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 24.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 122.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="George/Buttons/B1"]
+[node name="Letter" type="Label" parent="View/George/Buttons/B1"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 16.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 106.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -342,37 +356,37 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B2" type="Control" parent="George/Buttons"]
+[node name="B2" type="Control" parent="View/George/Buttons"]
 layout_mode = 0
-offset_left = 155.0
+offset_left = 130.0
 offset_top = 0.0
-offset_right = 310.0
-offset_bottom = 176.0
+offset_right = 260.0
+offset_bottom = 200.0
 
-[node name="Burst" type="TextureRect" parent="George/Buttons/B2"]
+[node name="Burst" type="TextureRect" parent="View/George/Buttons/B2"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -20.0
 offset_top = -14.0
-offset_right = 163.0
+offset_right = 151.0
 offset_bottom = 158.0
 texture = ExtResource("burst")
 expand_mode = 1
 pivot_offset = Vector2(86, 86)
 
-[node name="Dome" type="TextureRect" parent="George/Buttons/B2"]
+[node name="Dome" type="TextureRect" parent="View/George/Buttons/B2"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 24.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 122.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="George/Buttons/B2"]
+[node name="Letter" type="Label" parent="View/George/Buttons/B2"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 16.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 106.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -387,37 +401,37 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B3" type="Control" parent="George/Buttons"]
+[node name="B3" type="Control" parent="View/George/Buttons"]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 176.0
-offset_right = 155.0
-offset_bottom = 352.0
+offset_left = 260.0
+offset_top = 0.0
+offset_right = 390.0
+offset_bottom = 200.0
 
-[node name="Burst" type="TextureRect" parent="George/Buttons/B3"]
+[node name="Burst" type="TextureRect" parent="View/George/Buttons/B3"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -20.0
 offset_top = -14.0
-offset_right = 163.0
+offset_right = 151.0
 offset_bottom = 158.0
 texture = ExtResource("burst")
 expand_mode = 1
 pivot_offset = Vector2(86, 86)
 
-[node name="Dome" type="TextureRect" parent="George/Buttons/B3"]
+[node name="Dome" type="TextureRect" parent="View/George/Buttons/B3"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 24.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 122.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="George/Buttons/B3"]
+[node name="Letter" type="Label" parent="View/George/Buttons/B3"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 16.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 106.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -432,37 +446,37 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B4" type="Control" parent="George/Buttons"]
+[node name="B4" type="Control" parent="View/George/Buttons"]
 layout_mode = 0
-offset_left = 155.0
-offset_top = 176.0
-offset_right = 310.0
-offset_bottom = 352.0
+offset_left = 0.0
+offset_top = 200.0
+offset_right = 130.0
+offset_bottom = 400.0
 
-[node name="Burst" type="TextureRect" parent="George/Buttons/B4"]
+[node name="Burst" type="TextureRect" parent="View/George/Buttons/B4"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -20.0
 offset_top = -14.0
-offset_right = 163.0
+offset_right = 151.0
 offset_bottom = 158.0
 texture = ExtResource("burst")
 expand_mode = 1
 pivot_offset = Vector2(86, 86)
 
-[node name="Dome" type="TextureRect" parent="George/Buttons/B4"]
+[node name="Dome" type="TextureRect" parent="View/George/Buttons/B4"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 24.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 122.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="George/Buttons/B4"]
+[node name="Letter" type="Label" parent="View/George/Buttons/B4"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 16.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 106.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -477,37 +491,37 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B5" type="Control" parent="George/Buttons"]
+[node name="B5" type="Control" parent="View/George/Buttons"]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 352.0
-offset_right = 155.0
-offset_bottom = 528.0
+offset_left = 130.0
+offset_top = 200.0
+offset_right = 260.0
+offset_bottom = 400.0
 
-[node name="Burst" type="TextureRect" parent="George/Buttons/B5"]
+[node name="Burst" type="TextureRect" parent="View/George/Buttons/B5"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -20.0
 offset_top = -14.0
-offset_right = 163.0
+offset_right = 151.0
 offset_bottom = 158.0
 texture = ExtResource("burst")
 expand_mode = 1
 pivot_offset = Vector2(86, 86)
 
-[node name="Dome" type="TextureRect" parent="George/Buttons/B5"]
+[node name="Dome" type="TextureRect" parent="View/George/Buttons/B5"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 24.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 122.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="George/Buttons/B5"]
+[node name="Letter" type="Label" parent="View/George/Buttons/B5"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 16.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 106.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -522,37 +536,37 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="B6" type="Control" parent="George/Buttons"]
+[node name="B6" type="Control" parent="View/George/Buttons"]
 layout_mode = 0
-offset_left = 155.0
-offset_top = 352.0
-offset_right = 310.0
-offset_bottom = 528.0
+offset_left = 260.0
+offset_top = 200.0
+offset_right = 390.0
+offset_bottom = 400.0
 
-[node name="Burst" type="TextureRect" parent="George/Buttons/B6"]
+[node name="Burst" type="TextureRect" parent="View/George/Buttons/B6"]
 layout_mode = 0
-offset_left = -8.0
+offset_left = -20.0
 offset_top = -14.0
-offset_right = 163.0
+offset_right = 151.0
 offset_bottom = 158.0
 texture = ExtResource("burst")
 expand_mode = 1
 pivot_offset = Vector2(86, 86)
 
-[node name="Dome" type="TextureRect" parent="George/Buttons/B6"]
+[node name="Dome" type="TextureRect" parent="View/George/Buttons/B6"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 24.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 122.0
 texture = ExtResource("button")
 expand_mode = 1
 
-[node name="Letter" type="Label" parent="George/Buttons/B6"]
+[node name="Letter" type="Label" parent="View/George/Buttons/B6"]
 layout_mode = 0
-offset_left = 15.0
+offset_left = 3.0
 offset_top = 16.0
-offset_right = 139.0
+offset_right = 127.0
 offset_bottom = 106.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -567,26 +581,26 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 5
 theme_override_constants/shadow_outline_size = 10
 
-[node name="Hint" type="Label" parent="George"]
+[node name="Hint" type="Label" parent="View/George"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 753.0
-offset_right = 359.0
-offset_bottom = 869.0
+offset_top = 583.0
+offset_right = 439.0
+offset_bottom = 749.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 30
 text = "6 MORE TO LIGHT AN EPISODE"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Set" type="NinePatchRect" parent="George"]
+[node name="Set" type="NinePatchRect" parent="View/George"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 408.0
-offset_bottom = 912.0
+offset_right = 488.0
+offset_bottom = 792.0
 texture = ExtResource("monitor")
 patch_margin_left = 100
 patch_margin_top = 88
@@ -594,26 +608,26 @@ patch_margin_right = 100
 patch_margin_bottom = 68
 mouse_filter = 2
 
-[node name="Now" type="Control" parent="."]
+[node name="Now" type="Control" parent="View"]
 layout_mode = 0
-offset_left = 1507.0
+offset_left = 1427.0
 offset_top = 2.0
 offset_right = 1916.0
-offset_bottom = 302.0
+offset_bottom = 262.0
 
-[node name="Glass" type="ColorRect" parent="Now"]
+[node name="Glass" type="ColorRect" parent="View/Now"]
 layout_mode = 0
 offset_left = 31.0
 offset_top = 53.0
-offset_right = 377.0
-offset_bottom = 267.0
+offset_right = 457.0
+offset_bottom = 227.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Head" type="Label" parent="Now"]
+[node name="Head" type="Label" parent="View/Now"]
 layout_mode = 0
 offset_left = 49.0
 offset_top = 63.0
-offset_right = 359.0
+offset_right = 439.0
 offset_bottom = 89.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -622,11 +636,11 @@ text = "NOW SHOWING"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Clock" type="Label" parent="Now"]
+[node name="Clock" type="Label" parent="View/Now"]
 layout_mode = 0
 offset_left = 49.0
 offset_top = 61.0
-offset_right = 359.0
+offset_right = 439.0
 offset_bottom = 91.0
 theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -635,40 +649,39 @@ text = ""
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Main" type="Label" parent="Now"]
+[node name="Main" type="Label" parent="View/Now"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 93.0
-offset_right = 359.0
-offset_bottom = 177.0
+offset_top = 89.0
+offset_right = 439.0
+offset_bottom = 145.0
 theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
 theme_override_fonts/font = ExtResource("hand")
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 40
 text = ""
 horizontal_alignment = 0
 vertical_alignment = 1
-autowrap_mode = 3
 
-[node name="Sub" type="Label" parent="Now"]
+[node name="Sub" type="Label" parent="View/Now"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 181.0
-offset_right = 359.0
-offset_bottom = 257.0
+offset_top = 147.0
+offset_right = 439.0
+offset_bottom = 217.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = ""
 horizontal_alignment = 0
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Set" type="NinePatchRect" parent="Now"]
+[node name="Set" type="NinePatchRect" parent="View/Now"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 408.0
-offset_bottom = 300.0
+offset_right = 488.0
+offset_bottom = 260.0
 texture = ExtResource("monitor")
 patch_margin_left = 100
 patch_margin_top = 88
@@ -676,26 +689,26 @@ patch_margin_right = 100
 patch_margin_bottom = 68
 mouse_filter = 2
 
-[node name="Goal" type="Control" parent="."]
+[node name="Goal" type="Control" parent="View"]
 layout_mode = 0
-offset_left = 1507.0
-offset_top = 306.0
+offset_left = 1427.0
+offset_top = 266.0
 offset_right = 1916.0
-offset_bottom = 607.0
+offset_bottom = 527.0
 
-[node name="Glass" type="ColorRect" parent="Goal"]
+[node name="Glass" type="ColorRect" parent="View/Goal"]
 layout_mode = 0
 offset_left = 31.0
 offset_top = 53.0
-offset_right = 377.0
-offset_bottom = 267.0
+offset_right = 457.0
+offset_bottom = 227.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Head" type="Label" parent="Goal"]
+[node name="Head" type="Label" parent="View/Goal"]
 layout_mode = 0
 offset_left = 49.0
 offset_top = 63.0
-offset_right = 359.0
+offset_right = 439.0
 offset_bottom = 89.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -704,26 +717,26 @@ text = "SHOOT"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Main" type="Label" parent="Goal"]
+[node name="Main" type="Label" parent="View/Goal"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 93.0
-offset_right = 359.0
-offset_bottom = 257.0
+offset_top = 91.0
+offset_right = 439.0
+offset_bottom = 217.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 28
 text = ""
 horizontal_alignment = 0
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Set" type="NinePatchRect" parent="Goal"]
+[node name="Set" type="NinePatchRect" parent="View/Goal"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 408.0
-offset_bottom = 300.0
+offset_right = 488.0
+offset_bottom = 260.0
 texture = ExtResource("monitor")
 patch_margin_left = 100
 patch_margin_top = 88
@@ -731,26 +744,26 @@ patch_margin_right = 100
 patch_margin_bottom = 68
 mouse_filter = 2
 
-[node name="Worth" type="Control" parent="."]
+[node name="Worth" type="Control" parent="View"]
 layout_mode = 0
-offset_left = 1507.0
-offset_top = 611.0
+offset_left = 1427.0
+offset_top = 531.0
 offset_right = 1916.0
-offset_bottom = 912.0
+offset_bottom = 792.0
 
-[node name="Glass" type="ColorRect" parent="Worth"]
+[node name="Glass" type="ColorRect" parent="View/Worth"]
 layout_mode = 0
 offset_left = 31.0
 offset_top = 53.0
-offset_right = 377.0
-offset_bottom = 267.0
+offset_right = 457.0
+offset_bottom = 227.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Head" type="Label" parent="Worth"]
+[node name="Head" type="Label" parent="View/Worth"]
 layout_mode = 0
 offset_left = 49.0
 offset_top = 63.0
-offset_right = 359.0
+offset_right = 439.0
 offset_bottom = 89.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
@@ -759,12 +772,12 @@ text = "EPISODE VALUE"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Main" type="Label" parent="Worth"]
+[node name="Main" type="Label" parent="View/Worth"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 97.0
-offset_right = 359.0
-offset_bottom = 173.0
+offset_top = 89.0
+offset_right = 439.0
+offset_bottom = 155.0
 theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 50
@@ -772,12 +785,12 @@ text = "0"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Sub" type="Label" parent="Worth"]
+[node name="Sub" type="Label" parent="View/Worth"]
 layout_mode = 0
 offset_left = 49.0
-offset_top = 177.0
-offset_right = 359.0
-offset_bottom = 257.0
+offset_top = 157.0
+offset_right = 439.0
+offset_bottom = 217.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 24
@@ -786,12 +799,12 @@ horizontal_alignment = 0
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Set" type="NinePatchRect" parent="Worth"]
+[node name="Set" type="NinePatchRect" parent="View/Worth"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 408.0
-offset_bottom = 300.0
+offset_right = 488.0
+offset_bottom = 260.0
 texture = ExtResource("monitor")
 patch_margin_left = 100
 patch_margin_top = 88
@@ -799,21 +812,21 @@ patch_margin_right = 100
 patch_margin_bottom = 68
 mouse_filter = 2
 
-[node name="Bar" type="Control" parent="."]
+[node name="Bar" type="Control" parent="View"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 916.0
+offset_top = 796.0
 offset_right = 1920.0
-offset_bottom = 1080.0
+offset_bottom = 960.0
 
-[node name="P1" type="Control" parent="Bar"]
+[node name="P1" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 79.0
 offset_top = 24.0
 offset_right = 371.0
 offset_bottom = 139.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P1"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -821,7 +834,7 @@ offset_right = 296.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Num" type="Label" parent="Bar/P1"]
+[node name="Num" type="Label" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 3.0
@@ -834,7 +847,7 @@ text = "PLAYER 1"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Ball" type="Label" parent="Bar/P1"]
+[node name="Ball" type="Label" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 3.0
@@ -847,7 +860,7 @@ text = "BALL 1"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Score" type="Label" parent="Bar/P1"]
+[node name="Score" type="Label" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 6.0
 offset_top = 22.0
@@ -860,7 +873,7 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="D1" type="Panel" parent="Bar/P1"]
+[node name="D1" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 69.0
 offset_top = 95.0
@@ -868,7 +881,7 @@ offset_right = 83.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D2" type="Panel" parent="Bar/P1"]
+[node name="D2" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 89.0
 offset_top = 95.0
@@ -876,7 +889,7 @@ offset_right = 103.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D3" type="Panel" parent="Bar/P1"]
+[node name="D3" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 109.0
 offset_top = 95.0
@@ -884,7 +897,7 @@ offset_right = 123.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D4" type="Panel" parent="Bar/P1"]
+[node name="D4" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 129.0
 offset_top = 95.0
@@ -892,7 +905,7 @@ offset_right = 143.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D5" type="Panel" parent="Bar/P1"]
+[node name="D5" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 149.0
 offset_top = 95.0
@@ -900,7 +913,7 @@ offset_right = 163.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D6" type="Panel" parent="Bar/P1"]
+[node name="D6" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 169.0
 offset_top = 95.0
@@ -908,7 +921,7 @@ offset_right = 183.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D7" type="Panel" parent="Bar/P1"]
+[node name="D7" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 189.0
 offset_top = 95.0
@@ -916,7 +929,7 @@ offset_right = 203.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D8" type="Panel" parent="Bar/P1"]
+[node name="D8" type="Panel" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 209.0
 offset_top = 95.0
@@ -924,14 +937,14 @@ offset_right = 223.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="P2" type="Control" parent="Bar"]
+[node name="P2" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 525.0
 offset_top = 24.0
 offset_right = 825.0
 offset_bottom = 139.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P2"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -939,7 +952,7 @@ offset_right = 304.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Num" type="Label" parent="Bar/P2"]
+[node name="Num" type="Label" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 3.0
@@ -952,7 +965,7 @@ text = "PLAYER 2"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Ball" type="Label" parent="Bar/P2"]
+[node name="Ball" type="Label" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 3.0
@@ -965,7 +978,7 @@ text = "BALL 1"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Score" type="Label" parent="Bar/P2"]
+[node name="Score" type="Label" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 6.0
 offset_top = 22.0
@@ -978,7 +991,7 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="D1" type="Panel" parent="Bar/P2"]
+[node name="D1" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 73.0
 offset_top = 95.0
@@ -986,7 +999,7 @@ offset_right = 87.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D2" type="Panel" parent="Bar/P2"]
+[node name="D2" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 93.0
 offset_top = 95.0
@@ -994,7 +1007,7 @@ offset_right = 107.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D3" type="Panel" parent="Bar/P2"]
+[node name="D3" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 113.0
 offset_top = 95.0
@@ -1002,7 +1015,7 @@ offset_right = 127.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D4" type="Panel" parent="Bar/P2"]
+[node name="D4" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 133.0
 offset_top = 95.0
@@ -1010,7 +1023,7 @@ offset_right = 147.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D5" type="Panel" parent="Bar/P2"]
+[node name="D5" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 153.0
 offset_top = 95.0
@@ -1018,7 +1031,7 @@ offset_right = 167.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D6" type="Panel" parent="Bar/P2"]
+[node name="D6" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 173.0
 offset_top = 95.0
@@ -1026,7 +1039,7 @@ offset_right = 187.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D7" type="Panel" parent="Bar/P2"]
+[node name="D7" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 193.0
 offset_top = 95.0
@@ -1034,7 +1047,7 @@ offset_right = 207.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D8" type="Panel" parent="Bar/P2"]
+[node name="D8" type="Panel" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 213.0
 offset_top = 95.0
@@ -1042,14 +1055,14 @@ offset_right = 227.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="P3" type="Control" parent="Bar"]
+[node name="P3" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 986.0
 offset_top = 24.0
 offset_right = 1290.0
 offset_bottom = 139.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P3"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -1057,7 +1070,7 @@ offset_right = 308.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Num" type="Label" parent="Bar/P3"]
+[node name="Num" type="Label" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 3.0
@@ -1070,7 +1083,7 @@ text = "PLAYER 3"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Ball" type="Label" parent="Bar/P3"]
+[node name="Ball" type="Label" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 3.0
@@ -1083,7 +1096,7 @@ text = "BALL 1"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Score" type="Label" parent="Bar/P3"]
+[node name="Score" type="Label" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 6.0
 offset_top = 22.0
@@ -1096,7 +1109,7 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="D1" type="Panel" parent="Bar/P3"]
+[node name="D1" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 75.0
 offset_top = 95.0
@@ -1104,7 +1117,7 @@ offset_right = 89.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D2" type="Panel" parent="Bar/P3"]
+[node name="D2" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 95.0
 offset_top = 95.0
@@ -1112,7 +1125,7 @@ offset_right = 109.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D3" type="Panel" parent="Bar/P3"]
+[node name="D3" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 115.0
 offset_top = 95.0
@@ -1120,7 +1133,7 @@ offset_right = 129.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D4" type="Panel" parent="Bar/P3"]
+[node name="D4" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 135.0
 offset_top = 95.0
@@ -1128,7 +1141,7 @@ offset_right = 149.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D5" type="Panel" parent="Bar/P3"]
+[node name="D5" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 155.0
 offset_top = 95.0
@@ -1136,7 +1149,7 @@ offset_right = 169.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D6" type="Panel" parent="Bar/P3"]
+[node name="D6" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 175.0
 offset_top = 95.0
@@ -1144,7 +1157,7 @@ offset_right = 189.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D7" type="Panel" parent="Bar/P3"]
+[node name="D7" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 195.0
 offset_top = 95.0
@@ -1152,7 +1165,7 @@ offset_right = 209.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D8" type="Panel" parent="Bar/P3"]
+[node name="D8" type="Panel" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 215.0
 offset_top = 95.0
@@ -1160,14 +1173,14 @@ offset_right = 229.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="P4" type="Control" parent="Bar"]
+[node name="P4" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 1469.0
 offset_top = 25.0
 offset_right = 1789.0
 offset_bottom = 140.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P4"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -1175,7 +1188,7 @@ offset_right = 324.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Num" type="Label" parent="Bar/P4"]
+[node name="Num" type="Label" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 3.0
@@ -1188,7 +1201,7 @@ text = "PLAYER 4"
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Ball" type="Label" parent="Bar/P4"]
+[node name="Ball" type="Label" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 3.0
@@ -1201,7 +1214,7 @@ text = "BALL 1"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Score" type="Label" parent="Bar/P4"]
+[node name="Score" type="Label" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 6.0
 offset_top = 22.0
@@ -1214,7 +1227,7 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="D1" type="Panel" parent="Bar/P4"]
+[node name="D1" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 83.0
 offset_top = 95.0
@@ -1222,7 +1235,7 @@ offset_right = 97.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D2" type="Panel" parent="Bar/P4"]
+[node name="D2" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 103.0
 offset_top = 95.0
@@ -1230,7 +1243,7 @@ offset_right = 117.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D3" type="Panel" parent="Bar/P4"]
+[node name="D3" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 123.0
 offset_top = 95.0
@@ -1238,7 +1251,7 @@ offset_right = 137.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D4" type="Panel" parent="Bar/P4"]
+[node name="D4" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 143.0
 offset_top = 95.0
@@ -1246,7 +1259,7 @@ offset_right = 157.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D5" type="Panel" parent="Bar/P4"]
+[node name="D5" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 163.0
 offset_top = 95.0
@@ -1254,7 +1267,7 @@ offset_right = 177.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D6" type="Panel" parent="Bar/P4"]
+[node name="D6" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 183.0
 offset_top = 95.0
@@ -1262,7 +1275,7 @@ offset_right = 197.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D7" type="Panel" parent="Bar/P4"]
+[node name="D7" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 203.0
 offset_top = 95.0
@@ -1270,7 +1283,7 @@ offset_right = 217.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="D8" type="Panel" parent="Bar/P4"]
+[node name="D8" type="Panel" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 223.0
 offset_top = 95.0
@@ -1278,7 +1291,7 @@ offset_right = 237.0
 offset_bottom = 109.0
 theme_override_styles/panel = SubResource("dot")
 
-[node name="Art" type="TextureRect" parent="Bar"]
+[node name="Art" type="TextureRect" parent="View/Bar"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0

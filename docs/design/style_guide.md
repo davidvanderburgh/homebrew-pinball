@@ -41,6 +41,8 @@ Sky blue, mustard and pale pink belong to the backdrop only.
 
 ## Layout rules
 
+- The monitor is larger than the cabinet's cut-out, so everything is drawn inside a visible window 1920 wide by
+  960 tall (about 2:1). machines/jetsons/display.cfg says where that window is on the monitor; outside it is black.
 - The picture is 4:3, in the middle, in a television, as large as the frame allows.
 - Scores are along the bottom, one screen per player, built into one console. The player at the flippers has
   the lit screen, and the ball number shows there. A dot per episode won sits under each score.

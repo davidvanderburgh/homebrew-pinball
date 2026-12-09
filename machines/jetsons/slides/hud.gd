@@ -30,8 +30,8 @@ var _card_tween: Tween
 
 
 func _ready() -> void:
-	$TV/Clip.show_clip(["idle"])
-	$TV/Card.visible = false
+	$View/TV/Clip.show_clip(["idle"])
+	$View/TV/Card.visible = false
 	_seats(1, 1)
 
 
@@ -42,14 +42,14 @@ func _process(delta: float) -> void:
 		_since = 0.0
 		_read()
 	for n in range(1, 7):
-		$George/Buttons.get_node("B%d/Burst" % n).rotation = _time * 0.5 + n
+		$View/George/Buttons.get_node("B%d/Burst" % n).rotation = _time * 0.5 + n
 	_seats(_up, MPF.game.players.size())
 
 
 ## Light the score screen of the player who is up; the other three stay dark.
 func _seats(up: int, playing: int) -> void:
 	for n in range(1, 5):
-		var seat: Control = $Bar.get_node("P%d" % n)
+		var seat: Control = $View/Bar.get_node("P%d" % n)
 		var is_up := n == up
 		var in_game := n <= playing
 		seat.get_node("Glass").color = GLASS_UP if is_up else GLASS
@@ -103,32 +103,32 @@ func _read() -> void:
 		var goal := str(p.get("episode_goal", ""))
 		var stage_of := "STAGE %d OF %d" % [int(p.get("episode_stage", 0)), int(p.get("episode_stages", 0))]
 		var left := int(p.get("episode_time", -1))
-		$Now/Head.text = "NOW SHOWING"
-		$Now/Clock.text = "0:%02d" % left if left >= 0 else ""
-		$Now/Main.text = title.capitalize()
-		$Now/Sub.text = "%s\n%s" % [stage_of, stage]
-		$Goal/Head.text = "GOAL"
-		$Goal/Main.text = goal
-		$Worth/Head.text = "EPISODE VALUE"
-		$Worth/Main.text = _commas(value)
-		$Worth/Main.add_theme_font_size_override("font_size", _fit($Worth/Main, 50, 0.0))
-		$Worth/Sub.text = str(p.get("episode_stat", ""))
-		$TV/Clip.show_clip(["%s/%s" % [_slug(title), _slug(stage)], "%s/episode" % _slug(title), "idle"])
+		$View/Now/Head.text = "NOW SHOWING"
+		$View/Now/Clock.text = "0:%02d" % left if left >= 0 else ""
+		$View/Now/Main.text = title.capitalize()
+		$View/Now/Sub.text = "%s\n%s" % [stage_of, stage]
+		$View/Goal/Head.text = "GOAL"
+		$View/Goal/Main.text = goal
+		$View/Worth/Head.text = "EPISODE VALUE"
+		$View/Worth/Main.text = _commas(value)
+		$View/Worth/Main.add_theme_font_size_override("font_size", _fit($View/Worth/Main, 50, 0.0))
+		$View/Worth/Sub.text = str(p.get("episode_stat", ""))
+		$View/TV/Clip.show_clip(["%s/%s" % [_slug(title), _slug(stage)], "%s/episode" % _slug(title), "idle"])
 		if stage != _said:
 			_said = stage
 			_card(stage_of, stage, goal)
 	else:
-		$Now/Head.text = "NOW SHOWING"
-		$Now/Clock.text = ""
-		$Now/Main.text = "Episode is lit!" if ready else "Station break"
-		$Now/Sub.text = "" if ready else "NO EPISODE ON THE AIR"
-		$Goal/Head.text = "SHOOT"
-		$Goal/Main.text = "THE SCOOP TO START THE EPISODE" if ready else "THE SIX TARGETS TO SPELL GEORGE"
-		$Worth/Head.text = "COMING UP"
-		$Worth/Main.text = "A NEW EPISODE"
-		$Worth/Main.add_theme_font_size_override("font_size", _fit($Worth/Main, 50, 0.0))
-		$Worth/Sub.text = ""
-		$TV/Clip.show_clip(["idle"])
+		$View/Now/Head.text = "NOW SHOWING"
+		$View/Now/Clock.text = ""
+		$View/Now/Main.text = "Episode is lit!" if ready else "Station break"
+		$View/Now/Sub.text = "" if ready else "NO EPISODE ON THE AIR"
+		$View/Goal/Head.text = "SHOOT"
+		$View/Goal/Main.text = "THE SCOOP TO START THE EPISODE" if ready else "THE SIX TARGETS TO SPELL GEORGE"
+		$View/Worth/Head.text = "COMING UP"
+		$View/Worth/Main.text = "A NEW EPISODE"
+		$View/Worth/Main.add_theme_font_size_override("font_size", _fit($View/Worth/Main, 50, 0.0))
+		$View/Worth/Sub.text = ""
+		$View/TV/Clip.show_clip(["idle"])
 		if ready and _said != "lit":
 			_said = "lit"
 			_card("GEORGE COMPLETED", "EPISODE IS LIT", "SHOOT THE SCOOP TO START IT")
@@ -140,21 +140,21 @@ func _read() -> void:
 	for n in range(1, 7):
 		var lit: bool = ready or in_episode or int(p.get("george_%d" % n, 0)) == 1
 		spelled += int(lit)
-		var button: Control = $George/Buttons.get_node("B%d" % n)
+		var button: Control = $View/George/Buttons.get_node("B%d" % n)
 		button.get_node("Burst").visible = lit
 		button.get_node("Dome").modulate = Color(1, 1, 1) if lit else BUTTON_OFF
 		button.get_node("Letter").add_theme_color_override("font_color", CREAM if lit else DIM_TEXT)
 	if in_episode:
-		$George/Hint.text = "ON THE AIR"
+		$View/George/Hint.text = "ON THE AIR"
 	elif ready:
-		$George/Hint.text = "SHOOT THE SCOOP"
+		$View/George/Hint.text = "SHOOT THE SCOOP"
 	else:
-		$George/Hint.text = "%d MORE TO LIGHT AN EPISODE" % (6 - spelled)
+		$View/George/Hint.text = "%d MORE TO LIGHT AN EPISODE" % (6 - spelled)
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.
 func _card(top: String, big: String, bottom: String) -> void:
-	var card: Control = $TV/Card
+	var card: Control = $View/TV/Card
 	card.get_node("Top").text = top
 	card.get_node("Big").text = big
 	card.get_node("Big").add_theme_font_size_override("font_size", _fit(card.get_node("Big"), 150, 60.0))

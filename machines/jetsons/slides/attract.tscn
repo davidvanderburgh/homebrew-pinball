@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://slides/attract.gd" id="script"]
 [ext_resource type="Script" path="res://slides/tv.gd" id="tvscript"]
 [ext_resource type="Script" path="res://slides/flyer.gd" id="flyer"]
+[ext_resource type="Script" path="res://slides/view.gd" id="view"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -101,104 +102,118 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("script")
 
-[node name="Sky" type="TextureRect" parent="."]
+[node name="Black" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="View" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 960.0
+clip_contents = true
+script = ExtResource("view")
+
+[node name="Sky" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 0.0
+offset_top = -60.0
 offset_right = 1920.0
-offset_bottom = 1080.0
+offset_bottom = 1020.0
 texture = ExtResource("sky")
 expand_mode = 1
 
-[node name="Car1" type="TextureRect" parent="."]
+[node name="Car1" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = 200.0
-offset_top = 205.0
+offset_top = 150.0
 offset_right = 350.0
-offset_bottom = 264.0
+offset_bottom = 209.0
 texture = ExtResource("car")
 expand_mode = 1
 script = ExtResource("flyer")
 speed = 46.0
 
-[node name="Car2" type="TextureRect" parent="."]
+[node name="Car2" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = 1100.0
-offset_top = 96.0
+offset_top = 60.0
 offset_right = 1196.0
-offset_bottom = 134.0
+offset_bottom = 98.0
 texture = ExtResource("car")
 expand_mode = 1
 script = ExtResource("flyer")
 speed = 30.0
 
-[node name="Car3" type="TextureRect" parent="."]
+[node name="Car3" type="TextureRect" parent="View"]
 layout_mode = 0
 offset_left = -500.0
-offset_top = 330.0
+offset_top = 260.0
 offset_right = -290.0
-offset_bottom = 413.0
+offset_bottom = 343.0
 texture = ExtResource("car")
 expand_mode = 1
 script = ExtResource("flyer")
 speed = 70.0
 
-[node name="TV" type="Control" parent="."]
+[node name="TV" type="Control" parent="View"]
 layout_mode = 0
-offset_left = 418.0
+offset_left = 498.0
 offset_top = 60.0
-offset_right = 1501.0
-offset_bottom = 920.0
+offset_right = 1421.0
+offset_bottom = 800.0
 
-[node name="Dark" type="ColorRect" parent="TV"]
+[node name="Dark" type="ColorRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 color = Color(0.02, 0.04, 0.1, 1)
 
-[node name="Clip" type="VideoStreamPlayer" parent="TV"]
+[node name="Clip" type="VideoStreamPlayer" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 expand = true
 loop = true
 volume_db = -80.0
 script = ExtResource("tvscript")
 
-[node name="Flash" type="ColorRect" parent="TV"]
+[node name="Flash" type="ColorRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 color = Color(1, 1, 1, 0)
 mouse_filter = 2
 
-[node name="Card" type="Control" parent="TV"]
+[node name="Card" type="Control" parent="View/TV"]
 layout_mode = 0
 offset_left = 36.0
 offset_top = 31.0
-offset_right = 1046.0
-offset_bottom = 791.0
+offset_right = 886.0
+offset_bottom = 671.0
 
-[node name="Dim" type="ColorRect" parent="TV/Card"]
+[node name="Dim" type="ColorRect" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 1010.0
-offset_bottom = 760.0
+offset_right = 850.0
+offset_bottom = 640.0
 color = Color(0.03, 0.06, 0.2, 0.78)
 
-[node name="Top" type="Label" parent="TV/Card"]
+[node name="Top" type="Label" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 150.0
-offset_right = 970.0
-offset_bottom = 230.0
+offset_top = 126.0
+offset_right = 810.0
+offset_bottom = 206.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 54
@@ -206,12 +221,12 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Big" type="Label" parent="TV/Card"]
+[node name="Big" type="Label" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 248.0
-offset_right = 970.0
-offset_bottom = 448.0
+offset_top = 208.0
+offset_right = 810.0
+offset_bottom = 408.0
 theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 150
@@ -225,12 +240,12 @@ theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 7
 theme_override_constants/shadow_outline_size = 14
 
-[node name="Bottom" type="Label" parent="TV/Card"]
+[node name="Bottom" type="Label" parent="View/TV/Card"]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 466.0
-offset_right = 970.0
-offset_bottom = 626.0
+offset_top = 391.0
+offset_right = 810.0
+offset_bottom = 551.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
 theme_override_font_sizes/font_size = 50
@@ -239,12 +254,12 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Set" type="NinePatchRect" parent="TV"]
+[node name="Set" type="NinePatchRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 1082.0
-offset_bottom = 860.0
+offset_right = 922.0
+offset_bottom = 740.0
 texture = ExtResource("tvframe")
 patch_margin_left = 115
 patch_margin_top = 80
@@ -252,39 +267,30 @@ patch_margin_right = 115
 patch_margin_bottom = 116
 mouse_filter = 2
 
-[node name="Antenna" type="TextureRect" parent="TV"]
+[node name="Antenna" type="TextureRect" parent="View/TV"]
 layout_mode = 0
-offset_left = 437.0
+offset_left = 357.0
 offset_top = -58.0
-offset_right = 645.0
+offset_right = 565.0
 offset_bottom = 6.0
 texture = ExtResource("antenna")
 expand_mode = 1
 
-[node name="Logo" type="TextureRect" parent="."]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 330.0
-offset_right = 410.0
-offset_bottom = 485.0
-texture = ExtResource("logo")
-expand_mode = 1
-
-[node name="Bar" type="Control" parent="."]
+[node name="Bar" type="Control" parent="View"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 916.0
+offset_top = 796.0
 offset_right = 1920.0
-offset_bottom = 1080.0
+offset_bottom = 960.0
 
-[node name="P1" type="Control" parent="Bar"]
+[node name="P1" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 79.0
 offset_top = 24.0
 offset_right = 371.0
 offset_bottom = 139.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P1"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -292,7 +298,7 @@ offset_right = 296.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Text" type="Label" parent="Bar/P1"]
+[node name="Text" type="Label" parent="View/Bar/P1"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
@@ -305,14 +311,14 @@ text = "PRESS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="P2" type="Control" parent="Bar"]
+[node name="P2" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 525.0
 offset_top = 24.0
 offset_right = 825.0
 offset_bottom = 139.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P2"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -320,7 +326,7 @@ offset_right = 304.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Text" type="Label" parent="Bar/P2"]
+[node name="Text" type="Label" parent="View/Bar/P2"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
@@ -333,14 +339,14 @@ text = "START"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="P3" type="Control" parent="Bar"]
+[node name="P3" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 986.0
 offset_top = 24.0
 offset_right = 1290.0
 offset_bottom = 139.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P3"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -348,7 +354,7 @@ offset_right = 308.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Text" type="Label" parent="Bar/P3"]
+[node name="Text" type="Label" parent="View/Bar/P3"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
@@ -361,14 +367,14 @@ text = "FREE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="P4" type="Control" parent="Bar"]
+[node name="P4" type="Control" parent="View/Bar"]
 layout_mode = 0
 offset_left = 1469.0
 offset_top = 25.0
 offset_right = 1789.0
 offset_bottom = 140.0
 
-[node name="Glass" type="ColorRect" parent="Bar/P4"]
+[node name="Glass" type="ColorRect" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -376,7 +382,7 @@ offset_right = 324.0
 offset_bottom = 119.0
 color = Color(0.04, 0.08, 0.22, 1)
 
-[node name="Text" type="Label" parent="Bar/P4"]
+[node name="Text" type="Label" parent="View/Bar/P4"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
@@ -389,7 +395,7 @@ text = "PLAY"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Art" type="TextureRect" parent="Bar"]
+[node name="Art" type="TextureRect" parent="View/Bar"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0

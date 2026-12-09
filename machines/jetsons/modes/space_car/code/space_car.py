@@ -102,6 +102,7 @@ class ParkIt(Stage):
 
 class SpaceCar(StagedMode):
     title = "THE SPACE CAR"
+    blurb = "George test-drives a new car. It does not go well."
     color = "ff6b5a"
     voice = "george"
     music = "music_bed_1"

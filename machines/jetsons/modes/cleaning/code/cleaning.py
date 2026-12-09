@@ -11,6 +11,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Cleaning(StagedMode):
     title = "SPRING CLEANING"
+    blurb = "Clean every room before the family gets home."
     color = "7bd96a"
     voice = "rosie"
     music = "music_bed_6"

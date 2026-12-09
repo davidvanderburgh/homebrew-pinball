@@ -3,8 +3,8 @@
     python tools/shots.py jetsons <script file> <folder for the pictures>
 
 The game runs on virtual hardware with its Godot display, in a window that
-is kept off the screen, never takes the keyboard and plays no sound, so it can
-run while the PC is in use. It also records the run: playfield.mp4 (tools/pfview.py) and
+is hidden (no window on the desktop, no taskbar button, no console), never
+takes the keyboard and plays no sound, so it can run while the PC is in use. It also records the run: playfield.mp4 (tools/pfview.py) and
 game.mp4, the playfield and the display side by side (tools/clip.py). The script's steps are in core/addons/pincore/director.gd.
 """
 import os
@@ -30,6 +30,50 @@ driver/driver="Dummy"
 """
 
 
+def quiet():
+    """Popen arguments that keep a child off the desktop: no console window, and its first window starts hidden."""
+    if os.name != "nt":
+        return {}
+    info = subprocess.STARTUPINFO()
+    info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    info.wShowWindow = 0                                   # SW_HIDE
+    return {"creationflags": subprocess.CREATE_NO_WINDOW, "startupinfo": info}
+
+
+def hide_windows(pid, seconds=12):
+    """Hide every window a process opens, as it opens them, and keep them off the taskbar.
+
+    The display still draws while hidden, so pictures and recordings are unaffected. Nothing shows on the
+    desktop, nothing takes the keyboard, and no button appears on the taskbar.
+    """
+    if os.name != "nt":
+        return
+    import ctypes
+    import threading
+    from ctypes import wintypes
+    user = ctypes.windll.user32
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def sweep():
+        def each(hwnd, _):
+            owner = wintypes.DWORD()
+            user.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            if owner.value == pid and user.IsWindowVisible(hwnd):
+                style = user.GetWindowLongW(hwnd, -20)                       # GWL_EXSTYLE
+                user.SetWindowLongW(hwnd, -20, (style | 0x80) & ~0x40000)    # a tool window: no taskbar button
+                user.ShowWindow(hwnd, 0)                                     # SW_HIDE
+            return True
+        user.EnumWindows(proc(each), 0)
+
+    def watch():
+        end = time.time() + seconds
+        while time.time() < end:
+            sweep()
+            time.sleep(0.05)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def main(game, script, folder):
     project = ROOT / "machines" / game
     folder = Path(folder).resolve()
@@ -44,15 +88,16 @@ def main(game, script, folder):
     try:
         program = godot().replace("_win64.exe", "_win64_console.exe")     # the one that prints
         display = subprocess.Popen([program, "--path", str(project)], env=env,
-                                   stdout=open(folder / "display.log", "w"), stderr=subprocess.STDOUT)
+                                   stdout=open(folder / "display.log", "w"), stderr=subprocess.STDOUT, **quiet())
+        hide_windows(display.pid)
         field = None
         if (project / "playfield.yaml").exists():      # the playfield view records playfield.mp4 beside the pictures
             field = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game, "--record", str(folder)],
-                                     stdout=open(folder / "playfield.log", "w"), stderr=subprocess.STDOUT)
+                                     stdout=open(folder / "playfield.log", "w"), stderr=subprocess.STDOUT, **quiet())
         time.sleep(3)
         game_proc = subprocess.Popen(
             [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-v"] + (["-c", "config,playfield_view"] if field else []),
-            stdout=log, stderr=subprocess.STDOUT)
+            stdout=log, stderr=subprocess.STDOUT, **quiet())
         try:
             display.wait(timeout=300)
         finally:

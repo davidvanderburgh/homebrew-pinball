@@ -9,6 +9,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class HideSeek(StagedMode):
     title = "HIDE AND SEEK"
+    blurb = "Hide and seek all over the house."
     color = "ff9433"
     voice = "orbitty"
     music = "music_bed_7"

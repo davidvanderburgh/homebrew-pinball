@@ -9,6 +9,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Button(StagedMode):
     title = "PUSH THE BUTTON"
+    blurb = "One button, one very long day at the office."
     color = "ff6b5a"
     voice = "george"
     music = "music_bed_1"

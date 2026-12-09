@@ -9,6 +9,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Diary(StagedMode):
     title = "DEAR DIARY"
+    blurb = "Keep the diary away from a nosy little brother."
     color = "b08cff"
     voice = "judy"
     music = "music_bed_3"

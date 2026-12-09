@@ -11,6 +11,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Walkies(StagedMode):
     title = "WALKIES"
+    blurb = "A walk on the treadmill that never slows down."
     color = "ffd84d"
     voice = "astro"
     music = "music_bed_5"

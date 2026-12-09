@@ -35,7 +35,8 @@ def godot():
 def bring_in(project):
     """Have Godot bring in new or changed pictures (it does this itself only in its editor)."""
     subprocess.call([godot(), "--headless", "--import", "--path", str(project)],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def main(argv):

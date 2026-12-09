@@ -9,6 +9,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class DayOff(StagedMode):
     title = "THE DAY OFF"
+    blurb = "A day off that keeps getting interrupted."
     color = "7bd96a"
     voice = "rosie"
     music = "music_bed_6"

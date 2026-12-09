@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://slides/tv.gd" id="tvscript"]
 [ext_resource type="Script" path="res://slides/flyer.gd" id="flyer"]
 [ext_resource type="Script" path="res://slides/view.gd" id="view"]
+[ext_resource type="Script" path="res://slides/menu.gd" id="menu"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -260,6 +261,17 @@ offset_left = 36.0
 offset_top = 31.0
 offset_right = 886.0
 offset_bottom = 671.0
+clip_contents = true
+script = ExtResource("menu")
+
+[node name="Back" type="TextureRect" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = -60.0
+offset_top = -150.0
+offset_right = 1182.0
+offset_bottom = 548.0
+texture = ExtResource("sky")
+expand_mode = 1
 
 [node name="Dim" type="ColorRect" parent="View/TV/Menu"]
 layout_mode = 0
@@ -267,354 +279,84 @@ offset_left = 0.0
 offset_top = 0.0
 offset_right = 850.0
 offset_bottom = 640.0
-color = Color(0.03, 0.06, 0.2, 0.9)
+color = Color(0.03, 0.06, 0.2, 0.72)
 
 [node name="Title" type="Label" parent="View/TV/Menu"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 14.0
+offset_top = 6.0
 offset_right = 850.0
-offset_bottom = 90.0
+offset_bottom = 68.0
 theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
 theme_override_fonts/font = ExtResource("hand")
-theme_override_font_sizes/font_size = 54
+theme_override_font_sizes/font_size = 44
 text = "Choose your episode"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Row1" type="Control" parent="View/TV/Menu"]
+[node name="Who" type="Label" parent="View/TV/Menu"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 98.0
+offset_top = 62.0
 offset_right = 850.0
-offset_bottom = 158.0
-
-[node name="Who" type="Label" parent="View/TV/Menu/Row1"]
-layout_mode = 0
-offset_left = 34.0
-offset_top = 0.0
-offset_right = 224.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="A" type="Label" parent="View/TV/Menu/Row1"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 518.0
-offset_bottom = 60.0
+offset_bottom = 116.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 44
 text = ""
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
+theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_constants/outline_size = 10
+theme_override_colors/font_shadow_color = Color(0, 0.04, 0.15, 0.5)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 5
+theme_override_constants/shadow_outline_size = 10
 
-[node name="B" type="Label" parent="View/TV/Menu/Row1"]
-layout_mode = 0
-offset_left = 526.0
-offset_top = 0.0
-offset_right = 814.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Row2" type="Control" parent="View/TV/Menu"]
+[node name="Strip" type="Control" parent="View/TV/Menu"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 160.0
+offset_top = 132.0
 offset_right = 850.0
-offset_bottom = 220.0
+offset_bottom = 492.0
 
-[node name="Who" type="Label" parent="View/TV/Menu/Row2"]
+[node name="Blurb" type="Label" parent="View/TV/Menu"]
 layout_mode = 0
-offset_left = 34.0
-offset_top = 0.0
-offset_right = 224.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="A" type="Label" parent="View/TV/Menu/Row2"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 518.0
-offset_bottom = 60.0
+offset_left = 40.0
+offset_top = 512.0
+offset_right = 810.0
+offset_bottom = 556.0
 theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 27
 text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="B" type="Label" parent="View/TV/Menu/Row2"]
-layout_mode = 0
-offset_left = 526.0
-offset_top = 0.0
-offset_right = 814.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Row3" type="Control" parent="View/TV/Menu"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 222.0
-offset_right = 850.0
-offset_bottom = 282.0
-
-[node name="Who" type="Label" parent="View/TV/Menu/Row3"]
-layout_mode = 0
-offset_left = 34.0
-offset_top = 0.0
-offset_right = 224.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="A" type="Label" parent="View/TV/Menu/Row3"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 518.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="B" type="Label" parent="View/TV/Menu/Row3"]
-layout_mode = 0
-offset_left = 526.0
-offset_top = 0.0
-offset_right = 814.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Row4" type="Control" parent="View/TV/Menu"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 284.0
-offset_right = 850.0
-offset_bottom = 344.0
-
-[node name="Who" type="Label" parent="View/TV/Menu/Row4"]
-layout_mode = 0
-offset_left = 34.0
-offset_top = 0.0
-offset_right = 224.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="A" type="Label" parent="View/TV/Menu/Row4"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 518.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="B" type="Label" parent="View/TV/Menu/Row4"]
-layout_mode = 0
-offset_left = 526.0
-offset_top = 0.0
-offset_right = 814.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Row5" type="Control" parent="View/TV/Menu"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 346.0
-offset_right = 850.0
-offset_bottom = 406.0
-
-[node name="Who" type="Label" parent="View/TV/Menu/Row5"]
-layout_mode = 0
-offset_left = 34.0
-offset_top = 0.0
-offset_right = 224.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="A" type="Label" parent="View/TV/Menu/Row5"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 518.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="B" type="Label" parent="View/TV/Menu/Row5"]
-layout_mode = 0
-offset_left = 526.0
-offset_top = 0.0
-offset_right = 814.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Row6" type="Control" parent="View/TV/Menu"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 408.0
-offset_right = 850.0
-offset_bottom = 468.0
-
-[node name="Who" type="Label" parent="View/TV/Menu/Row6"]
-layout_mode = 0
-offset_left = 34.0
-offset_top = 0.0
-offset_right = 224.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="A" type="Label" parent="View/TV/Menu/Row6"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 518.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="B" type="Label" parent="View/TV/Menu/Row6"]
-layout_mode = 0
-offset_left = 526.0
-offset_top = 0.0
-offset_right = 814.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="Row7" type="Control" parent="View/TV/Menu"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 470.0
-offset_right = 850.0
-offset_bottom = 530.0
-
-[node name="Who" type="Label" parent="View/TV/Menu/Row7"]
-layout_mode = 0
-offset_left = 34.0
-offset_top = 0.0
-offset_right = 224.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="A" type="Label" parent="View/TV/Menu/Row7"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 518.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-
-[node name="B" type="Label" parent="View/TV/Menu/Row7"]
-layout_mode = 0
-offset_left = 526.0
-offset_top = 0.0
-offset_right = 814.0
-offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
-text = ""
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="How" type="Label" parent="View/TV/Menu"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 562.0
+offset_top = 578.0
 offset_right = 850.0
-offset_bottom = 622.0
+offset_bottom = 618.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 23
 text = "FLIPPERS CHOOSE   -   LAUNCH THE BALL TO START"
 horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Count" type="Label" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 672.0
+offset_top = 14.0
+offset_right = 822.0
+offset_bottom = 54.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Set" type="NinePatchRect" parent="View/TV"]

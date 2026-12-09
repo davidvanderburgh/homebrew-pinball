@@ -98,6 +98,7 @@ class StagedMode(Mode):
     """An episode: stages in order, some drawn from a pool."""
 
     title = ""
+    blurb = ""         # one line about it, for the screen where the player chooses
     color = "ffd84d"   # this episode's dot beside the score of a player who has won it, and its light colour
     voice = "cheer"    # the sound group its callouts come from (a character's lines)
     music = ""         # the music it plays, by sound name; none keeps what is playing

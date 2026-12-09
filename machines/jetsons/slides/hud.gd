@@ -150,30 +150,12 @@ func _read() -> void:
 	$View/George/Hint.text = "SPELL GEORGE: +2,000,000 TO THE EPISODE" if spelled < 6 else "BOOST!"
 
 
-## The choose-your-episode screen: up before a player's first launch, the chosen title lit.
+## The choose-your-episode screen (slides/menu.gd): up before a player's first launch.
 func _menu(p: Dictionary) -> void:
 	var choosing: bool = int(p.get("episode_choosing", 0)) == 1
 	$View/TV/Menu.visible = choosing
-	if not choosing:
-		return
-	var rows := str(p.get("episode_menu", "")).split(";", false)
-	var pick := int(p.get("episode_pick", 0))
-	var variant := int(p.get("episode_variant", 0))
-	for n in range(1, 8):
-		var row: Control = $View/TV/Menu.get_node("Row%d" % n)
-		row.visible = n <= rows.size()
-		if not row.visible:
-			continue
-		var parts := rows[n - 1].split(":")
-		var titles := parts[1].split("/") if parts.size() > 1 else PackedStringArray()
-		row.get_node("Who").text = parts[0]
-		for v in range(2):
-			var label: Label = row.get_node("A" if v == 0 else "B")
-			label.text = titles[v] if v < titles.size() else ""
-			var chosen: bool = n - 1 == pick and v == variant
-			label.add_theme_color_override("font_color", GLASS_UP if chosen else DIM_TEXT)
-			label.add_theme_font_size_override("font_size", 30 if chosen else 26)
-		row.get_node("Who").add_theme_color_override("font_color", CREAM if n - 1 == pick else TEAL)
+	if choosing:
+		$View/TV/Menu.show_menu(str(p.get("episode_menu", "")), int(p.get("episode_pick", 0)), int(p.get("episode_variant", 0)))
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.

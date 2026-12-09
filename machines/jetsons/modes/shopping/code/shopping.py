@@ -11,6 +11,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Shopping(StagedMode):
     title = "SHOPPING SPREE"
+    blurb = "A quick trip to the shops gets out of hand."
     color = "ff8ad1"
     voice = "jane"
     music = "music_bed_2"

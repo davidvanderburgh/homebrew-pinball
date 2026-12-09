@@ -11,6 +11,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Concert(StagedMode):
     title = "THE BIG CONCERT"
+    blurb = "Front row or bust at the concert of the year."
     color = "b08cff"
     voice = "judy"
     music = "music_bed_3"

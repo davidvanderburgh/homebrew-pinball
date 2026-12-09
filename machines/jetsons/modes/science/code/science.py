@@ -11,6 +11,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Science(StagedMode):
     title = "SCIENCE FAIR"
+    blurb = "Build the winning entry for the science fair."
     color = "73e6eb"
     voice = "elroy"
     music = "music_bed_4"

@@ -6,6 +6,7 @@ var _time := 0.0
 
 func _ready() -> void:
 	$View/TV/Card.visible = false
+	$View/TV/Menu.visible = false
 	$View/TV/Clip.show_clip(["attract", "idle"])
 
 

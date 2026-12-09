@@ -16,8 +16,8 @@ episodes, and its wizard modes:
 and uses this class as its code. Then, for each player:
   - before their first ball is launched they CHOOSE an episode: the flippers
     step through every episode of every character, and launching starts it
-    (the display shows the list: player values episode_choosing, episode_menu,
-    episode_pick, episode_variant);
+    (the display shows the list: player values episode_choosing, episode_pick,
+    episode_variant and episode_menu, which is WHO:TITLE|colour|blurb/TITLE|colour|blurb;WHO:...);
   - they are always in an episode: when one ends, the next character not yet
     won starts by itself, with one of that character's episodes drawn at random;
   - winning any of a character's episodes lights that character's lamp, in the
@@ -71,6 +71,11 @@ class Picker(Mode):
         names = [m for entry in self.episodes for m in entry["modes"]] + [w["mode"] for w in self.wizards]
         return next((m for m in names if self._state(m) == "running"), None)
 
+    def _card(self, mode):
+        """TITLE|colour|blurb: what the choosing screen shows for an episode."""
+        episode = self.machine.modes[mode]
+        return "|".join((self._title(mode), getattr(episode, "color", "ffffff"), getattr(episode, "blurb", "")))
+
     def _title(self, mode):
         return getattr(self.machine.modes[mode], "title", mode.upper())
 
@@ -86,7 +91,7 @@ class Picker(Mode):
         if self.settings.get("boost_event"):
             self.add_mode_event_handler(self.settings["boost_event"], self._boost)
         self.player["episode_menu"] = ";".join(
-            "%s:%s" % (entry["who"].upper(), "/".join(self._title(m) for m in entry["modes"])) for entry in self.episodes)
+            "%s:%s" % (entry["who"].upper(), "/".join(self._card(m) for m in entry["modes"])) for entry in self.episodes)
         self._phase = False
         if self.player["episode_chosen"] != 1:
             self.player["episode_choosing"] = 1

@@ -11,6 +11,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Repairs(StagedMode):
     title = "REPAIR JOB"
+    blurb = "Fix everything in the house at once."
     color = "ff9433"
     voice = "orbitty"
     music = "music_bed_7"

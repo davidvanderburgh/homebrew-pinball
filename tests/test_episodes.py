@@ -82,8 +82,16 @@ class TestChoosing(EpisodeCase):
     def test_the_menu_lists_every_character_and_both_episodes(self):
         self.start()
         names = ("GEORGE", "JANE", "JUDY", "ELROY", "ASTRO", "ROSIE", "ORBITTY")
-        self.assertEqual(";".join("%s:%s/%s" % (names[n], titles[0], titles[1]) for n, (_, titles) in enumerate(CHARACTERS)),
-                         self.player["episode_menu"])
+        rows = self.player["episode_menu"].split(";")
+        self.assertEqual(7, len(rows))
+        for n, row in enumerate(rows):
+            who, cards = row.split(":")
+            self.assertEqual(names[n], who)
+            cards = [card.split("|") for card in cards.split("/")]
+            self.assertEqual(list(CHARACTERS[n][1]), [card[0] for card in cards])
+            for title, colour, blurb in cards:
+                self.assertEqual(6, len(colour))
+                self.assertTrue(blurb, "%s has no blurb" % title)
 
 
 class TestAlwaysInAnEpisode(EpisodeCase):

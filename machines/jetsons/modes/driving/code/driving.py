@@ -9,6 +9,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Driving(StagedMode):
     title = "DRIVING LESSON"
+    blurb = "A driving lesson nobody will forget."
     color = "ff8ad1"
     voice = "jane"
     music = "music_bed_2"

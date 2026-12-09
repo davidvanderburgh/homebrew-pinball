@@ -9,6 +9,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class CatChase(StagedMode):
     title = "CAT CHASE"
+    blurb = "The cat always gets away."
     color = "ffd84d"
     voice = "astro"
     music = "music_bed_5"

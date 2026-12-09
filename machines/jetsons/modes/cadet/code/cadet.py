@@ -9,6 +9,7 @@ ORBITS = ("orbit_left", "orbit_right")
 
 class Cadet(StagedMode):
     title = "SPACE CADET"
+    blurb = "A big day at space cadet school."
     color = "73e6eb"
     voice = "elroy"
     music = "music_bed_4"

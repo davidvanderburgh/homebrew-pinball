@@ -4,7 +4,8 @@
 
 The game runs on virtual hardware with its Godot display, in a window that
 is kept off the screen and never takes the keyboard, so it can run while the
-PC is in use. The script's steps are in core/addons/pincore/director.gd.
+PC is in use. It also records the run: playfield.mp4 (tools/pfview.py) and
+game.mp4, the playfield and the display side by side (tools/clip.py). The script's steps are in core/addons/pincore/director.gd.
 """
 import os
 import subprocess
@@ -31,7 +32,8 @@ def main(game, script, folder):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     out = assemble(game)
-    env = dict(os.environ, PINBALL_SCRIPT=str(Path(script).resolve()), PINBALL_SHOTS=str(folder))
+    env = dict(os.environ, PINBALL_SCRIPT=str(Path(script).resolve()), PINBALL_SHOTS=str(folder),
+               PINBALL_RECORD=str(folder / "display"))
     bring_in(project)
     override = project / "override.cfg"
     override.write_text(OVERRIDE)
@@ -64,6 +66,12 @@ def main(game, script, folder):
     finally:
         override.unlink(missing_ok=True)
         log.close()
+    if (folder / "pf").is_dir() and (folder / "display").is_dir():     # both were recorded: one clip of the two
+        import clip
+        try:
+            clip.main(folder)
+        except SystemExit as why:
+            print(why)
     made = sorted(p.name for p in folder.glob("*.png"))
     print("\n".join(made) if made else "no pictures were made")
     return 0 if made else 1

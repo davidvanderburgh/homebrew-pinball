@@ -14,10 +14,16 @@ extends Node
 ##   show player name value   show this value for a player (the display's copy only)
 ##   shot name            save the display as <PINBALL_SHOTS>/name.png
 ##
+## With PINBALL_RECORD naming a folder it also saves the display about twelve
+## times a second as <folder>/<clock in ms>.jpg, half size, for tools/clip.py.
+##
 ## The display closes after the last step.
 
 var _steps: PackedStringArray = []
 var _folder := ""
+var _record := ""       # folder for the display's frames, or none
+var _since := 0.0
+var _saving := false
 
 
 func _ready() -> void:
@@ -25,12 +31,30 @@ func _ready() -> void:
 	if path == "":
 		return
 	_folder = OS.get_environment("PINBALL_SHOTS")
+	_record = OS.get_environment("PINBALL_RECORD")
+	if _record != "":
+		DirAccess.make_dir_recursive_absolute(_record)
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_error("director: cannot read %s" % path)
 		return
 	_steps = file.get_as_text().split("\n", false)
 	_play.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if _record == "" or _saving:
+		return
+	_since += delta
+	if _since < 1.0 / 12.0:
+		return
+	_since = 0.0
+	_saving = true
+	await RenderingServer.frame_post_draw
+	var picture := get_viewport().get_texture().get_image()
+	picture.resize(960, 540, Image.INTERPOLATE_BILINEAR)
+	picture.save_jpg("%s/%d.jpg" % [_record, int(Time.get_unix_time_from_system() * 1000.0)], 0.85)
+	_saving = false
 
 
 func _play() -> void:

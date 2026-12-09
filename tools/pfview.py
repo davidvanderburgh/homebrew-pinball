@@ -14,6 +14,7 @@ saucer holds it.
 import argparse
 import asyncio
 import io
+import math
 import json
 import pathlib
 import subprocess
@@ -45,6 +46,7 @@ class Field:
         self.trail = []
         self.note = "waiting for the game"
         self.frames = 0
+        self.flipped = {}           # flipper side: when it last flipped
 
     # --- what the game says -------------------------------------------------------------------------------
     def light(self, name, state):
@@ -69,6 +71,7 @@ class Field:
                 self.ball, self.flight, self.trail = at, None, []
             elif by in ("left", "right"):
                 tip = tuple(self.map["flippers"][by]["tip"])
+                self.flipped[by] = now               # that flipper made the shot
                 self.ball = tip
                 self.fly(at, FLIGHT, rest=not spot.get("holds"))
             else:                                  # bounce or fall: from wherever the ball is
@@ -123,6 +126,32 @@ class Field:
     def xy(self, at):
         return PAD + at[0] / 100.0 * (WIDE - 2 * PAD), PAD + at[1] / 200.0 * (TALL - 2 * PAD)
 
+    def flipper(self, d, flip, side, up):
+        """A flipper bat: a fat round end at the pivot tapering to a small round tip, swung up when it flips."""
+        px, py = self.xy(flip["pivot"])
+        tx, ty = self.xy(flip["tip"])
+        if up:                                         # swing the tip up about the pivot
+            turn = math.radians(-52 if side == "left" else 52)
+            dx, dy = tx - px, ty - py
+            tx, ty = px + dx * math.cos(turn) - dy * math.sin(turn), py + dx * math.sin(turn) + dy * math.cos(turn)
+        big, small = 15, 7
+        angle = math.atan2(ty - py, tx - px)
+        nx, ny = -math.sin(angle), math.cos(angle)
+        body = [(px + nx * big, py + ny * big), (tx + nx * small, ty + ny * small),
+                (tx - nx * small, ty - ny * small), (px - nx * big, py - ny * big)]
+        fill = (255, 247, 214)
+        for pts, grow in ((body, 3), (body, 0)):       # outline, then the bat
+            colour = (20, 20, 20) if grow else fill
+            d.polygon(pts, fill=colour, outline=(20, 20, 20), width=3 if grow else 1)
+        for (cx, cy), r in (((px, py), big), ((tx, ty), small)):
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill, outline=(20, 20, 20), width=3)
+        d.polygon(body, fill=fill)
+        band = 0.45                                    # the rubber: a coral band along the middle
+        bx0, by0 = px + (tx - px) * 0.12, py + (ty - py) * 0.12
+        bx1, by1 = px + (tx - px) * 0.92, py + (ty - py) * 0.92
+        d.line([(bx0, by0), (bx1, by1)], fill=(242, 97, 90), width=int(small * 2 * band) + 2)
+        d.ellipse((px - 5, py - 5, px + 5, py + 5), fill=(20, 20, 20))
+
     def draw(self):
         self.tick()
         im = Image.new("RGB", (WIDE, TALL), (6, 10, 28))
@@ -136,13 +165,10 @@ class Field:
             d.ellipse((x - 22, y - 22, x + 22, y + 22), outline=EDGE, width=3)
         if m.get("launch"):
             d.line([self.xy(p) for p in m["launch"]], fill=DIM, width=2)
-        for side, flip in m["flippers"].items():
-            held = self.switches.get("s_flipper_" + side, 0)
-            tip = list(flip["tip"])
-            if held:
-                tip[1] -= 9
-            d.line([self.xy(flip["pivot"]), self.xy(tip)], fill=(242, 97, 90) if held else INK, width=9)
         now = time.monotonic()
+        for side, flip in m["flippers"].items():
+            up = self.switches.get("s_flipper_" + side, 0) or now - self.flipped.get(side, 0) < 0.18
+            self.flipper(d, flip, side, up)
         for name, lamp in (m.get("lights") or {}).items():
             x, y = self.xy(lamp["at"])
             color = self.lights.get(name, (0, 0, 0))
@@ -249,13 +275,13 @@ async def run(args):
         im.save(buf, "JPEG", quality=85)
         field.jpeg = buf.getvalue()
         if out and field.note != "waiting for the game":
-            (out / "pf" / ("%06d.jpg" % field.frames)).write_bytes(field.jpeg)
+            (out / "pf" / ("%d.jpg" % int(time.time() * 1000))).write_bytes(field.jpeg)
         if field.over:
             quiet += 1
             if out and quiet > FPS:
                 break
         await asyncio.sleep(1 / FPS)
-    frames = sorted((out / "pf").glob("*.jpg"))
+    frames = sorted((out / "pf").glob("*.jpg"), key=lambda f: int(f.stem))
     if frames:
         listing = out / "pf" / "frames.txt"
         listing.write_text("".join("file '%s'\n" % f.name for f in frames))

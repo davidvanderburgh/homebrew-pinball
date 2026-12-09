@@ -1,3 +1,4 @@
 mpf==0.81.0
 packaging==23.2
 pytest
+pillow

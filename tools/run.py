@@ -63,11 +63,18 @@ def main(argv):
             show.append("--headless")
         display = subprocess.Popen(show)
         time.sleep(3)               # the display listens before MPF calls it
+    field = None
+    if "--playfield" in rest:      # the playfield view, at http://localhost:8052
+        field = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game])
+        cmd += ["-c", "config,playfield_view"]
+        time.sleep(1)
     try:
         return subprocess.call(cmd + extra)
     finally:
         if display and display.poll() is None:
             display.terminate()
+        if field and field.poll() is None:
+            field.terminate()
 
 
 if __name__ == "__main__":

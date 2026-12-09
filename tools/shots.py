@@ -40,9 +40,13 @@ def main(game, script, folder):
         program = godot().replace("_win64.exe", "_win64_console.exe")     # the one that prints
         display = subprocess.Popen([program, "--path", str(project)], env=env,
                                    stdout=open(folder / "display.log", "w"), stderr=subprocess.STDOUT)
+        field = None
+        if (project / "playfield.yaml").exists():      # the playfield view records playfield.mp4 beside the pictures
+            field = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game, "--record", str(folder)],
+                                     stdout=open(folder / "playfield.log", "w"), stderr=subprocess.STDOUT)
         time.sleep(3)
         game_proc = subprocess.Popen(
-            [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-v"],
+            [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-v"] + (["-c", "config,playfield_view"] if field else []),
             stdout=log, stderr=subprocess.STDOUT)
         try:
             display.wait(timeout=300)
@@ -52,6 +56,11 @@ def main(game, script, folder):
             time.sleep(1)
             if game_proc.poll() is None:
                 game_proc.kill()
+            if field:
+                try:
+                    field.wait(timeout=60)           # it joins its frames into the clip once the game has gone
+                except subprocess.TimeoutExpired:
+                    field.kill()
     finally:
         override.unlink(missing_ok=True)
         log.close()

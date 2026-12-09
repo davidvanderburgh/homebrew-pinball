@@ -1,0 +1,17 @@
+#config_version=6
+
+# Loaded as well as config.yaml only while the playfield view (tools/pfview.py) is running:
+#   mpf game -c config,playfield_view
+# MPF stops at start-up if a display it is told about is not there, so this is kept out of config.yaml.
+bcp:
+  connections:
+    local_display:
+      host: localhost
+      port: 5050
+      type: mpf.core.bcp.bcp_socket_client.BCPClientSocket
+    playfield:
+      host: localhost
+      port: 5052
+      type: mpf.core.bcp.bcp_socket_client.BCPClientSocket
+      required: false
+      exit_on_close: false

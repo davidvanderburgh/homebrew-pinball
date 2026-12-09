@@ -66,6 +66,8 @@ func _seats(up: int, playing: int) -> void:
 		var done := PackedStringArray()
 		if in_game:
 			done = str(MPF.game.players[n - 1].get("episodes_done", "")).split(",", false)
+			if done.size() > 8:                      # room for eight: the latest eight
+				done = done.slice(done.size() - 8)
 		for d in range(1, 9):
 			var dot: Panel = seat.get_node("D%d" % d)
 			dot.visible = d <= done.size()
@@ -90,6 +92,10 @@ func _read() -> void:
 	var won := int(p.get("episodes_won", 0))
 
 	_menu(p)
+	var counting: bool = int(p.get("bonus_on", 0)) == 1
+	$View/TV/Bonus.visible = counting
+	if counting:
+		$View/TV/Bonus.show_bonus(str(p.get("bonus_lines", "")), int(p.get("bonus_step", 0)), int(p.get("bonus_x", 1)), int(p.get("bonus_total", 0)))
 	var in_episode: bool = int(p.get("episode_on", 0)) == 1
 	var ready: bool = int(p.get("episode_ready", 0)) == 1
 	var value := int(p.get("episode_value", 0))

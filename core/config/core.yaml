@@ -25,6 +25,11 @@ player_vars:
   episode_locked: {initial_value: 0}                      # 1 once the choice is locked in (both flippers, or the timer)
   episode_menu: {initial_value: '', value_type: str}      # WHO:TITLE/TITLE;WHO:... for that screen
   episode_stage: {initial_value: 0}
+  bonus_on: {initial_value: 0}                            # 1 while the end-of-ball bonus is counted (pincore.bonus)
+  bonus_step: {initial_value: 0}
+  bonus_x: {initial_value: 1}
+  bonus_total: {initial_value: 0}
+  bonus_lines: {initial_value: '', value_type: str}       # LABEL|count|amount;...
   episode_stages: {initial_value: 0}
   episode_value: {initial_value: 0}
   episode_time: {initial_value: -1}

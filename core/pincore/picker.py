@@ -37,6 +37,7 @@ and uses this class as its code. Then, for each player:
 """
 from mpf.core.mode import Mode
 
+from pincore.bonus import listen as bonus_listen
 from pincore.dice import dice
 from pincore.lamps import flash
 from pincore.shaker import listen as shaker_listen, shake
@@ -53,6 +54,7 @@ SPIN = 1800            # ms the display's opening spin takes: the flippers do no
 class Picker(Mode):
 
     def mode_init(self):
+        bonus_listen(self.machine)
         shaker_listen(self.machine)
         voice_listen(self.machine)
 

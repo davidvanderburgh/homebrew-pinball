@@ -14,6 +14,7 @@ HEAD = '''[gd_scene format=3]
 [ext_resource type="Script" path="res://slides/flyer.gd" id="flyer"]
 [ext_resource type="Script" path="res://slides/view.gd" id="view"]
 [ext_resource type="Script" path="res://slides/menu.gd" id="menu"]
+[ext_resource type="Script" path="res://slides/bonus.gd" id="bonus"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -241,6 +242,15 @@ def television(s):
     s.label("How", "TV/Menu", 0, vh - 54, vw + 8, 40, 21, "FLIPPERS CHOOSE  -  BOTH TOGETHER LOCK IN  -  LAUNCH TO START", TEAL)
     s.label("Count", "TV/Menu", vw - 170, 14, 150, 40, 22, "", TEAL, 2)
     rect(s, "Land", "TV/Menu", 0, 0, vw + 8, vh + 8, "1, 1, 1, 0")
+    # the end-of-ball bonus, counted out a line at a time (slides/bonus.gd builds the lines)
+    s.node("Bonus", "Control", "TV", left - 4, top - 4, vw + 8, vh + 8, 'clip_contents = true\nvisible = false\nscript = ExtResource("bonus")\n')
+    s.picture("Back", "TV/Bonus", -150, -115, vw + 510, (vw + 510) * 1080 / 1920.0, "menu_back")
+    rect(s, "Dim", "TV/Bonus", 0, 0, vw + 8, vh + 8, "0.03, 0.05, 0.18, 0.62")
+    s.label("Title", "TV/Bonus", 0, 10, vw + 8, 70, 50, "End of ball", ORANGE, 1, "hand")
+    s.node("Rows", "Control", "TV/Bonus", 90, 100, vw - 172, 330)
+    s.label("TotalHead", "TV/Bonus", 0, vh - 178, vw + 8, 40, 26, "BONUS", TEAL)
+    s.label("Total", "TV/Bonus", 0, vh - 146, vw + 8, 120, 96, "0", YELLOW, 1, "block", 12)
+    rect(s, "Flash", "TV/Bonus", 0, 0, vw + 8, vh + 8, "1, 1, 1, 0")
     nine(s, "Set", "TV", 0, 0, wide, TV_H, "tvframe", TV_CORNER)
     s.picture("Antenna", "TV", (wide - 208) / 2, -58, 208, 64, "antenna")
     return (1920 - wide) / 2

@@ -164,6 +164,43 @@ class TestAlwaysInAnEpisode(EpisodeCase):
         self.assertEqual(value + 2000000, self.player["episode_value"])
 
 
+class TestBonus(EpisodeCase):
+
+    def test_the_bonus_is_counted_out_and_added_before_the_next_ball(self):
+        self.begin(0)
+        for lane in ("s_lane_left", "s_lane_middle", "s_lane_right"):
+            self.tap(lane, 0.1)                                              # all three lanes: bonus x 2
+        self.tap("s_ramp", 0.2)
+        self.tap("s_pop_left", 0.2)
+        self.tap("s_target_g1", 0.2)
+        self.assertEqual(2, self.player["bonus_x"])
+        score = self.player["score"]
+        player = self.player
+        empty = [s for s in ("s_trough_1", "s_trough_2", "s_trough_3")
+                 if not self.machine.switch_controller.is_active(self.machine.switches[s])]
+        self.hit_switch_and_run(empty[0], 1)
+        self.assertEqual(1, player["bonus_on"])
+        self.assertEqual("SHOTS MADE|1|25000;GEORGE TARGETS|1|10000;POP BUMPERS|1|5000", player["bonus_lines"])
+        self.assertEqual(80000, player["bonus_total"])
+        self.assertEqual(1, player.ball)                                     # the game waits for the count
+        self.advance_time_and_run(8)
+        self.assertEqual(0, player["bonus_on"])
+        self.assertEqual(score + 80000, player["score"])
+        self.assertEqual(2, player.ball)
+        self.assertEqual(1, player["bonus_x"])                               # and it starts again for the next ball
+        self.assertEqual(0, player["bonus_shots"])
+
+    def test_both_flippers_hurry_the_bonus(self):
+        self.begin(0)
+        self.tap("s_ramp", 0.2)
+        self.hit_switch_and_run("s_flipper_left", 0.1)
+        self.hit_switch_and_run("s_flipper_right", 0.1)
+        empty = [s for s in ("s_trough_1", "s_trough_2", "s_trough_3")
+                 if not self.machine.switch_controller.is_active(self.machine.switches[s])]
+        self.hit_switch_and_run(empty[0], 1.5)
+        self.assertEqual(0, self.player["bonus_on"])
+
+
 class TestMultiballs(EpisodeCase):
     """The three wizard multiballs and the finale: each is reached by winning the episode before it."""
 

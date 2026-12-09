@@ -33,6 +33,16 @@ mode_settings:
   # G-E-O-R-G-E on the six targets adds this to the running episode's value
   boost_event: george_complete
   boost: 2000000
+  # The end-of-ball bonus (core/pincore/bonus.py): each of these, counted this ball, times its worth.
+  bonus:
+    items:
+      - {label: SHOTS MADE, var: bonus_shots, each: 25000}
+      - {label: GEORGE TARGETS, var: bonus_targets, each: 10000}
+      - {label: POP BUMPERS, var: bonus_pops, each: 5000}
+      - {label: JACKPOTS, var: bonus_jackpots, each: 250000}
+      - {label: EPISODES WON, var: episodes_won, each: 1000000, keep: true}
+    multiplier: bonus_x       # the three top lanes raise it
+    most_x: 6
   shots:
     scoop:        {light: l_scoop_arrow}
     captive:      {light: l_jackpot}
@@ -41,9 +51,6 @@ mode_settings:
     loop:         {light: l_elroy_arrow}
     saucer:       {light: l_saucer_arrow}
     orbit_right:  {light: l_orbit_right_arrow}
-
-slide_player:
-  mode_base_started: base
 
 event_player:
   # a shot made
@@ -56,6 +63,8 @@ event_player:
   s_orbit_right_active: shot_orbit_right
   # spelling GEORGE boosts the running episode (the picker adds the points and the cheer)
   george_complete:
+    fx: {group: lit}
+  lanes_complete:
     fx: {group: lit}
   # varied sounds (core/pincore/voice.py): a different one of the group each time
   s_target_g1_active:
@@ -123,15 +132,23 @@ accruals:
     events_when_complete: george_complete
     reset_on_complete: true
     disable_on_complete: false
+  lanes:
+    events:
+      - s_lane_left_active
+      - s_lane_middle_active
+      - s_lane_right_active
+    events_when_complete: lanes_complete
+    reset_on_complete: true
+    disable_on_complete: false
 
 variable_player:
   # the letters, for the HUD
-  s_target_g1_active: {george_1: {int: 1, action: set}, score: 1000}
-  s_target_e1_active: {george_2: {int: 1, action: set}, score: 1000}
-  s_target_o_active:  {george_3: {int: 1, action: set}, score: 1000}
-  s_target_r_active:  {george_4: {int: 1, action: set}, score: 1000}
-  s_target_g2_active: {george_5: {int: 1, action: set}, score: 1000}
-  s_target_e2_active: {george_6: {int: 1, action: set}, score: 1000}
+  s_target_g1_active: {george_1: {int: 1, action: set}, score: 1000, bonus_targets: 1}
+  s_target_e1_active: {george_2: {int: 1, action: set}, score: 1000, bonus_targets: 1}
+  s_target_o_active:  {george_3: {int: 1, action: set}, score: 1000, bonus_targets: 1}
+  s_target_r_active:  {george_4: {int: 1, action: set}, score: 1000, bonus_targets: 1}
+  s_target_g2_active: {george_5: {int: 1, action: set}, score: 1000, bonus_targets: 1}
+  s_target_e2_active: {george_6: {int: 1, action: set}, score: 1000, bonus_targets: 1}
   george_complete:
     score: 250000
     george_1: {int: 0, action: set}
@@ -143,18 +160,24 @@ variable_player:
   # plain scoring
   s_sling_left_active: {score: 110}
   s_sling_right_active: {score: 110}
-  s_pop_left_active: {score: 1000}
-  s_pop_right_active: {score: 1000}
-  s_pop_lower_active: {score: 1000}
+  s_pop_left_active: {score: 1000, bonus_pops: 1}
+  s_pop_right_active: {score: 1000, bonus_pops: 1}
+  s_pop_lower_active: {score: 1000, bonus_pops: 1}
   s_spinner_left_active: {score: 500}
   s_spinner_right_active: {score: 500}
-  shot_orbit_left: {score: 5000}
-  shot_orbit_right: {score: 5000}
-  shot_ramp: {score: 7500}
-  shot_loop: {score: 5000}
-  shot_captive: {score: 2500}
-  shot_scoop: {score: 10000}
-  shot_saucer: {score: 10000}
+  shot_orbit_left: {score: 5000, bonus_shots: 1}
+  shot_orbit_right: {score: 5000, bonus_shots: 1}
+  shot_ramp: {score: 7500, bonus_shots: 1}
+  shot_loop: {score: 5000, bonus_shots: 1}
+  shot_captive: {score: 2500, bonus_shots: 1}
+  shot_scoop: {score: 10000, bonus_shots: 1}
+  shot_saucer: {score: 10000, bonus_shots: 1}
+  episode_jackpot: {bonus_jackpots: 1}
+  # the three top lanes: each scores, all three raise the bonus multiplier
+  s_lane_left_active: {score: 2500}
+  s_lane_middle_active: {score: 2500}
+  s_lane_right_active: {score: 2500}
+  lanes_complete: {score: 100000, bonus_x: 1}
 
 light_player:
   s_target_g1_active: {l_target_g1: "on"}

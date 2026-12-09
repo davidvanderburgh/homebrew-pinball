@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://slides/flyer.gd" id="flyer"]
 [ext_resource type="Script" path="res://slides/view.gd" id="view"]
 [ext_resource type="Script" path="res://slides/menu.gd" id="menu"]
+[ext_resource type="Script" path="res://slides/bonus.gd" id="bonus"]
 [ext_resource type="Texture2D" path="res://art/car.png" id="car"]
 [ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
 [ext_resource type="FontFile" path="res://fonts/KaushanScript-Regular.ttf" id="hand"]
@@ -361,6 +362,93 @@ horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Land" type="ColorRect" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 850.0
+offset_bottom = 640.0
+color = Color(1, 1, 1, 0)
+
+[node name="Bonus" type="Control" parent="View/TV"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 31.0
+offset_right = 886.0
+offset_bottom = 671.0
+clip_contents = true
+visible = false
+script = ExtResource("bonus")
+
+[node name="Back" type="TextureRect" parent="View/TV/Bonus"]
+layout_mode = 0
+offset_left = -150.0
+offset_top = -115.0
+offset_right = 1202.0
+offset_bottom = 645.0
+texture = ExtResource("menu_back")
+expand_mode = 1
+
+[node name="Dim" type="ColorRect" parent="View/TV/Bonus"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 850.0
+offset_bottom = 640.0
+color = Color(0.03, 0.05, 0.18, 0.62)
+
+[node name="Title" type="Label" parent="View/TV/Bonus"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 10.0
+offset_right = 850.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = ExtResource("hand")
+theme_override_font_sizes/font_size = 50
+text = "End of ball"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Rows" type="Control" parent="View/TV/Bonus"]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 100.0
+offset_right = 760.0
+offset_bottom = 430.0
+
+[node name="TotalHead" type="Label" parent="View/TV/Bonus"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 454.0
+offset_right = 850.0
+offset_bottom = 494.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 26
+text = "BONUS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Total" type="Label" parent="View/TV/Bonus"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 486.0
+offset_right = 850.0
+offset_bottom = 606.0
+theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 96
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.27, 1)
+theme_override_constants/outline_size = 12
+theme_override_colors/font_shadow_color = Color(0, 0.04, 0.15, 0.5)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 6
+theme_override_constants/shadow_outline_size = 12
+
+[node name="Flash" type="ColorRect" parent="View/TV/Bonus"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0

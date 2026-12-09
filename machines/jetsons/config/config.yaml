@@ -20,6 +20,13 @@ game:
   balls_per_game: 3
   max_players: 4
 
+# The game's display stays up from the first ball to the last, over the end-of-ball bonus too.
+slide_player:
+  game_started: base
+  game_ended:
+    base:
+      action: remove
+
 modes:
   - base
   - space_car

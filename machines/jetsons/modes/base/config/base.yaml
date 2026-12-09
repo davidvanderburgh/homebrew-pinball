@@ -33,6 +33,10 @@ event_player:
   s_orbit_right_active: shot_orbit_right
   # the scoop starts the lit episode
   shot_scoop{current_player.episode_ready==1 and current_player.episode_on==0}: start_episode_space_car
+  # a shaker moment beyond an episode's own (pincore.shaker listens for shake)
+  george_complete:
+    shake:
+      seconds: 0.4
 
 # G-E-O-R-G-E: all six targets light an episode at the scoop
 accruals:
@@ -97,3 +101,50 @@ light_player:
     l_target_r: "off"
     l_target_g2: "off"
     l_target_e2: "off"
+
+# Music, callouts and effects (machines/jetsons/sounds.yaml says where each comes from).
+sound_player:
+  mode_base_started:
+    music_main: {bus: music, loops: -1}
+  episode_started:
+    music_episode: {bus: music, loops: -1}
+  episode_won:
+    music_main: {bus: music, loops: -1}
+    call_bravo: {bus: voice}
+    fx_jackpot: {bus: effects}
+  episode_lost:
+    music_main: {bus: music, loops: -1}
+  george_complete: {fx_lit: {bus: effects}}
+  episode_stage_started: {fx_stage: {bus: effects}}
+  episode_stage_started{turn=="TestDrive"}: {call_test_drive: {bus: voice}}
+  episode_stage_started{turn=="TrafficJam"}: {call_traffic_jam: {bus: voice}}
+  episode_stage_started{turn=="Cops"}: {call_cops: {bus: voice}}
+  s_pop_left_active: {fx_pop_1: {bus: effects}}
+  s_pop_right_active: {fx_pop_2: {bus: effects}}
+  s_pop_lower_active: {fx_pop_3: {bus: effects}}
+  s_sling_left_active: {fx_sling_left: {bus: effects}}
+  s_sling_right_active: {fx_sling_right: {bus: effects}}
+  s_spinner_left_active: {fx_spinner: {bus: effects}}
+  s_spinner_right_active: {fx_spinner: {bus: effects}}
+  s_target_g1_active: {fx_target: {bus: effects}}
+  s_target_e1_active: {fx_target: {bus: effects}}
+  s_target_o_active: {fx_target: {bus: effects}}
+  s_target_r_active: {fx_target: {bus: effects}}
+  s_target_g2_active: {fx_target: {bus: effects}}
+  s_target_e2_active: {fx_target: {bus: effects}}
+  shot_orbit_left: {fx_shot: {bus: effects}}
+  shot_orbit_right: {fx_shot: {bus: effects}}
+  shot_ramp: {fx_shot: {bus: effects}}
+  shot_loop: {fx_shot: {bus: effects}}
+  shot_captive: {fx_shot: {bus: effects}}
+  shot_saucer: {fx_shot: {bus: effects}}
+  shot_scoop: {fx_scoop: {bus: effects}}
+
+# Light shows (machines/jetsons/shows).
+show_player:
+  george_complete:
+    characters_chase: {loops: 2, priority: 20}
+  episode_stage_started:
+    flash_inserts: {loops: 2, priority: 30}
+  episode_won:
+    flash_inserts: {loops: 7, priority: 30}

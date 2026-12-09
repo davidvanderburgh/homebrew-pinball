@@ -13,3 +13,4 @@ machines/*/addons
 .godot/
 override.cfg
 machines/*/clips/
+machines/*/sounds/

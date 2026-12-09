@@ -1,0 +1,31 @@
+# The game's music, callouts and effects. tools/media/sounds.py cuts them into machines/jetsons/sounds/<bus>/.
+# A sound comes from the stock game's code archive (stock: a path inside the zip) or from the show
+# (show: [part of the video's file name, start second, end second]).
+#
+# docs/research/stock_sounds.csv lists every stock sound with its length and any words in it.
+# PROVISIONAL: nobody has listened to these yet. The stock effects are picked by name and length,
+# the show lines by their transcript.
+
+music:
+  music_main:         {stock: SFX/_FZ/ZMA.wav}          # 300 s bed
+  music_episode:      {stock: SFX/_FZ/ZBA.wav}          # 302 s bed
+
+voice:
+  call_test_drive:    {stock: SFX/_FP/PD0.wav}
+  call_traffic_jam:   {show: [S01E02, 78.5, 80.75]}
+  call_cops:          {show: [S01E03, 708.0, 713.9]}
+  call_bravo:         {stock: SFX/_FN/NAA.wav}
+
+effects:
+  fx_pop_1:           {stock: SFX/_FP/PO0.wav}
+  fx_pop_2:           {stock: SFX/_FP/PO1.wav}
+  fx_pop_3:           {stock: SFX/_FP/PO2.wav}
+  fx_sling_left:      {stock: SFX/_FS/SPL.wav}
+  fx_sling_right:     {stock: SFX/_FS/SPR.wav}
+  fx_spinner:         {stock: SFX/_FS/SPI.wav}
+  fx_target:          {stock: SFX/_FQ/Q00.wav}
+  fx_shot:            {stock: SFX/_FG/G00.wav}
+  fx_scoop:           {stock: SFX/_FS/SC0.wav}
+  fx_stage:           {stock: SFX/_FR/RUN.wav}
+  fx_jackpot:         {stock: SFX/_FJ/JPA.wav}
+  fx_lit:             {stock: SFX/_FL/LWC.wav}

@@ -17,8 +17,8 @@ class TestShaker(SpaceCarCase):
         for target in ("s_target_g1", "s_target_e1", "s_target_o", "s_target_r", "s_target_g2", "s_target_e2"):
             self.tap(target, 0.2)
         self.scoop()                                        # the episode starts: stage 1, and time passes
-        self.assertEqual(1, coil.enable.call_count)
-        self.assertEqual(1, coil.disable.call_count)        # it did not stay on
+        self.assertEqual(2, coil.enable.call_count)         # once for spelling GEORGE, once for the stage
+        self.assertEqual(2, coil.disable.call_count)        # and it did not stay on
 
     def test_a_shake_event_runs_it_for_the_seconds_given(self):
         self.episode()

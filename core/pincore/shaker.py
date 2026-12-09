@@ -34,6 +34,7 @@ def shake(machine, seconds=0.4):
     machine._pincore_shake_until = until
     for coil in coils:
         coil.enable()
+    machine.events.post("shaker_on", seconds=seconds)
     machine.delay.reset(name=_DELAY, ms=int(seconds * 1000), callback=_stop, machine=machine)
 
 

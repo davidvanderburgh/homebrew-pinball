@@ -3,8 +3,8 @@
     python tools/shots.py jetsons <script file> <folder for the pictures>
 
 The game runs on virtual hardware with its Godot display, in a window that
-is kept off the screen and never takes the keyboard, so it can run while the
-PC is in use. It also records the run: playfield.mp4 (tools/pfview.py) and
+is kept off the screen, never takes the keyboard and plays no sound, so it can
+run while the PC is in use. It also records the run: playfield.mp4 (tools/pfview.py) and
 game.mp4, the playfield and the display side by side (tools/clip.py). The script's steps are in core/addons/pincore/director.gd.
 """
 import os
@@ -24,6 +24,9 @@ window/size/initial_position_type=0
 window/size/initial_position=Vector2i(-4000, -4000)
 window/size/window_width_override=1920
 window/size/window_height_override=1080
+
+[audio]
+driver/driver="Dummy"
 """
 
 

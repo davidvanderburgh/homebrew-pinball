@@ -47,6 +47,7 @@ class Field:
         self.note = "waiting for the game"
         self.frames = 0
         self.flipped = {}           # flipper side: when it last flipped
+        self.shaking = 0            # until when the shaker motor runs
 
     # --- what the game says -------------------------------------------------------------------------------
     def light(self, name, state):
@@ -190,6 +191,11 @@ class Field:
             x, y = self.xy(self.ball)
             d.ellipse((x - 10, y - 10, x + 10, y + 10), fill=(225, 228, 236), outline=(20, 20, 20), width=2)
         d.text((PAD + 4, PAD - 2), self.note, font=self.big, fill=INK)
+        if now < self.shaking:                      # the shaker motor: say so, and shake the picture
+            d.rounded_rectangle((WIDE - PAD - 150, PAD - 2, WIDE - PAD - 4, PAD + 28), 10, fill=(242, 97, 90))
+            d.text((WIDE - PAD - 138, PAD + 1), "SHAKER", font=self.big, fill=(20, 20, 20))
+            jolt = 4 if self.frames % 2 else -4
+            im = im.transform(im.size, Image.AFFINE, (1, 0, jolt, 0, 1, -jolt // 2))
         self.frames += 1
         return im
 
@@ -213,6 +219,7 @@ async def game_link(reader, writer, field):
             send("monitor_start", category="devices")
             send("monitor_start", category="switches")
             send("monitor_start", category="core_events")
+            send("register_trigger", event="shaker_on")
         elif command == "reset":
             send("reset_complete")
         elif command == "device":
@@ -225,6 +232,8 @@ async def game_link(reader, writer, field):
                 field.switch(params.get("name"), int(state.get("state", 0)))
         elif command == "switch":
             field.switch(params.get("name"), int(params.get("state", 0)))
+        elif command == "trigger" and params.get("name") == "shaker_on":
+            field.shaking = time.monotonic() + float(params.get("seconds", 0.4))
         elif command == "ball_start":
             field.note = "player %s  ball %s" % (params.get("player_num", "?"), params.get("ball", "?"))
         elif command == "goodbye":

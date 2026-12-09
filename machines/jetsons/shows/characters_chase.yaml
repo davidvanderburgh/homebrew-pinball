@@ -1,0 +1,66 @@
+#show_version=6
+
+# The seven characters between the slingshots, lit one after another.
+- duration: 140ms
+  lights:
+    l_george: white
+    l_jane: black
+    l_elroy: black
+    l_orbitty: black
+    l_rosie: black
+    l_astro: black
+    l_judy: black
+- duration: 140ms
+  lights:
+    l_george: black
+    l_jane: white
+    l_elroy: black
+    l_orbitty: black
+    l_rosie: black
+    l_astro: black
+    l_judy: black
+- duration: 140ms
+  lights:
+    l_george: black
+    l_jane: black
+    l_elroy: white
+    l_orbitty: black
+    l_rosie: black
+    l_astro: black
+    l_judy: black
+- duration: 140ms
+  lights:
+    l_george: black
+    l_jane: black
+    l_elroy: black
+    l_orbitty: white
+    l_rosie: black
+    l_astro: black
+    l_judy: black
+- duration: 140ms
+  lights:
+    l_george: black
+    l_jane: black
+    l_elroy: black
+    l_orbitty: black
+    l_rosie: white
+    l_astro: black
+    l_judy: black
+- duration: 140ms
+  lights:
+    l_george: black
+    l_jane: black
+    l_elroy: black
+    l_orbitty: black
+    l_rosie: black
+    l_astro: white
+    l_judy: black
+- duration: 140ms
+  lights:
+    l_george: black
+    l_jane: black
+    l_elroy: black
+    l_orbitty: black
+    l_rosie: black
+    l_astro: black
+    l_judy: white

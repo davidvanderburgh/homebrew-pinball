@@ -1,0 +1,9 @@
+#show_version=6
+
+# Every insert on and off once. Loop it for a longer flash.
+- duration: 110ms
+  lights:
+    insert: white
+- duration: 110ms
+  lights:
+    insert: black

@@ -275,6 +275,15 @@ class Field:
                     od.rectangle((0, 0) + over.size, fill=(0, 0, 0, 0))
                     for side in (left, right):
                         self.line(d, side, colour, 1.3 if is_over else 1.0)
+                    if not is_over:                                # lane guides: flared at each mouth, a post on each end
+                        for end, inward in ((0, 1), (-1, -2)):
+                            for side, out in ((left, 1), (right, -1)):
+                                a, b = side[end], side[inward]
+                                ahead = math.hypot(a[0] - b[0], a[1] - b[1]) or 1.0
+                                ux, uy = (a[0] - b[0]) / ahead, (a[1] - b[1]) / ahead
+                                flare = (a[0] + ux * 3.4 - uy * 1.6 * out, a[1] + uy * 3.4 + ux * 1.6 * out)
+                                self.line(d, [a, flare], STEEL, 1.1)
+                                self.circle(d, flare, 0.8, fill=PAPER, outline=STEEL, width=0.8)
                     if is_over:                                    # the ramp's cross ribs, like the clear plastic's
                         for n in range(6, len(pts) - 2, 7):
                             self.line(d, [left[n], right[n]], (150, 74, 80), 0.5)
@@ -299,7 +308,7 @@ class Field:
                 self.line(d, [(pop[0] + 4.0 * math.cos(math.radians(a)), pop[1] + 4.0 * math.sin(math.radians(a))),
                               (pop[0] + 5.6 * math.cos(math.radians(a)), pop[1] + 5.6 * math.sin(math.radians(a)))], FAINT, 0.5)
         if m.get("pops"):
-            self.text(d, (50, 37.5), "POP BUMPERS", fill=DIM)
+            self.text(d, (sum(p[0] for p in m["pops"]) / len(m["pops"]), 37.5), "POP BUMPERS", fill=DIM)
         for tri in m.get("slings", []):
             d.polygon([self.xy(p) for p in tri], fill=(12, 22, 54), outline=INK, width=int(1.3 * S))
             cx, cy = sum(p[0] for p in tri) / 3.0, sum(p[1] for p in tri) / 3.0
@@ -329,8 +338,15 @@ class Field:
                 d.rounded_rectangle((x - w, y - h, x + w, y + h), self.u(2.2), fill=(4, 8, 22), outline=INK, width=int(1.4 * S))
                 d.rounded_rectangle((x - w * 0.62, y - h * 0.6, x + w * 0.62, y + h * 0.6), self.u(1.4), outline=EDGE, width=S)
             elif kind == "saucer":
-                self.circle(d, at, 4.6, fill=(4, 8, 22), outline=INK, width=1.4)
-                self.circle(d, at, 3.0, outline=EDGE, width=0.8)
+                size = mech.get("size", 4.6)
+                self.circle(d, at, size, fill=(4, 8, 22), outline=INK, width=1.4)
+                self.circle(d, at, size * 0.65, outline=EDGE, width=0.8)
+            elif kind == "toy":                                    # a model that stands over the playfield: a dashed outline
+                w, h = mech["wide"] / 2.0, mech["tall"] / 2.0
+                box = [(at[0] - w, at[1] - h), (at[0] + w, at[1] - h), (at[0] + w, at[1] + h), (at[0] - w, at[1] + h), (at[0] - w, at[1] - h)]
+                self.dashes(d, box, (110, 124, 170), 0.7, 1.6, 1.2)
+                self.text(d, (at[0], at[1] - h + 2.2), mech.get("label", ""), fill=(132, 146, 190))
+                self.text(d, (at[0], at[1] - h + 4.6), mech.get("note", ""), fill=(132, 146, 190))
             elif kind == "captive":
                 a, b = mech["from"], mech["to"]
                 for colour, wide in ((INK, 5.2), ((4, 8, 22), 4.4)):          # a short lane closed at both ends
@@ -339,7 +355,7 @@ class Field:
                         self.circle(d, end, wide / 2.0, fill=colour)
                 self.bar(d, b, 3.6, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 90, YELLOW, PAPER, 1.0)
                 self.circle(d, ((a[0] * 2 + b[0]) / 3.0, (a[1] * 2 + b[1]) / 3.0), 1.7, fill=STEEL, outline=PAPER)
-                at = ((a[0] + b[0]) / 2.0 + 9.5, (a[1] + b[1]) / 2.0 - 9)
+                at = ((a[0] + b[0]) / 2.0 - 9, (a[1] + b[1]) / 2.0 + 1.5)
             elif kind == "spinner":
                 self.line(d, [(at[0] - 3.4, at[1]), (at[0] + 3.4, at[1])], STEEL, 0.8)
                 self.bar(d, at, 4.4, 0, (30, 44, 92), STEEL, 2.0)
@@ -349,26 +365,29 @@ class Field:
                 self.line(d, [(at[0], at[1] - 1.0), (at[0], at[1] + 1.0)], STEEL, 0.6)
             elif kind == "launcher":
                 x, y = self.xy(at)
-                d.rectangle((x - self.u(2.4), y - self.u(2.0), x + self.u(2.4), y + self.u(5.5)), fill=(12, 22, 54), outline=STEEL, width=S)
+                d.rectangle((x - self.u(1.9), y - self.u(2.0), x + self.u(1.9), y + self.u(5.5)), fill=(12, 22, 54), outline=STEEL, width=S)
                 self.arrow(d, (at[0], at[1] - 3.5), (at[0], at[1] - 8), 1.6, STEEL)
             elif kind == "trough":
                 x, y = self.xy(at)
                 d.rounded_rectangle((x - self.u(11), y - self.u(2.2), x + self.u(11), y + self.u(2.2)), self.u(2.2), fill=(4, 8, 22), outline=STEEL, width=S)
             label, note = mech.get("label"), mech.get("note")
-            if kind in ("scoop", "saucer"):
-                self.text(d, (at[0], at[1] - 6.6), note or "", fill=EDGE)
+            if kind == "scoop":
                 self.text(d, (at[0], at[1] + 6.4), label or "", fill=DIM)
+            elif kind == "saucer":
+                self.text(d, (at[0] + 0.5, at[1] - mech.get("size", 4.6) - 2.0), label or "", fill=DIM)
+            elif kind == "toy":
+                pass
             elif kind in ("bank", "standup"):
                 pass                                               # the targets are drawn live; the label goes with them
             elif kind == "launcher":
-                self.text(d, (at[0] - 0.2, at[1] - 13), "AUTO", fill=DIM)
-                self.text(d, (at[0] - 0.2, at[1] - 10.6), "LAUNCH", fill=DIM)
+                self.text(d, (at[0] - 9.5, at[1] - 2.5), "AUTO", fill=DIM)
+                self.text(d, (at[0] - 9.5, at[1] - 0.1), "LAUNCH", fill=DIM)
             elif kind == "trough":
                 self.text(d, (at[0] + 17, at[1]), label, fill=DIM)
             elif kind == "spinner":
                 self.text(d, (at[0] + (9.5 if at[0] < 50 else -9.5), at[1] + 0.2), label, fill=DIM)
             elif kind == "post":
-                self.text(d, (at[0] + 3, at[1] - 3.2), label, fill=DIM)
+                self.text(d, (at[0] - 4, at[1] + 3.4), label, fill=DIM)
             elif kind == "captive":
                 self.text(d, at, "CAPTIVE", fill=DIM)
                 self.text(d, (at[0], at[1] + 2.4), "BALL", fill=DIM)
@@ -423,6 +442,9 @@ class Field:
             w, h = self.u(6.6), self.u(2.7)
             d.rounded_rectangle((x - w, y - h, x + w, y + h), h, fill=fill, outline=edge, width=S)
             d.text((x, y), label, font=self.small, fill=PAPER if lit else DIM, anchor="mm")
+        elif lamp.get("disc"):                         # a large round insert with its name inside
+            self.circle(d, at, 3.3, fill=fill, outline=edge, width=0.9)
+            self.text(d, at, label, fill=PAPER if lit else DIM)
         elif aim:                                      # an arrow at its shot: it needs no name
             self.arrow(d, at, aim["at"], 2.5, fill, edge)
         elif lamp.get("big"):                          # a flasher or general lighting: a dome

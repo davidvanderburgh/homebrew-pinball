@@ -1,15 +1,15 @@
 # Where things are on the Jetsons playfield, for tools/pfview.py: a schematic, not the artwork.
 # x runs 0 (left) to 100 (right), y runs 0 (top) to 200 (bottom, the player's end).
 #
-# PROVISIONAL: positions are judged by eye from Pinball News' photographs of a production game (the whole
-# playfield, the central area, the left orbit and ramp entrance, the feature matrix), which are taken from
-# the player's end, so depth is foreshortened. Left-to-right order and what sits beside what follow the
-# photos; distances up the playfield are estimates. Check against the machine before trusting any of it
-# for wiring or art. What the photos do not show is marked GUESS.
+# PROVISIONAL: positions are judged by eye from photographs: a near top-down one of a production game with
+# its toys fitted, and Pinball News' studio set (whole playfield, central area, left orbit and ramp entrance,
+# feature matrix, both slingshots). Left-to-right positions and what sits beside what follow the photos;
+# distances up the playfield are estimates, because every photo is taken from the player's end. Check
+# against the machine before trusting any of it for wiring or art. What no photo shows is marked GUESS.
 #
-# paths     where a ball runs. `points` are joined by a smooth curve; `rails` draws it as a lane that wide
-#           (`over: true` for the ramp, which passes above the playfield); `tail` is where the ball goes on to
-#           after the path ends, without rails.
+# paths     where a ball runs. `points` are joined by a smooth curve; `rails` draws it as a lane that wide,
+#           with flared guides at its mouth (`over: true` for the ramp, which passes above the playfield);
+#           `tail` is where the ball goes on to after the path ends, without rails.
 # switches  `by` is how a ball gets there: a flipper (left / right), fall, bounce, pass (it is on a path and
 #           only blinks), lane, drain. `path` is the path the ball then follows (`back: true` for the other
 #           way along it); `kick` the path it leaves a scoop or saucer by.
@@ -19,151 +19,163 @@ flippers:
   left:  {pivot: [31, 176], tip: [45, 184]}
   right: {pivot: [69, 176], tip: [55, 184]}
 drain: [50, 197]
-shooter: [96, 172]
-launch: [[96, 186], [96, 60], [94, 36], [86, 19], [72, 9], [60, 10], [52, 19], [50, 29], [50, 40]]   # a launched ball: up the lane, over the arch, into the top lanes
+shooter: [97.2, 172]
+launch: [[97.2, 186], [97.2, 60], [95.5, 36], [88, 18], [76, 9], [66, 10], [60, 19], [59, 29], [59, 40]]   # a launched ball: up the lane, over the arch, into the top lanes
 
 paths:
-  # Both orbits are one lane: in at the left spinner, up the left side, over the top behind the pop
-  # bumpers, down the right side and out past the right spinner (or the other way).
+  # Both orbits are one lane: in past the left spinner, up the left side, over the top behind the pop
+  # bumpers, down the right side and out past the right spinner (or the other way). The two mouths and
+  # their spinners are level with each other.
   orbit:
-    points: [[8, 100], [8, 70], [9, 48], [15, 27], [30, 14], [49, 10], [68, 14], [82, 27], [87.5, 48], [88, 70], [88, 100]]
+    points: [[8, 104], [8, 72], [9, 48], [15, 27], [30, 14], [50, 10], [70, 14], [84, 27], [89.5, 48], [90, 72], [90, 104]]
     rails: 6.4
-    tail: [[87, 130], [76, 168]]
+    tail: [[88, 130], [76, 168]]
     back_tail: [[10, 130], [24, 168]]
     label: {text: ORBIT, at: [50, 6.6]}
-  # The clear ramp (Judy's): its flap is left of centre, beside the left orbit. It climbs the left side
-  # above the orbit lane, crosses over the top lanes, comes down the right side above the right orbit, and
-  # its return drops the ball into the right inlane.
+  # The clear ramp (Judy's): its flap is left of centre on the round platform. It climbs the left side
+  # inside the orbit, crosses over the top lanes, comes down the right side above the right orbit, swings in
+  # past the Cogswell building, and its return drops the ball at the top of the right inlane.
   ramp:
-    points: [[24, 73], [20, 60], [15.5, 44], [17.5, 28], [30, 18.5], [50, 15.5], [69, 18.5], [80.5, 28], [83.5, 44], [83.5, 100], [85, 126], [87, 144], [87, 152]]
+    points: [[26.5, 79], [23, 64], [19.5, 48], [20.5, 31], [31, 20], [50, 16], [70, 18.5], [83, 28], [87.5, 46], [88, 92], [86, 116], [86.5, 138], [87, 150]]
     rails: 5.2
     over: true
     tail: [[87, 166], [74, 176]]
-    label: {text: RAMP, at: [27.5, 50]}
-  # Elroy's loop: in just right of the ramp's flap, up the inside of the ramp, into the top lanes and pops.
+    label: {text: RAMP, at: [29.5, 52]}
+  # Elroy's loop: in just right of the ramp's flap, up between the ramp and the left pop bumper, under the
+  # Little Dipper School, into the top lanes. No coil is wired there, so it is a lane, not a scoop or lock.
   loop:
-    points: [[34, 71], [31.5, 59], [32, 47], [37, 38]]
-    rails: 5.2
-    tail: [[41, 44], [50, 56]]
-    label: {text: ELROY LOOP, at: [38.5, 63.5]}
-  scoop_kick:   {points: [[17, 118], [22, 138], [29, 160], [38, 180]]}
-  saucer_kick:  {points: [[72, 64], [67, 88], [62, 150], [60, 180]]}
-  inlane_left:  {points: [[13, 148], [13, 168], [30, 178]]}
-  inlane_right: {points: [[87, 148], [87, 168], [70, 178]]}
-  outlane_left: {points: [[5, 148], [5, 176], [36, 195]]}
-  outlane_right: {points: [[95, 148], [91, 176], [64, 195]]}
-  lanes:        {points: [[50, 29], [50, 40], [50, 50]]}
+    points: [[37, 66], [35.5, 55], [36, 44], [41, 35]]
+    rails: 5.0
+    tail: [[49, 31], [48, 44]]
+    label: {text: ELROY LOOP, at: [43.5, 60.5]}
+  scoop_kick:   {points: [[15, 118], [21, 138], [29, 160], [38, 180]]}
+  saucer_kick:  {points: [[83, 65], [72, 90], [63, 150], [60, 180]]}
+  inlane_left:  {points: [[13, 152], [13, 168], [30, 178]]}
+  inlane_right: {points: [[87, 152], [87, 168], [70, 178]]}
+  outlane_left: {points: [[5, 152], [5, 176], [36, 195]]}
+  outlane_right: {points: [[95, 152], [91.5, 176], [64, 195]]}
+  lanes:        {points: [[59, 29], [59, 40], [58, 50]]}
 
 # shapes drawn for orientation only
 slings:
   - [[17, 142], [27, 160], [17, 160]]
   - [[83, 142], [73, 160], [83, 160]]
-pops: [[41, 44], [59, 44], [50, 55.5]]
+pops: [[48, 44], [70, 44], [58.5, 55.5]]          # the cluster sits right of centre
 
 mechs:
-  - {kind: disc, at: [50, 60], wide: 43, tall: 42}            # the round platform the upper playfield's art is on
-  - {kind: lane_guide, from: [35, 24], to: [35, 34]}          # the three top lanes (J-E-T)
-  - {kind: lane_guide, from: [45, 23], to: [45, 33]}
-  - {kind: lane_guide, from: [55, 23], to: [55, 33]}
-  - {kind: lane_guide, from: [65, 24], to: [65, 34]}
+  - {kind: disc, at: [52, 62], wide: 44, tall: 42}            # the round platform the upper playfield's art is on
+  - {kind: lane_guide, from: [44, 24], to: [44, 34]}          # the three top lanes (J-E-T)
+  - {kind: lane_guide, from: [54, 23], to: [54, 33]}
+  - {kind: lane_guide, from: [64, 23], to: [64, 33]}
+  - {kind: lane_guide, from: [74, 24], to: [74, 34]}
   - {kind: lane_guide, from: [9, 146], to: [9, 168]}          # between the left outlane and inlane
   - {kind: lane_guide, from: [91, 146], to: [91, 168]}
-  - {kind: rail, points: [[9, 170], [29, 181]]}                # the inlane's return to the flipper
+  - {kind: rail, points: [[9, 170], [29, 181]]}                # the inlanes' returns to the flippers
   - {kind: rail, points: [[91, 170], [71, 181]]}
-  - {kind: wall, points: [[92, 190], [92, 66]]}                # the shooter lane's inner wall
-  - {kind: scoop, at: [17, 116], label: SCOOP, note: SPACELY}  # in the Spacely Sprockets building, lower left
-  # GUESS: the photos show the kickout's C and arrow inserts right of the jackpot arrow, not the hole itself
-  - {kind: saucer, at: [72, 62], label: SAUCER, note: COGSWELL}
-  # two steel balls show right of the lower pop bumper, above the JACKPOT arrow: the captive ball and its target
-  - {kind: captive, from: [62, 63], to: [64.5, 53], label: CAPTIVE BALL}
-  - {kind: bank, at: [50, 66], wide: 18}                       # G-E-O: blue, white, blue stand-ups under the lower pop
-  - {kind: bank, at: [90.5, 122.5], wide: 20, turn: 88}        # R-G-E: down the right side by the Cogswell building
-  - {kind: standup, at: [8.5, 130], turn: 62}                  # extra ball
-  - {kind: spinner, at: [8, 82], label: SPINNER}               # the blue plates at each orbit entrance
-  - {kind: spinner, at: [88, 82], label: SPINNER}
-  - {kind: post, at: [80.5, 23.5], label: UP POST}             # GUESS: somewhere in the orbit; no photo shows it
-  - {kind: launcher, at: [96, 190], label: AUTO LAUNCH}
+  - {kind: rail, points: [[1.5, 150], [1.5, 176], [30, 190]]}  # the outlane walls
+  - {kind: rail, points: [[94, 150], [94, 176], [70, 190]]}
+  - {kind: rail, points: [[11.5, 104], [12.5, 110], [10, 122], [9, 134], [9, 146]]}     # from the left orbit's mouth down past the scoop to the inlane
+  - {kind: rail, points: [[86.6, 104], [84, 110]]}             # the right orbit's mouth
+  - {kind: wall, points: [[94.5, 190], [94.5, 66]]}            # the shooter lane's inner wall
+  - {kind: toy, at: [29, 27], wide: 9, tall: 13, label: DIPPER, note: SCHOOL}    # a model building over the loop
+  - {kind: toy, at: [9, 112], wide: 12, tall: 14, label: SPACELY}     # the building the scoop is in
+  - {kind: toy, at: [84.5, 108], wide: 12, tall: 12, label: COGSWELL}
+  - {kind: scoop, at: [15, 116], label: SCOOP}
+  # GUESS: the photos show the kickout's red arrow and C inserts right of the jackpot arrow, pointing up
+  # beside the captive balls, not the hole itself
+  - {kind: saucer, at: [83, 62.5], size: 3.5, label: SAUCER}
+  # two steel balls sit right of the right pop bumper, where the blue JACKPOT arrow points
+  - {kind: captive, from: [74.5, 64], to: [78.5, 54], label: CAPTIVE BALL}
+  - {kind: bank, at: [56.5, 66], wide: 18}                     # G-E-O: blue, white, blue stand-ups under the lower pop
+  - {kind: bank, at: [91, 118.5], wide: 20, turn: 86}          # R-G-E: down the right side by the Cogswell building
+  - {kind: standup, at: [7.5, 122.5], turn: 68}                # extra ball: the blue target beside the scoop
+  - {kind: spinner, at: [8, 84], label: SPINNER}               # the blue plates on brackets at each orbit mouth
+  - {kind: spinner, at: [90, 84], label: SPINNER}
+  - {kind: post, at: [82, 24.5], label: UP POST}               # GUESS: somewhere in the orbit; no photo shows it
+  - {kind: launcher, at: [97.2, 190], label: AUTO LAUNCH}
   - {kind: trough, at: [50, 197], label: TROUGH}
   - {kind: shaker, at: [80, 196.6], label: SHAKER}
 
 # switches: where, and which flipper shoots at it (left / right), or how else a ball gets there
 switches:
-  s_shooter_lane:   {at: [96, 172], by: lane}
+  s_shooter_lane:   {at: [97.2, 172], by: lane}
   s_trough_1:       {at: [44, 197], by: drain}
   s_trough_2:       {at: [50, 197], by: drain}
   s_trough_3:       {at: [56, 197], by: drain}
-  s_outlane_left:   {at: [5, 150], by: fall, path: outlane_left}
-  s_inlane_left:    {at: [13, 150], by: fall, path: inlane_left}
-  s_inlane_right:   {at: [87, 150], by: fall, path: inlane_right}
-  s_outlane_right:  {at: [95, 150], by: fall, path: outlane_right}
+  s_outlane_left:   {at: [5, 156], by: fall, path: outlane_left}
+  s_inlane_left:    {at: [13, 156], by: fall, path: inlane_left}
+  s_inlane_right:   {at: [87, 156], by: fall, path: inlane_right}
+  s_outlane_right:  {at: [95, 156], by: fall, path: outlane_right}
   s_sling_left:     {at: [22, 152], by: bounce}
   s_sling_right:    {at: [78, 152], by: bounce}
-  s_extra_ball:     {at: [8.5, 130], by: right}
-  s_scoop:          {at: [17, 116], by: right, holds: true, kick: scoop_kick}
-  s_captive_ball:   {at: [64.5, 53], by: left}
-  s_orbit_left:     {at: [8, 72], by: right, path: orbit}
-  s_spinner_left:   {at: [8, 82], by: pass}
-  s_ramp:           {at: [22, 66], by: right, path: ramp}
-  s_elroy_loop:     {at: [32, 60], by: right, path: loop}
-  s_saucer:         {at: [72, 62], by: left, holds: true, kick: saucer_kick}
-  s_orbit_right:    {at: [88, 72], by: left, path: orbit, back: true}
-  s_spinner_right:  {at: [88, 82], by: pass}
-  s_target_g1:      {at: [44, 66.5], by: right}
-  s_target_e1:      {at: [50, 66], by: left}
-  s_target_o:       {at: [56, 66.5], by: left}
-  s_target_r:       {at: [90.2, 115.5], by: left}
-  s_target_g2:      {at: [90.5, 122.5], by: left}
-  s_target_e2:      {at: [90.8, 129.5], by: left}
-  s_lane_left:      {at: [40, 29], by: fall, path: lanes}
-  s_lane_middle:    {at: [50, 28], by: fall, path: lanes}
-  s_lane_right:     {at: [60, 29], by: fall, path: lanes}
-  s_pop_left:       {at: [41, 44], by: bounce}
-  s_pop_right:      {at: [59, 44], by: bounce}
-  s_pop_lower:      {at: [50, 55.5], by: bounce}
+  s_extra_ball:     {at: [7.5, 122.5], by: right}
+  s_scoop:          {at: [15, 116], by: right, holds: true, kick: scoop_kick}
+  s_captive_ball:   {at: [78.5, 54], by: left}
+  s_orbit_left:     {at: [8, 74], by: right, path: orbit}
+  s_spinner_left:   {at: [8, 84], by: pass}
+  s_ramp:           {at: [24, 70], by: right, path: ramp}
+  s_elroy_loop:     {at: [35.7, 56], by: right, path: loop}
+  s_saucer:         {at: [83, 62.5], by: left, holds: true, kick: saucer_kick}
+  s_orbit_right:    {at: [90, 74], by: left, path: orbit, back: true}
+  s_spinner_right:  {at: [90, 84], by: pass}
+  s_target_g1:      {at: [50.5, 66.5], by: right}
+  s_target_e1:      {at: [56.5, 66], by: left}
+  s_target_o:       {at: [62.5, 66.5], by: left}
+  s_target_r:       {at: [90.5, 112], by: left}
+  s_target_g2:      {at: [91, 118.5], by: left}
+  s_target_e2:      {at: [91.5, 125], by: left}
+  s_lane_left:      {at: [49, 29], by: fall, path: lanes}
+  s_lane_middle:    {at: [59, 28], by: fall, path: lanes}
+  s_lane_right:     {at: [69, 29], by: fall, path: lanes}
+  s_pop_left:       {at: [48, 44], by: bounce}
+  s_pop_right:      {at: [70, 44], by: bounce}
+  s_pop_lower:      {at: [58.5, 55.5], by: bounce}
 
-# lamps: where, and the short name drawn beside them. `plate` is a name plate, `aim` an arrow at that switch.
+# lamps: where, and the short name drawn beside them. `plate` is a name plate, `disc` a large round insert
+# with its name inside, `aim` an arrow at that switch.
 lights:
-  # the feature matrix between the slingshots, printed under the clearcoat
-  l_george:               {at: [50, 113], name: GEORGE, plate: true}
-  l_judy:                 {at: [41, 120], name: JUDY, plate: true}
-  l_jane:                 {at: [59, 120], name: JANE, plate: true}
-  l_astro:                {at: [33, 127], name: ASTRO, plate: true}
-  l_elroy:                {at: [67, 127], name: ELROY, plate: true}
-  l_rosie:                {at: [27, 134], name: ROSIE, plate: true}
-  l_orbitty:              {at: [73, 134], name: ORBITTY, plate: true}
-  l_jet_screamer:         {at: [50, 127], name: JET S., plate: true}
-  l_orbit_city_mb:        {at: [42.5, 134], name: OC MB, plate: true}
-  l_spacely_cogswell_mb:  {at: [57.5, 134], name: SvC MB, plate: true}
+  # the feature matrix between the slingshots, printed under the clearcoat: seven name plates round three
+  # round inserts (Jet Screamer in the middle, the two multiballs under it)
+  l_george:               {at: [50, 117], name: GEORGE, plate: true}
+  l_judy:                 {at: [41, 124], name: JUDY, plate: true}
+  l_jane:                 {at: [59, 124], name: JANE, plate: true}
+  l_astro:                {at: [33.5, 131], name: ASTRO, plate: true}
+  l_elroy:                {at: [66.5, 131], name: ELROY, plate: true}
+  l_rosie:                {at: [28, 138], name: ROSIE, plate: true}
+  l_orbitty:              {at: [72, 138], name: ORBITTY, plate: true}
+  l_jet_screamer:         {at: [50, 130.2], name: JET, disc: true}
+  l_orbit_city_mb:        {at: [43.3, 137.6], name: OC, disc: true}
+  l_spacely_cogswell_mb:  {at: [56.7, 137.6], name: SvC, disc: true}
   l_jet_again:            {at: [50, 172], name: JET AGAIN}
-  # J-A-N-E: the round inserts at the outlanes and inlanes (J and A left, N and E right)
-  l_jane_j:               {at: [5, 157], name: J}
-  l_jane_a:               {at: [13, 157], name: A}
-  l_jane_n:               {at: [87, 157], name: N}
-  l_jane_e:               {at: [95, 157], name: E}
+  # J-A-N-E: round inserts at the bottom corners (J and A left, N and E right)
+  l_jane_j:               {at: [4.5, 147], name: J}
+  l_jane_a:               {at: [12.5, 143.5], name: A}
+  l_jane_n:               {at: [87.5, 143.5], name: N}
+  l_jane_e:               {at: [95.5, 147], name: E}
   # G-E-O-R-G-E
-  l_target_g1:            {at: [44, 72.5], name: G}
-  l_target_e1:            {at: [50, 72], name: E}
-  l_target_o:             {at: [56, 72.5], name: O}
-  l_target_r:             {at: [77.5, 115.5], name: R}
-  l_target_g2:            {at: [78, 122], name: G}
-  l_target_e2:            {at: [78.5, 128.3], name: E}
+  l_target_g1:            {at: [50.5, 72.5], name: G}
+  l_target_e1:            {at: [56.5, 72], name: E}
+  l_target_o:             {at: [62.5, 72.5], name: O}
+  l_target_r:             {at: [78.5, 112], name: R}
+  l_target_g2:            {at: [80, 118.5], name: G}
+  l_target_e2:            {at: [81.5, 125], name: E}
   # shots, left to right along the edge of the round platform
-  l_scoop_arrow:          {at: [22.5, 123], name: SCOOP, aim: s_scoop}
-  l_scoop_s:              {at: [19.5, 130.5], name: S}
-  l_orbit_left_arrow:     {at: [8, 96], name: L ORBIT, aim: s_orbit_left}
-  l_astro_j:              {at: [14, 89], name: J}
-  l_ramp_arrow:           {at: [24, 80], name: RAMP, aim: s_ramp}
-  l_judy_j:               {at: [25.5, 87.5], name: J}
-  l_elroy_arrow:          {at: [34, 77.5], name: LOOP, aim: s_elroy_loop}
-  l_elroy_j:              {at: [36.5, 84], name: J}
-  l_jackpot:              {at: [60.5, 69.5], name: JACKPOT, aim: s_captive_ball}
-  l_saucer_arrow:         {at: [68.5, 71], name: SAUCER, aim: s_saucer}
-  l_saucer_c:             {at: [66, 77.5], name: C}
-  l_orbit_right_arrow:    {at: [88, 96], name: R ORBIT, aim: s_orbit_right}
-  l_orbitty_j:            {at: [77.5, 89], name: J}
-  l_extra_ball:           {at: [13.5, 135.5], name: EXTRA}
+  l_scoop_arrow:          {at: [21, 125], name: SCOOP, aim: s_scoop}
+  l_scoop_s:              {at: [21.5, 131.5], name: S}
+  l_orbit_left_arrow:     {at: [8, 99], name: L ORBIT, aim: s_orbit_left}
+  l_astro_j:              {at: [13.5, 93], name: J}
+  l_ramp_arrow:           {at: [28, 87], name: RAMP, aim: s_ramp}
+  l_judy_j:               {at: [31, 94], name: J}
+  l_elroy_arrow:          {at: [37.5, 71.5], name: LOOP, aim: s_elroy_loop}
+  l_elroy_j:              {at: [39, 78], name: J}
+  l_jackpot:              {at: [71.5, 70], name: JACKPOT, aim: s_captive_ball}
+  l_saucer_arrow:         {at: [80.5, 71], name: SAUCER, aim: s_saucer}
+  l_saucer_c:             {at: [74.5, 77], name: C}
+  l_orbit_right_arrow:    {at: [90, 99], name: R ORBIT, aim: s_orbit_right}
+  l_orbitty_j:            {at: [84.5, 78], name: J}
+  l_extra_ball:           {at: [14.5, 127.5], name: EXTRA}
   # general lighting and flashers
   l_gi_left:              {at: [3, 138], name: GI, big: true}
   l_gi_right:             {at: [97, 138], name: GI, big: true}
-  l_flasher_ramp:         {at: [24.5, 31], name: FLASH, big: true}
-  l_flasher_scoop:        {at: [28, 112], name: FLASH, big: true}
+  l_flasher_ramp:         {at: [28, 40], name: FLASH, big: true}
+  l_flasher_scoop:        {at: [26, 110], name: FLASH, big: true}

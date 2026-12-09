@@ -15,8 +15,8 @@ class Walkies(StagedMode):
     voice = "astro"
     music = "music_bed_5"
     stages = (
-        rush("TREADMILL", "KEEP RUNNING: THE ORBITS", ORBITS, seconds=20, points=30000),
+        rush("TREADMILL", "KEEP RUNNING: THE ORBITS", ORBITS, seconds=20, points=1000000),
         (each("CHASE THE CAT", "EVERY SHOT ONCE", ("captive", "ramp", "loop", "saucer")),
-         collect("FETCH", "THE RAMP, THREE TIMES", ("ramp",), need=3, points=35000)),
+         collect("FETCH", "THE RAMP, THREE TIMES", ("ramp",), need=3, points=1400000)),
         finish("GOOD BOY", "THE SCOOP FOR A TREAT", "scoop", times=2),
     )

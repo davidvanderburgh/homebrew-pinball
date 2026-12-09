@@ -1,0 +1,8 @@
+#config_version=6
+
+# Judy, the alternate: keeping a diary away from a little brother. Its stages are in code/diary.py.
+
+mode:
+  start_events: start_episode_diary
+  priority: 300
+  code: diary.Diary

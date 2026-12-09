@@ -1,0 +1,8 @@
+#config_version=6
+
+# Jane, the alternate: a driving lesson nobody forgets. Its stages are in code/driving.py.
+
+mode:
+  start_events: start_episode_driving
+  priority: 300
+  code: driving.Driving

@@ -1,8 +1,8 @@
 #config_version=6
 
 # Runs for the whole of every ball: the HUD, the plain scoring that is always
-# on, the game's shots, and G-E-O-R-G-E lighting an episode at the scoop.
-# Episodes and multiballs run above it.
+# on, the game's shots, and the picker that keeps the player in an episode.
+# Episodes and wizard modes run above it.
 
 mode:
   start_events: ball_starting
@@ -11,18 +11,26 @@ mode:
 
 # The game's shots, left to right. Core code knows shots by these names only.
 mode_settings:
-  # The seven episodes, in the order of the inserts between the slingshots. A slingshot changes which is next;
-  # the scoop starts it once G-E-O-R-G-E is spelled.
+  # The seven characters, in the order of the inserts between the slingshots, each with two episodes.
+  # The player chooses one on the television before their first launch; after that the next character
+  # not yet lit starts by itself, so the game is always in an episode. Winning either lights the insert.
   episodes:
-    - {mode: space_car, light: l_george}
-    - {mode: shopping, light: l_jane}
-    - {mode: concert, light: l_judy}
-    - {mode: science, light: l_elroy}
-    - {mode: walkies, light: l_astro}
-    - {mode: cleaning, light: l_rosie}
-    - {mode: repairs, light: l_orbitty}
-  pick_events: s_sling_left_active, s_sling_right_active
-  start_shot: scoop
+    - {who: george, light: l_george, modes: [space_car, button]}
+    - {who: jane, light: l_jane, modes: [shopping, driving]}
+    - {who: judy, light: l_judy, modes: [concert, diary]}
+    - {who: elroy, light: l_elroy, modes: [science, cadet]}
+    - {who: astro, light: l_astro, modes: [walkies, catchase]}
+    - {who: rosie, light: l_rosie, modes: [cleaning, dayoff]}
+    - {who: orbitty, light: l_orbitty, modes: [repairs, hideseek]}
+  # Wizard modes take the place of the next episode once this many characters are lit.
+  wizards:
+    - {after: 3, mode: jetscreamer, light: l_jet_screamer}
+    - {after: 5, mode: rivals, light: l_spacely_cogswell_mb}
+    - {after: 7, mode: orbitcity, light: l_orbit_city_mb}
+  choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active}
+  # G-E-O-R-G-E on the six targets adds this to the running episode's value
+  boost_event: george_complete
+  boost: 2000000
   shots:
     scoop:        {light: l_scoop_arrow}
     captive:      {light: l_jackpot}
@@ -44,12 +52,9 @@ event_player:
   s_elroy_loop_active: shot_loop
   balldevice_bd_saucer_ball_enter: shot_saucer
   s_orbit_right_active: shot_orbit_right
-  # spelling GEORGE: a rumble, a sound and a cheer
+  # spelling GEORGE boosts the running episode (the picker adds the points and the cheer)
   george_complete:
-    shake: {seconds: 0.4}
     fx: {group: lit}
-    say: {group: cheer, gap: 0}
-    play_music_ready: {}
   # varied sounds (core/pincore/voice.py): a different one of the group each time
   s_target_g1_active:
     fx: {group: hit}
@@ -99,6 +104,7 @@ event_player:
     fx: {group: spin}
   # the main music whenever no episode has its own
   mode_base_started{current_player.episode_on==0}: play_music_main
+  all_episodes_won: play_music_main
   episode_won: play_music_main
   episode_lost: play_music_main
 
@@ -125,10 +131,7 @@ variable_player:
   s_target_g2_active: {george_5: {int: 1, action: set}, score: 1000}
   s_target_e2_active: {george_6: {int: 1, action: set}, score: 1000}
   george_complete:
-    episode_ready: {int: 1, action: set}
-    score: 10000
-  episode_started:
-    episode_ready: {int: 0, action: set}
+    score: 250000
     george_1: {int: 0, action: set}
     george_2: {int: 0, action: set}
     george_3: {int: 0, action: set}
@@ -158,7 +161,7 @@ light_player:
   s_target_r_active:  {l_target_r: "on"}
   s_target_g2_active: {l_target_g2: "on"}
   s_target_e2_active: {l_target_e2: "on"}
-  episode_started:
+  george_complete:
     l_target_g1: "off"
     l_target_e1: "off"
     l_target_o: "off"

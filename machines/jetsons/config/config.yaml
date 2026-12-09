@@ -29,6 +29,16 @@ modes:
   - walkies
   - cleaning
   - repairs
+  - button
+  - driving
+  - diary
+  - cadet
+  - catchase
+  - dayoff
+  - hideseek
+  - jetscreamer
+  - rivals
+  - orbitcity
 
 # On virtual hardware the balls start in the trough.
 virtual_platform_start_active_switches: s_trough_1, s_trough_2, s_trough_3

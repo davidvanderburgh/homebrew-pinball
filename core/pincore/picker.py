@@ -1,32 +1,41 @@
-"""Which episode is next: a game's base mode, for games whose episodes each have a lamp.
+"""Which episode plays next: a game's base mode, for games that are always in an episode.
 
-The game's base mode lists its episodes in order, each with its lamp:
+The game's base mode lists its characters, each with a lamp and one or more
+episodes, and its wizard modes:
 
     mode_settings:
       episodes:
-        - {mode: space_car, light: l_george}
-        - {mode: shopping,  light: l_jane}
-      pick_events: s_sling_left_active, s_sling_right_active
-      start_shot: scoop
+        - {who: george, light: l_george, modes: [space_car, button]}
+        - {who: jane,   light: l_jane,   modes: [shopping, driving]}
+      wizards:
+        - {after: 3, mode: jetscreamer, light: l_jet_screamer}
+      choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active}
+      boost_event: george_complete
+      boost: 2000000
 
 and uses this class as its code. Then, for each player:
-  - the lamp of every episode they have won stays lit in that episode's colour;
-  - one episode not yet won is "next": its lamp blinks, and the pick_events move
-    it on to the following one (a slingshot changes the channel);
-  - when an episode is ready (player value episode_ready) the start_shot starts
-    the one that is next, by posting start_episode_<mode>;
-  - the running episode's lamp blinks fast;
-  - with every episode won it posts all_episodes_won and they can all be won again.
-The HUD reads episode_next (the next one's title).
+  - before their first ball is launched they CHOOSE an episode: the flippers
+    step through every episode of every character, and launching starts it
+    (the display shows the list: player values episode_choosing, episode_menu,
+    episode_pick, episode_variant);
+  - they are always in an episode: when one ends, the next character not yet
+    won starts by itself, with one of that character's episodes drawn at random;
+  - winning any of a character's episodes lights that character's lamp, in the
+    episode's colour; the running one's lamp blinks;
+  - a wizard mode starts in place of the next episode once `after` characters
+    are lit; after the last wizard everything can be won again;
+  - the boost_event adds `boost` to the running episode's value.
 """
 from mpf.core.mode import Mode
 
+from pincore.dice import dice
 from pincore.lamps import flash
-from pincore.shaker import listen as shaker_listen
-from pincore.voice import fx, listen as voice_listen
+from pincore.shaker import listen as shaker_listen, shake
+from pincore.voice import fx, listen as voice_listen, say
 
 KEY = "pincore_picker"
 BLINK = 0.3            # seconds a lamp is on, then off
+PAUSE = 3.0            # seconds between one episode ending and the next starting
 
 
 class Picker(Mode):
@@ -35,80 +44,141 @@ class Picker(Mode):
         shaker_listen(self.machine)
         voice_listen(self.machine)
 
-    # ---- what the game said about its episodes ----
+    # ---- what the game said ----
+    @property
+    def settings(self):
+        return self.config.get("mode_settings", {})
+
     @property
     def episodes(self):
-        return self.config.get("mode_settings", {}).get("episodes") or []
+        return self.settings.get("episodes") or []
+
+    @property
+    def wizards(self):
+        return self.settings.get("wizards") or []
+
+    def _state(self, mode):
+        return self.player["%s_state" % mode] or ""
 
     def _won(self, entry):
-        return self.player["%s_state" % entry["mode"]] == "won"
+        return any(self._state(mode) == "won" for mode in entry["modes"])
+
+    def _lit(self):
+        return sum(1 for entry in self.episodes if self._won(entry))
 
     def _running(self):
-        for entry in self.episodes:
-            if self.player["%s_state" % entry["mode"]] == "running":
-                return entry
-        return None
+        """The mode name of the episode or wizard in progress, or None."""
+        names = [m for entry in self.episodes for m in entry["modes"]] + [w["mode"] for w in self.wizards]
+        return next((m for m in names if self._state(m) == "running"), None)
 
-    def _open(self):
-        return [n for n, entry in enumerate(self.episodes) if not self._won(entry)]
+    def _title(self, mode):
+        return getattr(self.machine.modes[mode], "title", mode.upper())
 
     # ---- the mode ----
     def mode_start(self, **kwargs):
-        settings = self.config.get("mode_settings", {})
-        for event in str(settings.get("pick_events") or "").replace(",", " ").split():
-            self.add_mode_event_handler(event, self._next)
-        self.add_mode_event_handler("shot_%s" % settings.get("start_shot", "scoop"), self._start)
-        for event in ("episode_started", "episode_won", "episode_lost"):
-            self.add_mode_event_handler(event, self._changed, priority=-10)
+        choose = self.settings.get("choose") or {}
+        self.add_mode_event_handler(choose.get("next", "s_flipper_right_active"), self._step, by=1)
+        self.add_mode_event_handler(choose.get("back", "s_flipper_left_active"), self._step, by=-1)
+        self.add_mode_event_handler(choose.get("start", "s_launch_active"), self._chosen)
+        for event in ("episode_won", "episode_lost"):
+            self.add_mode_event_handler(event, self._ended, priority=-10)
+        self.add_mode_event_handler("episode_started", self._paint_soon, priority=-10)
+        if self.settings.get("boost_event"):
+            self.add_mode_event_handler(self.settings["boost_event"], self._boost)
+        self.player["episode_menu"] = ";".join(
+            "%s:%s" % (entry["who"].upper(), "/".join(self._title(m) for m in entry["modes"])) for entry in self.episodes)
         self._phase = False
-        self._settle()
+        if self.player["episode_chosen"] != 1:
+            self.player["episode_choosing"] = 1
+            self._show_pick()
+        elif not self._running():
+            self.delay.add(1000, self._next, "picker_next")      # a new ball with nothing running: straight into the next
+        self._paint()
         self.delay.add(int(BLINK * 1000), self._blink, "picker_blink")
 
     def mode_stop(self, **kwargs):
         self.delay.remove("picker_blink")
-        for entry in self.episodes:
-            lamp = self.machine.lights.get(entry["light"])
+        self.delay.remove("picker_next")
+        for entry in self.episodes + self.wizards:
+            lamp = self.machine.lights.get(entry.get("light") or "")
             if lamp:
                 lamp.remove_from_stack_by_key(KEY)
 
-    def _settle(self):
-        """Make the pick a legal one, and tell the HUD its title."""
-        open_ones = self._open()
-        if not open_ones:                           # every episode is won
-            self.machine.events.post("all_episodes_won")
-            for entry in self.episodes:
-                self.player["%s_state" % entry["mode"]] = ""
-            open_ones = self._open()
-        pick = self.player["episode_pick"] or 0
-        if pick not in open_ones and open_ones:
-            pick = next((n for n in open_ones if n > pick), open_ones[0])
-        self.player["episode_pick"] = pick
-        if self.episodes:
-            self.player["episode_next"] = getattr(self.machine.modes[self.episodes[pick]["mode"]], "title", "")
+    # ---- choosing, before the first launch ----
+    def _flat(self):
+        return [(c, v) for c, entry in enumerate(self.episodes) for v in range(len(entry["modes"]))]
+
+    def _step(self, by=1, **kwargs):
+        if self.player["episode_choosing"] != 1:
+            return
+        flat = self._flat()
+        at = flat.index((self.player["episode_pick"] or 0, self.player["episode_variant"] or 0))
+        self.player["episode_pick"], self.player["episode_variant"] = flat[(at + by) % len(flat)]
+        fx(self.machine, "spin")
+        self._show_pick()
+
+    def _show_pick(self):
+        entry = self.episodes[self.player["episode_pick"] or 0]
+        self.player["episode_next"] = self._title(entry["modes"][self.player["episode_variant"] or 0])
         self._paint()
 
-    def _changed(self, **kwargs):
-        self._settle()
-
-    def _next(self, **kwargs):
-        """Move the pick to the next episode not yet won. Not while one is running."""
-        if self._running():
+    def _chosen(self, **kwargs):
+        if self.player["episode_choosing"] != 1:
             return
-        open_ones = self._open()
-        if len(open_ones) < 2:
-            return
-        pick = self.player["episode_pick"] or 0
-        self.player["episode_pick"] = next((n for n in open_ones if n > pick), open_ones[0])
-        fx(self.machine, "spin")
-        self._settle()
+        self.player["episode_choosing"] = 0
+        self.player["episode_chosen"] = 1
+        entry = self.episodes[self.player["episode_pick"] or 0]
+        self._begin(entry["modes"][self.player["episode_variant"] or 0], entry.get("light"))
 
-    def _start(self, **kwargs):
-        if self.player["episode_ready"] == 1 and not self._running() and self.episodes:
-            entry = self.episodes[self.player["episode_pick"] or 0]
-            flash(self.machine, [entry["light"]], getattr(self.machine.modes[entry["mode"]], "color", "white"), times=4)
-            self.machine.events.post("start_episode_%s" % entry["mode"])
+    # ---- always in an episode ----
+    def _begin(self, mode, light=None):
+        if light:
+            flash(self.machine, [light], getattr(self.machine.modes[mode], "color", "white"), times=4)
+        self.machine.events.post("start_episode_%s" % mode)
+
+    def _ended(self, **kwargs):
+        self._paint()
+        self.delay.reset(name="picker_next", ms=int(PAUSE * 1000), callback=self._next)
+
+    def _next(self):
+        """Start whatever comes next: a wizard that is due, or the next character not yet lit."""
+        if self._running() or self.player["episode_choosing"] == 1 or not self.machine.game:
+            return
+        lit = self._lit()
+        for wizard in self.wizards:
+            if lit >= wizard["after"] and not self._state(wizard["mode"]):
+                self._begin(wizard["mode"], wizard.get("light"))
+                return
+        open_ones = [n for n, entry in enumerate(self.episodes) if not self._won(entry)]
+        if not open_ones:                           # everything is won and every wizard played: go round again
+            for entry in self.episodes:
+                for mode in entry["modes"]:
+                    self.player["%s_state" % mode] = ""
+            for wizard in self.wizards:
+                self.player["%s_state" % wizard["mode"]] = ""
+            self.machine.events.post("all_episodes_won")
+            open_ones = list(range(len(self.episodes)))
+        last = self.player["episode_pick"] or 0
+        pick = next((n for n in open_ones if n > last), open_ones[0])
+        entry = self.episodes[pick]
+        variant = dice(self.machine).randrange(len(entry["modes"]))
+        self.player["episode_pick"], self.player["episode_variant"] = pick, variant
+        self.player["episode_next"] = self._title(entry["modes"][variant])
+        self._begin(entry["modes"][variant], entry.get("light"))
+
+    def _boost(self, **kwargs):
+        running = self._running()
+        if running:
+            mode = self.machine.modes[running]
+            mode.value += int(self.settings.get("boost", 2000000))
+            flash(self.machine, "insert", mode.color, times=3)
+            shake(self.machine, 0.4)
+            say(self.machine, "cheer")
 
     # ---- the lamps ----
+    def _paint_soon(self, **kwargs):
+        self._paint()
+
     def _blink(self):
         self._phase = not self._phase
         self._paint()
@@ -116,14 +186,26 @@ class Picker(Mode):
 
     def _paint(self):
         running = self._running()
+        choosing = self.player["episode_choosing"] == 1
         pick = self.player["episode_pick"] or 0
         for n, entry in enumerate(self.episodes):
             lamp = self.machine.lights.get(entry["light"])
             if not lamp:
                 continue
-            color = getattr(self.machine.modes[entry["mode"]], "color", "ffffff")
-            blinking = entry is running or (running is None and n == pick)
-            if self._won(entry) or (blinking and self._phase):
+            won = next((m for m in entry["modes"] if self._state(m) == "won"), None)
+            shown = running if running in entry["modes"] else (won or entry["modes"][0])
+            color = getattr(self.machine.modes[shown], "color", "ffffff")
+            blinking = running in entry["modes"] or (choosing and n == pick)
+            if won or (blinking and self._phase):
                 lamp.color(color, key=KEY, priority=self.priority)
+            else:
+                lamp.remove_from_stack_by_key(KEY)
+        for wizard in self.wizards:
+            lamp = self.machine.lights.get(wizard.get("light") or "")
+            if not lamp:
+                continue
+            state = self._state(wizard["mode"])
+            if state == "won" or (state == "running" and self._phase):
+                lamp.color(getattr(self.machine.modes[wizard["mode"]], "color", "ffffff"), key=KEY, priority=self.priority)
             else:
                 lamp.remove_from_stack_by_key(KEY)

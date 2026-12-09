@@ -97,6 +97,16 @@ def main():
                 length = cut(bus, spec, out, args, tmp)
                 print("%-8s %-18s %6.1f s  %4d KB" % (bus, name, length, out.stat().st_size // 1024))
     write_config(args.game, sounds)
+    write_lengths(args.game)
+
+
+def write_lengths(game):
+    """sounds_index.yaml: every cut sound's length, so the game knows when a callout has finished."""
+    folder = ROOT / "machines" / game / "sounds"
+    lines = ["# Written by tools/media/sounds.py: seconds each sound lasts. Do not edit."]
+    for path in sorted(folder.rglob("*.ogg")):
+        lines.append("%s: %.2f" % (path.stem, seconds_of(path)))
+    (ROOT / "machines" / game / "sounds_index.yaml").write_text("\n".join(lines) + "\n")
 
 
 def write_config(game, sounds):

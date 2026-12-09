@@ -254,6 +254,369 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
+[node name="Menu" type="Control" parent="View/TV"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 31.0
+offset_right = 886.0
+offset_bottom = 671.0
+
+[node name="Dim" type="ColorRect" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 850.0
+offset_bottom = 640.0
+color = Color(0.03, 0.06, 0.2, 0.9)
+
+[node name="Title" type="Label" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 14.0
+offset_right = 850.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(1, 0.58, 0.2, 1)
+theme_override_fonts/font = ExtResource("hand")
+theme_override_font_sizes/font_size = 54
+text = "Choose your episode"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Row1" type="Control" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 98.0
+offset_right = 850.0
+offset_bottom = 158.0
+
+[node name="Who" type="Label" parent="View/TV/Menu/Row1"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 224.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="A" type="Label" parent="View/TV/Menu/Row1"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 518.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="B" type="Label" parent="View/TV/Menu/Row1"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 0.0
+offset_right = 814.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Row2" type="Control" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 160.0
+offset_right = 850.0
+offset_bottom = 220.0
+
+[node name="Who" type="Label" parent="View/TV/Menu/Row2"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 224.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="A" type="Label" parent="View/TV/Menu/Row2"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 518.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="B" type="Label" parent="View/TV/Menu/Row2"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 0.0
+offset_right = 814.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Row3" type="Control" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 222.0
+offset_right = 850.0
+offset_bottom = 282.0
+
+[node name="Who" type="Label" parent="View/TV/Menu/Row3"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 224.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="A" type="Label" parent="View/TV/Menu/Row3"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 518.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="B" type="Label" parent="View/TV/Menu/Row3"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 0.0
+offset_right = 814.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Row4" type="Control" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 284.0
+offset_right = 850.0
+offset_bottom = 344.0
+
+[node name="Who" type="Label" parent="View/TV/Menu/Row4"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 224.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="A" type="Label" parent="View/TV/Menu/Row4"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 518.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="B" type="Label" parent="View/TV/Menu/Row4"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 0.0
+offset_right = 814.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Row5" type="Control" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 346.0
+offset_right = 850.0
+offset_bottom = 406.0
+
+[node name="Who" type="Label" parent="View/TV/Menu/Row5"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 224.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="A" type="Label" parent="View/TV/Menu/Row5"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 518.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="B" type="Label" parent="View/TV/Menu/Row5"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 0.0
+offset_right = 814.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Row6" type="Control" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 408.0
+offset_right = 850.0
+offset_bottom = 468.0
+
+[node name="Who" type="Label" parent="View/TV/Menu/Row6"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 224.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="A" type="Label" parent="View/TV/Menu/Row6"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 518.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="B" type="Label" parent="View/TV/Menu/Row6"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 0.0
+offset_right = 814.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Row7" type="Control" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 470.0
+offset_right = 850.0
+offset_bottom = 530.0
+
+[node name="Who" type="Label" parent="View/TV/Menu/Row7"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 0.0
+offset_right = 224.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="A" type="Label" parent="View/TV/Menu/Row7"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 0.0
+offset_right = 518.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="B" type="Label" parent="View/TV/Menu/Row7"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 0.0
+offset_right = 814.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="How" type="Label" parent="View/TV/Menu"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 562.0
+offset_right = 850.0
+offset_bottom = 622.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
+theme_override_fonts/font = ExtResource("block")
+theme_override_font_sizes/font_size = 28
+text = "FLIPPERS CHOOSE   -   LAUNCH THE BALL TO START"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Set" type="NinePatchRect" parent="View/TV"]
 layout_mode = 0
 offset_left = 0.0

@@ -18,7 +18,7 @@ import re
 from ruamel.yaml import YAML
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PAD = (0.08, 0.15)          # seconds kept before and after a line
+PAD = (0.15, 0.40)          # seconds kept before and after a line: the transcript's times clip word ends
 SURE = -0.55                # how confident the transcriber was (0 is certain); below this a line is left out
 
 

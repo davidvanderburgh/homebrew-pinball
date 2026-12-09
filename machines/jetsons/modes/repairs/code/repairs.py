@@ -16,7 +16,7 @@ class Repairs(StagedMode):
     music = "music_bed_7"
     stages = (
         order("FIX IT", "CAPTIVE BALL, THEN THE SAUCER", ("captive", "saucer")),
-        (collect("SPARE PARTS", "THE ORBITS AND THE RAMP", ORBITS + ("ramp",), need=4, points=20000),
+        (collect("SPARE PARTS", "THE ORBITS AND THE RAMP", ORBITS + ("ramp",), need=4, points=900000),
          rush("OVERDRIVE", "EVERYTHING, FAST", EVERY, seconds=18)),
         finish("GOOD AS NEW", "THE SCOOP TO SWITCH IT ON", "scoop", times=3),
     )

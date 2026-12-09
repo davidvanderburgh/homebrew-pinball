@@ -1,0 +1,8 @@
+#config_version=6
+
+# Mini-wizard after five characters: the two bosses fight it out, left side against right. Its stages are in code/rivals.py.
+
+mode:
+  start_events: start_episode_rivals
+  priority: 300
+  code: rivals.Rivals

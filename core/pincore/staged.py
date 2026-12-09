@@ -103,6 +103,8 @@ class StagedMode(Mode):
     music = ""         # the music it plays, by sound name; none keeps what is playing
     stages = ()
     resumes = 1        # how many drains the episode survives
+    least = 10000000   # what winning it pays at least ...
+    most = 40000000    # ... and at most, however many shots built its value
 
     def mode_init(self):
         shaker_listen(self.machine)
@@ -161,7 +163,7 @@ class StagedMode(Mode):
             self.player[self._key("memory")] = {}
             self.value = 0
             self.machine.events.post("episode_started", episode=self.name)
-            say(self.machine, self.voice, gap=0.0)
+            say(self.machine, self.voice, must=True)
         if self.music:
             self.machine.events.post("play_" + self.music)
         for name in self.shots:
@@ -226,15 +228,16 @@ class StagedMode(Mode):
             self._begin(index)
 
     def win(self, award=0):
-        """The episode is won; `award` is scored now."""
-        self.player["score"] += int(award)
+        """The episode is won; `award` is scored now, kept between `least` and `most`."""
+        award = max(self.least, min(self.most, int(award)))
+        self.player["score"] += award
         self.state = "won"
         self.player["episodes_won"] = (self.player["episodes_won"] or 0) + 1
         done = [c for c in str(self.player["episodes_done"] or "").split(",") if c]
         self.player["episodes_done"] = ",".join(done + [self.color])
         shake(self.machine, 1.2)                    # an episode won: a long rumble, a jackpot, a cheer, a long flash
         fx(self.machine, "jackpot")
-        say(self.machine, "bravo", gap=0.0)
+        say(self.machine, "bravo", must=True)
         flash(self.machine, "insert", self.color, times=7)
         self.machine.events.post("episode_won", episode=self.name, award=int(award))
         self.stop()
@@ -262,7 +265,7 @@ class StagedMode(Mode):
                 self.player[self._key("resumes")] = left - 1
             else:
                 self.state = "lost"
-                say(self.machine, "groan", gap=0.0)
+                say(self.machine, "groan", must=True)
                 self.machine.events.post("episode_lost", episode=self.name)
         for key, blank in HUD.items():
             self.player[key] = blank

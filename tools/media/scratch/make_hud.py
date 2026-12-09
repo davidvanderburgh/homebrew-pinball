@@ -228,6 +228,18 @@ def television(s):
     s.label("Top", "TV/Card", 40, vh * 0.20, vw - 72, 80, 54, "", TEAL)
     s.label("Big", "TV/Card", 40, vh * 0.33, vw - 72, 200, 150, "", YELLOW, 1, "block", 14)
     s.label("Bottom", "TV/Card", 40, vh * 0.62, vw - 72, 160, 50, "", CREAM, 1, "block", 0, True)
+    # before the first launch the player chooses an episode here: a row for each character, two episodes each
+    s.box("Menu", "TV", left - 4, top - 4, vw + 8, vh + 8)
+    rect(s, "Dim", "TV/Menu", 0, 0, vw + 8, vh + 8, "0.03, 0.06, 0.2, 0.9")
+    s.label("Title", "TV/Menu", 0, 14, vw + 8, 76, 54, "Choose your episode", ORANGE, 1, "hand")
+    half = (vw - 250) / 2.0
+    for n in range(1, 8):
+        y = 98 + (n - 1) * 62
+        s.box("Row%d" % n, "TV/Menu", 0, y, vw + 8, 60)
+        s.label("Who", "TV/Menu/Row%d" % n, 34, 0, 190, 60, 28, "", TEAL, 0)
+        s.label("A", "TV/Menu/Row%d" % n, 230, 0, half - 8, 60, 28, "", CREAM, 0)
+        s.label("B", "TV/Menu/Row%d" % n, 230 + half, 0, half - 8, 60, 28, "", CREAM, 0)
+    s.label("How", "TV/Menu", 0, vh - 70, vw + 8, 60, 28, "FLIPPERS CHOOSE   -   LAUNCH THE BALL TO START", TEAL)
     nine(s, "Set", "TV", 0, 0, wide, TV_H, "tvframe", TV_CORNER)
     s.picture("Antenna", "TV", (wide - 208) / 2, -58, 208, 64, "antenna")
     return (1920 - wide) / 2

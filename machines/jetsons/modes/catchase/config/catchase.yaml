@@ -1,0 +1,8 @@
+#config_version=6
+
+# Astro, the alternate: the cat always gets away. Its stages are in code/catchase.py.
+
+mode:
+  start_events: start_episode_catchase
+  priority: 300
+  code: catchase.CatChase

@@ -1,0 +1,8 @@
+#config_version=6
+
+# Orbitty, the alternate: hide and seek all over the house. Its stages are in code/hideseek.py.
+
+mode:
+  start_events: start_episode_hideseek
+  priority: 300
+  code: hideseek.HideSeek

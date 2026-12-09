@@ -19,6 +19,10 @@ player_vars:
   episodes_done: {initial_value: '', value_type: str}     # the colours of the episodes won, in order
   episode_pick: {initial_value: 0}                        # which episode is next (pincore.picker)
   episode_next: {initial_value: '', value_type: str}      # its title
+  episode_variant: {initial_value: 0}                     # which of that character's episodes
+  episode_chosen: {initial_value: 0}                      # 1 once the player has chosen their first episode
+  episode_choosing: {initial_value: 0}                    # 1 while the choosing screen is up
+  episode_menu: {initial_value: '', value_type: str}      # WHO:TITLE/TITLE;WHO:... for that screen
   episode_stage: {initial_value: 0}
   episode_stages: {initial_value: 0}
   episode_value: {initial_value: 0}

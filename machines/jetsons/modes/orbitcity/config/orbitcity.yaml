@@ -1,0 +1,8 @@
+#config_version=6
+
+# The wizard mode for lighting all seven characters, as the playfield promises. Its stages are in code/orbitcity.py.
+
+mode:
+  start_events: start_episode_orbitcity
+  priority: 300
+  code: orbitcity.OrbitCity

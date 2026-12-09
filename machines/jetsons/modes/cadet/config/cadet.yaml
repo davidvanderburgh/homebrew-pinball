@@ -1,0 +1,8 @@
+#config_version=6
+
+# Elroy, the alternate: a day at space cadet school. Its stages are in code/cadet.py.
+
+mode:
+  start_events: start_episode_cadet
+  priority: 300
+  code: cadet.Cadet

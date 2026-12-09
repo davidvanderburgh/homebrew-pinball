@@ -32,6 +32,7 @@ var _card_tween: Tween
 func _ready() -> void:
 	$View/TV/Clip.show_clip(["idle"])
 	$View/TV/Card.visible = false
+	$View/TV/Menu.visible = false
 	_seats(1, 1)
 
 
@@ -88,6 +89,7 @@ func _read() -> void:
 	_ball = int(p.get("ball", 1))
 	var won := int(p.get("episodes_won", 0))
 
+	_menu(p)
 	var in_episode: bool = int(p.get("episode_on", 0)) == 1
 	var ready: bool = int(p.get("episode_ready", 0)) == 1
 	var value := int(p.get("episode_value", 0))
@@ -139,18 +141,39 @@ func _read() -> void:
 	# George's buttons show all the time
 	var spelled := 0
 	for n in range(1, 7):
-		var lit: bool = ready or in_episode or int(p.get("george_%d" % n, 0)) == 1
+		var lit: bool = int(p.get("george_%d" % n, 0)) == 1
 		spelled += int(lit)
 		var button: Control = $View/George/Buttons.get_node("B%d" % n)
 		button.get_node("Burst").visible = lit
 		button.get_node("Dome").modulate = Color(1, 1, 1) if lit else BUTTON_OFF
 		button.get_node("Letter").add_theme_color_override("font_color", CREAM if lit else DIM_TEXT)
-	if in_episode:
-		$View/George/Hint.text = "ON THE AIR"
-	elif ready:
-		$View/George/Hint.text = "SHOOT THE SCOOP"
-	else:
-		$View/George/Hint.text = "%d MORE TO LIGHT AN EPISODE" % (6 - spelled)
+	$View/George/Hint.text = "SPELL GEORGE: +2,000,000 TO THE EPISODE" if spelled < 6 else "BOOST!"
+
+
+## The choose-your-episode screen: up before a player's first launch, the chosen title lit.
+func _menu(p: Dictionary) -> void:
+	var choosing: bool = int(p.get("episode_choosing", 0)) == 1
+	$View/TV/Menu.visible = choosing
+	if not choosing:
+		return
+	var rows := str(p.get("episode_menu", "")).split(";", false)
+	var pick := int(p.get("episode_pick", 0))
+	var variant := int(p.get("episode_variant", 0))
+	for n in range(1, 8):
+		var row: Control = $View/TV/Menu.get_node("Row%d" % n)
+		row.visible = n <= rows.size()
+		if not row.visible:
+			continue
+		var parts := rows[n - 1].split(":")
+		var titles := parts[1].split("/") if parts.size() > 1 else PackedStringArray()
+		row.get_node("Who").text = parts[0]
+		for v in range(2):
+			var label: Label = row.get_node("A" if v == 0 else "B")
+			label.text = titles[v] if v < titles.size() else ""
+			var chosen: bool = n - 1 == pick and v == variant
+			label.add_theme_color_override("font_color", GLASS_UP if chosen else DIM_TEXT)
+			label.add_theme_font_size_override("font_size", 30 if chosen else 26)
+		row.get_node("Who").add_theme_color_override("font_color", CREAM if n - 1 == pick else TEAL)
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.

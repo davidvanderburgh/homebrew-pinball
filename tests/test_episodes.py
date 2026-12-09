@@ -1,25 +1,32 @@
-"""The seven character episodes and the picker that chooses between them, on virtual hardware."""
+"""Every episode and wizard mode, and the picker that keeps the player in one, on virtual hardware."""
 from test_space_car import GEORGE, SpaceCarCase
 
-EPISODES = (("space_car", "THE SPACE CAR", "l_george"), ("shopping", "SHOPPING SPREE", "l_jane"),
-            ("concert", "THE BIG CONCERT", "l_judy"), ("science", "SCIENCE FAIR", "l_elroy"),
-            ("walkies", "WALKIES", "l_astro"), ("cleaning", "SPRING CLEANING", "l_rosie"),
-            ("repairs", "REPAIR JOB", "l_orbitty"))
+#: character index: (the two episode modes, their titles)
+CHARACTERS = (
+    (("space_car", "button"), ("THE SPACE CAR", "PUSH THE BUTTON")),
+    (("shopping", "driving"), ("SHOPPING SPREE", "DRIVING LESSON")),
+    (("concert", "diary"), ("THE BIG CONCERT", "DEAR DIARY")),
+    (("science", "cadet"), ("SCIENCE FAIR", "SPACE CADET")),
+    (("walkies", "catchase"), ("WALKIES", "CAT CHASE")),
+    (("cleaning", "dayoff"), ("SPRING CLEANING", "THE DAY OFF")),
+    (("repairs", "hideseek"), ("REPAIR JOB", "HIDE AND SEEK")),
+)
 SWITCH = {"scoop": "s_scoop", "captive": "s_captive_ball", "orbit_left": "s_orbit_left", "ramp": "s_ramp",
           "loop": "s_elroy_loop", "saucer": "s_saucer", "orbit_right": "s_orbit_right"}
 
 
 class EpisodeCase(SpaceCarCase):
 
-    def begin(self, index, turn=None):
-        """A ball in play and episode `index` started; `turn` fixes its middle stage's draw."""
-        self.ball_in_play()
-        self.player["episode_pick"] = index
-        for target in GEORGE:
-            self.tap(target, 0.2)
-        self.scoop()
+    def begin(self, who, variant=0, turn=None):
+        """A game started with character `who`'s episode `variant` chosen and the ball launched."""
+        self.start()
+        self.player["episode_pick"], self.player["episode_variant"] = who, variant
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        mode = CHARACTERS[who][0][variant]
         if turn is not None:
-            self.player["%s_picks" % EPISODES[index][0]] = [None, turn]
+            self.player["%s_picks" % mode] = [None, turn]
+        return mode
 
     def shoot(self, shot):
         if shot in ("scoop", "saucer"):                 # a ball lands there and the game kicks it out
@@ -27,68 +34,116 @@ class EpisodeCase(SpaceCarCase):
         else:
             self.tap(SWITCH[shot], 0.3)
 
-    def play_out(self):
-        """Shoot whatever is lit, never the same shot twice running, until the episode is over."""
+    def play_out(self, mode):
+        """Shoot whatever is lit, never the same shot twice running, until `mode` is over."""
         last = None
-        for _ in range(200):               # a timed stage runs its whole clock: 20 s of shots
-            if self.player["episode_on"] != 1:
+        for _ in range(300):               # a timed stage runs its whole clock
+            if self.player["%s_state" % mode] != "running":
                 return
             lit = [s for s in (self.player["episode_lit"] or "").split(",") if s]
+            quick = [s for s in lit if s not in ("scoop", "saucer")]     # those two hold the ball for seconds
+            lit = quick or lit
             choice = next((s for s in lit if s != last), lit[0] if lit else None)
             if choice is None:
                 self.advance_time_and_run(1)
                 continue
             last = choice
             self.shoot(choice)
-            if self.player["episode_time"] and self.player["episode_time"] > 0 and self.player["episode_stage"] == 1:
-                self.advance_time_and_run(1)
-        self.fail("the episode never ended")
+        self.fail("%s never ended" % mode)
 
 
-class TestPicker(EpisodeCase):
+class TestChoosing(EpisodeCase):
 
-    def test_the_first_episode_is_next_and_a_slingshot_moves_on(self):
-        self.ball_in_play()
+    def test_the_flippers_step_through_every_episode_before_the_first_launch(self):
+        self.start()
+        self.assertEqual(1, self.player["episode_choosing"])
         self.assertEqual("THE SPACE CAR", self.player["episode_next"])
-        self.tap("s_sling_left", 0.2)
-        self.assertEqual("SHOPPING SPREE", self.player["episode_next"])
-        self.tap("s_sling_right", 0.2)
-        self.assertEqual("THE BIG CONCERT", self.player["episode_next"])
+        seen = []
+        for _ in range(14):
+            seen.append(self.player["episode_next"])
+            self.tap("s_flipper_right", 0.1)
+        self.assertEqual([t for _, titles in CHARACTERS for t in titles], seen)
+        self.assertEqual("THE SPACE CAR", self.player["episode_next"])       # and round again
+        self.tap("s_flipper_left", 0.1)
+        self.assertEqual("HIDE AND SEEK", self.player["episode_next"])
 
-    def test_a_slingshot_does_not_change_the_episode_while_one_runs(self):
-        self.begin(2)
-        self.tap("s_sling_left", 0.2)
-        self.assertEqual("THE BIG CONCERT", self.player["episode_title"])
-        self.assertEqual(2, self.player["episode_pick"])
+    def test_launching_starts_the_one_chosen(self):
+        self.start()
+        for _ in range(3):
+            self.tap("s_flipper_right", 0.1)                                 # George's two, then Jane's second
+        self.assertEqual("DRIVING LESSON", self.player["episode_next"])
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.assertEqual("DRIVING LESSON", self.player["episode_title"])
+        self.assertEqual("running", self.player["driving_state"])
+        self.tap("s_flipper_right", 0.1)                                     # the flippers are flippers again
+        self.assertEqual("DRIVING LESSON", self.player["episode_title"])
+
+    def test_the_menu_lists_every_character_and_both_episodes(self):
+        self.start()
+        names = ("GEORGE", "JANE", "JUDY", "ELROY", "ASTRO", "ROSIE", "ORBITTY")
+        self.assertEqual(";".join("%s:%s/%s" % (names[n], titles[0], titles[1]) for n, (_, titles) in enumerate(CHARACTERS)),
+                         self.player["episode_menu"])
+
+
+class TestAlwaysInAnEpisode(EpisodeCase):
+
+    def test_winning_one_starts_the_next_character(self):
+        mode = self.begin(1)
+        self.play_out(mode)
+        self.assertEqual("won", self.player["shopping_state"])
+        self.advance_time_and_run(4)
+        self.assertEqual(1, self.player["episode_on"])
+        self.assertIn(self.player["episode_title"], CHARACTERS[2][1])        # Judy, either of her two
+
+    def test_spelling_george_adds_two_million_to_the_running_episode(self):
+        self.begin(0)
+        value = self.player["episode_value"]
+        for target in GEORGE:
+            self.tap(target, 0.2)
+        self.assertEqual(value + 2000000, self.player["episode_value"])
+
+    def test_three_characters_lit_brings_the_first_wizard_mode(self):
+        self.start()
+        for mode in ("space_car", "shopping"):
+            self.player["%s_state" % mode] = "won"
+        self.player["episode_pick"], self.player["episode_variant"] = 2, 1
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.play_out("diary")
+        self.advance_time_and_run(4)
+        self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])
+        score = self.player["score"]
+        self.play_out("jetscreamer")
+        self.assertEqual("won", self.player["jetscreamer_state"])
+        self.assertGreaterEqual(self.player["score"] - score, 25000000)
+        self.advance_time_and_run(4)
+        self.assertIn(self.player["episode_title"], CHARACTERS[3][1])        # on to Elroy
 
 
 class TestEveryEpisode(EpisodeCase):
     """One test per episode and middle stage, each on its own fresh machine (made below)."""
 
-    def starts(self, index):
-        mode, title, _ = EPISODES[index]
-        self.begin(index)
-        self.assertEqual(1, self.player["episode_on"])
+    def wins(self, who, variant, turn):
+        title = CHARACTERS[who][1][variant]
+        mode = self.begin(who, variant, turn)
         self.assertEqual(title, self.player["episode_title"])
-        self.assertEqual("running", self.player["%s_state" % mode])
-
-    def wins(self, index, turn):
-        mode, title, _ = EPISODES[index]
-        self.begin(index, turn)
-        self.play_out()
+        score = self.player["score"]
+        self.play_out(mode)
         self.assertEqual("won", self.player["%s_state" % mode])
         self.assertEqual(1, self.player["episodes_won"])
-        self.assertGreater(self.player["score"], 100000)
+        paid = self.player["score"] - score
+        self.assertGreaterEqual(paid, 10000000)
+        self.assertLess(paid, 40000000 + 15000000)        # the award is capped; shots on the way score a little too
         self.assertEqual(self.machine.modes[mode].color, self.player["episodes_done"])
-        self.assertNotEqual(title, self.player["episode_next"])     # the picker moved on to one not yet won
 
 
-def _add(index, mode):
-    setattr(TestEveryEpisode, "test_the_scoop_starts_%s" % mode, lambda self: self.starts(index))
+def _add(who, variant, mode):
     for turn in (0, 1):
         setattr(TestEveryEpisode, "test_%s_can_be_won_with_middle_stage_%d" % (mode, turn + 1),
-                lambda self, turn=turn: self.wins(index, turn))
+                lambda self, turn=turn: self.wins(who, variant, turn))
 
 
-for _index, (_mode, _title, _lamp) in enumerate(EPISODES):
-    _add(_index, _mode)
+for _who, (_modes, _titles) in enumerate(CHARACTERS):
+    for _variant, _mode in enumerate(_modes):
+        _add(_who, _variant, _mode)

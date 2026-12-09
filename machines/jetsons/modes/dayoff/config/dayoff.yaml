@@ -1,0 +1,8 @@
+#config_version=6
+
+# Rosie, the alternate: a day off that keeps getting interrupted. Its stages are in code/dayoff.py.
+
+mode:
+  start_events: start_episode_dayoff
+  priority: 300
+  code: dayoff.DayOff

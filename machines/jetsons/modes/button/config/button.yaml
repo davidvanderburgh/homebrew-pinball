@@ -1,0 +1,8 @@
+#config_version=6
+
+# George, the alternate: a hard day pushing one button at work. Its stages are in code/button.py.
+
+mode:
+  start_events: start_episode_button
+  priority: 300
+  code: button.Button

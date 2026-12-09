@@ -4,8 +4,9 @@ A game's sounds.yaml names its sounds; names ending _1, _2 ... are a group
 ("hit_1" ... "hit_8" are the group "hit"). Posting play_<name> plays a sound
 (tools/media/sounds.py writes the config for that), and here
 
-    say(machine, "george")      a callout: one of the group, never the one just
-                                played, and not while another callout is fresh
+    say(machine, "george")      a callout: one of the group, never the one just played;
+                                a passing remark waits for quiet, one that must be heard
+                                queues behind whatever is playing, and none is cut off
     fx(machine, "hit")          an effect: one of the group, straight away
 
 go through each group like a shuffled deck, so nothing repeats until all of it
@@ -35,6 +36,11 @@ def _groups(machine):
         machine._pincore_sound_decks = {}
         machine._pincore_sound_last = {}
         machine._pincore_said_at = -99.0
+        machine._pincore_sound_lengths = {}
+        index = os.path.join(machine.machine_path, "sounds_index.yaml")
+        if os.path.exists(index):
+            from ruamel.yaml import YAML
+            machine._pincore_sound_lengths = YAML(typ="safe").load(open(index, encoding="utf-8").read()) or {}
     return found
 
 
@@ -54,17 +60,21 @@ def _draw(machine, group):
     return name
 
 
-def say(machine, group, gap=GAP):
-    """A callout from `group`, unless one started less than `gap` seconds ago."""
+def say(machine, group, gap=GAP, must=False):
+    """A callout from `group`.
+
+    Callouts play one after another, each in full. A passing remark (the default) is skipped if one is
+    still playing or ended less than `gap` seconds ago; one that `must` be heard waits its turn instead.
+    """
     _groups(machine)
     now = machine.clock.get_time()
-    if now - machine._pincore_said_at < gap:
+    free_at = machine._pincore_said_at            # when the last callout asked for will have finished
+    if not must and now < free_at + gap:
         return None
     name = _draw(machine, group)
     if name:
-        machine._pincore_said_at = now
+        machine._pincore_said_at = max(now, free_at) + machine._pincore_sound_lengths.get(name, 2.0)
     return name
-
 
 def fx(machine, group):
     """An effect from `group`, now."""
@@ -76,5 +86,5 @@ def listen(machine):
     if getattr(machine, "_pincore_voice_listening", False):
         return
     machine._pincore_voice_listening = True
-    machine.events.add_handler("say", lambda group="", gap=GAP, **kwargs: say(machine, group, float(gap)))
+    machine.events.add_handler("say", lambda group="", gap=GAP, must=False, **kwargs: say(machine, group, float(gap), bool(must)))
     machine.events.add_handler("fx", lambda group="", **kwargs: fx(machine, group))

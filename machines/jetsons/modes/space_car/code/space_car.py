@@ -33,8 +33,8 @@ class TestDrive(Stage):
         quick = self.last is not None and now - self.last <= QUICK
         self.last = now
         self.memory["speed"] = min(TOP_SPEED, self.memory["speed"] + (2 if quick else 1))
-        self.build(40000 if quick else 20000)
-        self.pay(5000)
+        self.build(1600000 if quick else 800000)
+        self.pay(200000)
         self.say(stat=mph(self.memory),
                  goal="FASTER! ORBITS IN A ROW COUNT DOUBLE" if not quick else "DOUBLE SPEED!")
         if self.memory["speed"] >= TOP_SPEED:
@@ -58,8 +58,8 @@ class Cops(Stage):
             return
         self.last = name
         self.made += 1
-        self.build(30000)
-        self.pay(5000)
+        self.build(1200000)
+        self.pay(200000)
         self.light(*(s for s in EVERY if s != name))
         self.say(goal="LOSE THE COPS: %d MORE, NOT THE SAME SHOT" % (self.NEEDED - self.made))
         if self.made >= self.NEEDED:
@@ -81,8 +81,8 @@ class TrafficJam(Stage):
         if name not in self.OPEN:
             return
         self.made += 1
-        self.build(45000)
-        self.pay(5000)
+        self.build(1800000)
+        self.pay(200000)
         if self.made >= self.NEEDED:
             self.done()
 

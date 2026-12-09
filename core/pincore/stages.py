@@ -18,7 +18,7 @@ def _stage(base, title, goal, **more):
 
 
 class _Collect(Stage):
-    shots, need, points = (), 3, 25000
+    shots, need, points = (), 3, 1000000
 
     def start(self):
         self.made = 0
@@ -38,7 +38,7 @@ class _Collect(Stage):
 
 
 class _Each(Stage):
-    shots, points = (), 30000
+    shots, points = (), 1200000
 
     def start(self):
         self.left = list(self.shots)
@@ -58,7 +58,7 @@ class _Each(Stage):
 
 
 class _Order(Stage):
-    shots, points = (), 35000
+    shots, points = (), 1200000
 
     def start(self):
         self.at = 0
@@ -78,7 +78,7 @@ class _Order(Stage):
 
 
 class _NoRepeat(Stage):
-    shots, need, points = (), 4, 30000
+    shots, need, points = (), 4, 1200000
 
     def start(self):
         self.made, self.last = 0, None
@@ -104,7 +104,7 @@ class _NoRepeat(Stage):
 
 
 class _Rush(Stage):
-    shots, points = (), 20000
+    shots, points = (), 800000
 
     def start(self):
         self.light(*self.shots)
@@ -116,7 +116,7 @@ class _Rush(Stage):
 
 
 class _Hurry(Stage):
-    target, top, floor = "", 250000, 50000
+    target, top, floor = "", 8000000, 2000000
 
     def start(self):
         self.worth = self.top
@@ -152,32 +152,32 @@ class _Finish(Stage):
             self.mode.win(self.mode.value * self.times)
 
 
-def collect(title, goal, shots, need=3, points=25000, seconds=0):
+def collect(title, goal, shots, need=3, points=1000000, seconds=0):
     """Make `need` of these shots, any of them, repeats allowed."""
     return _stage(_Collect, title, goal, shots=tuple(shots), need=need, points=points, seconds=seconds)
 
 
-def each(title, goal, shots, points=30000, seconds=0):
+def each(title, goal, shots, points=1200000, seconds=0):
     """Make every one of these shots once."""
     return _stage(_Each, title, goal, shots=tuple(shots), points=points, seconds=seconds)
 
 
-def order(title, goal, shots, points=35000):
+def order(title, goal, shots, points=1200000):
     """Make these shots in this order; each is worth more than the last."""
     return _stage(_Order, title, goal, shots=tuple(shots), points=points)
 
 
-def norepeat(title, goal, shots, need=4, points=30000):
+def norepeat(title, goal, shots, need=4, points=1200000):
     """Make `need` shots, never the same one twice running, or the value halves."""
     return _stage(_NoRepeat, title, goal, shots=tuple(shots), need=need, points=points)
 
 
-def rush(title, goal, shots, seconds=20, points=20000):
+def rush(title, goal, shots, seconds=20, points=800000):
     """As many of these shots as you can before the clock runs out."""
     return _stage(_Rush, title, goal, shots=tuple(shots), seconds=seconds, points=points)
 
 
-def hurry(title, goal, target, seconds=15, top=250000, floor=50000):
+def hurry(title, goal, target, seconds=15, top=8000000, floor=2000000):
     """One shot whose worth falls every second; the clock running out gives the least."""
     return _stage(_Hurry, title, goal, target=target, seconds=seconds, top=top, floor=floor)
 

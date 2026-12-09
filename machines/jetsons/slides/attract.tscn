@@ -9,6 +9,10 @@
 [ext_resource type="Texture2D" path="res://art/tv.png" id="tv"]
 [ext_resource type="Texture2D" path="res://art/button.png" id="button"]
 [ext_resource type="Texture2D" path="res://art/burst.png" id="burst"]
+[ext_resource type="Texture2D" path="res://art/pod.png" id="pod"]
+[ext_resource type="Texture2D" path="res://art/info.png" id="info"]
+[ext_resource type="Texture2D" path="res://art/score.png" id="score"]
+[ext_resource type="Texture2D" path="res://art/console.png" id="console"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 bg_color = Color(0.05, 0.1, 0.27, 0.9)
@@ -78,25 +82,25 @@ expand_mode = 1
 
 [node name="TV" type="Control" parent="."]
 layout_mode = 0
-offset_left = 930.0
-offset_top = 110.0
-offset_right = 1902.0
-offset_bottom = 839.0
+offset_left = 980.0
+offset_top = 120.0
+offset_right = 1881.0
+offset_bottom = 795.0
 
 [node name="Dark" type="ColorRect" parent="TV"]
 layout_mode = 0
-offset_left = 169.0
-offset_top = 108.0
-offset_right = 802.0
-offset_bottom = 583.0
+offset_left = 156.0
+offset_top = 100.0
+offset_right = 743.0
+offset_bottom = 540.0
 color = Color(0.02, 0.04, 0.1, 1)
 
 [node name="Clip" type="VideoStreamPlayer" parent="TV"]
 layout_mode = 0
-offset_left = 169.0
-offset_top = 108.0
-offset_right = 802.0
-offset_bottom = 583.0
+offset_left = 156.0
+offset_top = 100.0
+offset_right = 743.0
+offset_bottom = 540.0
 expand = true
 loop = true
 volume_db = -80.0
@@ -106,49 +110,68 @@ script = ExtResource("tvscript")
 layout_mode = 0
 offset_left = 0.0
 offset_top = 0.0
-offset_right = 972.0
-offset_bottom = 729.0
+offset_right = 901.0
+offset_bottom = 675.0
 texture = ExtResource("tv")
 expand_mode = 1
 
-[node name="Bar" type="ColorRect" parent="."]
+[node name="Console" type="TextureRect" parent="."]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 920.0
+offset_top = 800.0
 offset_right = 1920.0
-offset_bottom = 1080.0
-color = Color(0.05, 0.1, 0.27, 0.96)
+offset_bottom = 1120.0
+texture = ExtResource("console")
+expand_mode = 1
 
-[node name="Line" type="ColorRect" parent="Bar"]
+[node name="Start" type="Control" parent="."]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 1920.0
-offset_bottom = 6.0
-color = Color(1, 0.97, 0.84, 1)
+offset_left = 580.0
+offset_top = 730.0
+offset_right = 1340.0
+offset_bottom = 1128.0
+pivot_offset = Vector2(380, 398)
 
-[node name="Start" type="Label" parent="Bar"]
+[node name="Glass" type="ColorRect" parent="Start"]
 layout_mode = 0
-offset_left = 0.0
-offset_top = 6.0
-offset_right = 1920.0
-offset_bottom = 160.0
+offset_left = 63.0
+offset_top = 76.0
+offset_right = 696.0
+offset_bottom = 331.0
+color = Color(0.04, 0.08, 0.22, 1)
+
+[node name="Text" type="Label" parent="Start"]
+layout_mode = 0
+offset_left = 67.0
+offset_top = 80.0
+offset_right = 692.0
+offset_bottom = 277.0
 theme_override_colors/font_color = Color(1, 0.84, 0.25, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 100
+theme_override_font_sizes/font_size = 92
 text = "PRESS START"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Free" type="Label" parent="Bar"]
+[node name="Free" type="Label" parent="Start"]
 layout_mode = 0
-offset_left = 1500.0
-offset_top = 6.0
-offset_right = 1900.0
-offset_bottom = 160.0
+offset_left = 67.0
+offset_top = 257.0
+offset_right = 692.0
+offset_bottom = 317.0
 theme_override_colors/font_color = Color(0.45, 0.9, 0.92, 1)
 theme_override_fonts/font = ExtResource("block")
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 34
 text = "FREE PLAY"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Art" type="TextureRect" parent="Start"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 760.0
+offset_bottom = 398.0
+texture = ExtResource("score")
+expand_mode = 1
+mouse_filter = 2

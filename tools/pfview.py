@@ -27,7 +27,7 @@ from mpf.core.bcp.bcp_socket_client import decode_command_string, encode_command
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WIDE, TALL, PAD = 540, 1080, 20
-FPS = 15
+FPS = 30
 BOARD, EDGE, INK, DIM = (14, 26, 62), (64, 201, 180), (255, 247, 214), (112, 128, 170)
 FLIGHT, REST = 0.35, 0.6          # seconds a ball takes to reach a switch, and to roll back to a flipper
 

@@ -14,17 +14,19 @@ extends Node
 ##   show player name value   show this value for a player (the display's copy only)
 ##   shot name            save the display as <PINBALL_SHOTS>/name.png
 ##
-## With PINBALL_RECORD naming a folder it also saves the display about twelve
-## times a second as <folder>/<clock in ms>.jpg, half size, and everything it
-## plays as <folder>/audio.wav, for tools/clip.py.
+## With PINBALL_RECORD naming a folder it also saves every frame the display
+## draws, full size and up to 60 a second, as <folder>/<clock in ms>.jpg, and
+## everything it plays as <folder>/audio.wav, for tools/clip.py. The pictures
+## are written by worker threads so the display keeps its pace.
 ##
 ## The display closes after the last step.
 
 var _steps: PackedStringArray = []
 var _folder := ""
 var _record := ""       # folder for the display's frames, or none
-var _since := 0.0
-var _saving := false
+var _writing := 0       # frames handed to worker threads and not yet on disk
+var _lock := Mutex.new()
+const BACKLOG := 24     # frames that may wait to be written; past that, frames are dropped rather than slow the display
 var _sound: AudioEffectRecord      # records everything the display plays, for the clip
 
 
@@ -36,6 +38,8 @@ func _ready() -> void:
 	_record = OS.get_environment("PINBALL_RECORD")
 	if _record != "":
 		DirAccess.make_dir_recursive_absolute(_record)
+		Engine.max_fps = 60
+		RenderingServer.frame_post_draw.connect(_grab)
 		# the whole sound mix, recorded inside the display: it works with no sound card output at all
 		_sound = AudioEffectRecord.new()
 		AudioServer.add_bus_effect(AudioServer.get_bus_index("Master"), _sound)
@@ -51,20 +55,26 @@ func _ready() -> void:
 	_play.call_deferred()
 
 
-func _process(delta: float) -> void:
-	if _record == "" or _saving:
+## Every frame, once it is drawn: take the picture here and let a worker thread write it.
+func _grab() -> void:
+	_lock.lock()
+	var waiting := _writing
+	_lock.unlock()
+	if waiting >= BACKLOG:
 		return
-	_since += delta
-	if _since < 1.0 / 12.0:
-		return
-	_since = 0.0
-	_saving = true
-	await RenderingServer.frame_post_draw
 	var picture := get_viewport().get_texture().get_image()
-	picture.resize(960, 540, Image.INTERPOLATE_BILINEAR)
-	picture.save_jpg("%s/%d.jpg" % [_record, int(Time.get_unix_time_from_system() * 1000.0)], 0.85)
-	_saving = false
+	var path := "%s/%d.jpg" % [_record, int(Time.get_unix_time_from_system() * 1000.0)]
+	_lock.lock()
+	_writing += 1
+	_lock.unlock()
+	WorkerThreadPool.add_task(_write.bind(picture, path))
 
+
+func _write(picture: Image, path: String) -> void:
+	picture.save_jpg(path, 0.92)
+	_lock.lock()
+	_writing -= 1
+	_lock.unlock()
 
 func _play() -> void:
 	for raw in _steps:
@@ -105,5 +115,9 @@ func _play() -> void:
 		if mix:
 			mix.save_to_wav(_record + "/audio.wav")
 			print("director: saved audio.wav, %.1f s" % mix.get_length())
+	if _record != "":
+		RenderingServer.frame_post_draw.disconnect(_grab)
+		while _writing > 0:                      # let the last frames reach the disk
+			await get_tree().process_frame
 	get_tree().notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	get_tree().quit()

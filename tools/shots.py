@@ -118,6 +118,8 @@ def main(game, script, folder):
         import clip
         try:
             clip.main(folder)
+            for frame in (folder / "display").glob("*.jpg"):       # full-size frames are big: the clip has them now
+                frame.unlink()
         except SystemExit as why:
             print(why)
     made = sorted(p.name for p in folder.glob("*.png"))

@@ -1,4 +1,4 @@
-"""Jet Screamer Live: the two-ball multiball after three characters.
+"""Jet Screamer Live: the multiball that playing both of the others lights, as the playfield says.
 
 Every shot is lit for a jackpot, any order, each worth more than the last.
 Collect all seven and the scoop is the ENCORE: a super jackpot, and the first

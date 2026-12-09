@@ -368,8 +368,8 @@ class TestChallenge(EpisodeCase):
 
     def test_a_multiball_can_be_played_as_a_challenge(self):
         self.open_menu()
-        for _ in range(4):
-            self.tap("s_flipper_left", 0.1)                                  # back four: Jet Screamer Live
+        for _ in range(2):
+            self.tap("s_flipper_left", 0.1)                                  # back two: Jet Screamer Live
         self.hit_and_release_switch("s_start")
         self.advance_time_and_run(5)
         self.hit_and_release_switch("s_launch")
@@ -566,7 +566,8 @@ class TestMultiballs(EpisodeCase):
             self.drain()
 
     def test_jet_screamer_is_a_two_ball_multiball_with_an_encore_that_adds_a_ball(self):
-        self.reach(("space_car", "shopping"), (2, 1))
+        firsts = [modes[0] for modes, _ in CHARACTERS]
+        self.reach([m for m in firsts if m != "repairs"] + ["rivals", "orbitcity"], (6, 0))     # both multiballs played
         self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])
         self.assertEqual(2, self.machine.game.balls_in_play)
         self.assertEqual(2, self.machine.playfield.balls)
@@ -581,10 +582,11 @@ class TestMultiballs(EpisodeCase):
         self.down_to_one()
         self.assertEqual("won", self.player["jetscreamer_state"])
         self.advance_time_and_run(4)
-        self.assertIn(self.player["episode_title"], CHARACTERS[3][1])        # on to Elroy, one ball
+        self.assertEqual(1, self.player["episode_on"])                       # on to the other episodes, one ball
+        self.assertIn(self.player["episode_title"], [titles[1] for _, titles in CHARACTERS])
 
     def test_spacely_vs_cogswell_pays_more_for_each_change_of_side(self):
-        self.reach(("space_car", "shopping", "concert", "science", "jetscreamer"), (4, 0))
+        self.reach(("space_car", "shopping"), (2, 1))                        # three characters lit
         self.assertEqual("SPACELY VS COGSWELL", self.player["episode_title"])
         self.assertEqual(3, self.machine.game.balls_in_play)
         self.assertGreaterEqual(self.scored("orbit_left"), 2000000)          # Spacely's side
@@ -598,7 +600,7 @@ class TestMultiballs(EpisodeCase):
         self.assertEqual("won", self.player["rivals_state"])
 
     def test_orbit_city_parks_two_balls_then_lets_three_go(self):
-        self.reach(("space_car", "shopping", "concert", "science", "walkies", "cleaning", "jetscreamer", "rivals"), (6, 0))
+        self.reach(("space_car", "shopping", "concert", "science", "walkies", "cleaning", "rivals"), (6, 0))
         self.assertEqual("ORBIT CITY MULTIBALL", self.player["episode_title"])
         self.assertEqual("PARK THE CARS", self.player["episode_stage_title"])
         self.hit_switch_and_run("s_scoop", 8)
@@ -612,8 +614,12 @@ class TestMultiballs(EpisodeCase):
         self.assertEqual("scoop", self.player["episode_lit"])
         self.assertGreaterEqual(self.scored("scoop"), 12000000)              # a jackpot for each of three balls
         self.assertEqual("captive", self.player["episode_lit"])              # and the tour moves on
-        self.down_to_one()
+        self.advance_time_and_run(20)                                        # past the ball save
+        self.drain()
+        self.drain()                                                         # one ball left: it is over ...
         self.assertEqual("won", self.player["orbitcity_state"])
+        self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])  # ... and with both multiballs played, Jet Screamer's starts
+        self.assertEqual(2, self.machine.game.balls_in_play)
 
     def test_the_finale_follows_the_last_episode_of_all(self):
         every = [mode for modes, _ in CHARACTERS for mode in modes if mode != "hideseek"]

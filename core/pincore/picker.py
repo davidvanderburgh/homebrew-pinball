@@ -29,7 +29,8 @@ and uses this class as its code. Then, for each player:
   - winning any of a character's episodes lights that character's lamp, in the
     episode's colour; the running one's lamp blinks;
   - a wizard mode starts in place of the next episode once `after` characters
-    are lit;
+    are lit, or, with a list of modes for `after`, once all of those have
+    been played;
   - with every character lit the episodes not yet won come round (the other
     one of each character), and with every episode won the `after: all`
     wizard starts: the finale. After it everything can be won again;
@@ -319,7 +320,12 @@ class Picker(Mode):
             return
         lit = self._lit()
         for wizard in self.wizards:
-            if wizard["after"] != "all" and lit >= wizard["after"] and not self._state(wizard["mode"]):
+            after = wizard["after"]
+            if isinstance(after, (list, tuple)):          # once these modes have been played
+                due = all(self._state(mode) for mode in after)
+            else:
+                due = after != "all" and lit >= after
+            if due and not self._state(wizard["mode"]):
                 self._begin(wizard["mode"], wizard.get("light"))
                 return
         open_ones = [n for n, entry in enumerate(self.episodes) if not self._won(entry)]

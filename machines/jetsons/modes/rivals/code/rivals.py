@@ -1,4 +1,4 @@
-"""Spacely vs Cogswell: the three-ball multiball after five characters.
+"""Spacely vs Cogswell: the three-ball multiball after three characters.
 
 The two bosses each own a side of the playfield: Spacely the left (scoop,
 captive ball, left orbit), Cogswell the right (saucer, right orbit, Elroy's

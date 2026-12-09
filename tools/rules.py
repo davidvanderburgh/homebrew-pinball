@@ -107,7 +107,9 @@ def main(game):
         module, cls = load(game, wizard["mode"])
         config = yaml.load((ROOT / "machines" / game / "modes" / wizard["mode"] / "config" / (wizard["mode"] + ".yaml")).read_text())
         ball = next(iter(config.get("multiballs", {}).values()), {})
-        when = "every episode of every character won" if wizard["after"] == "all" else "%d characters lit" % wizard["after"]
+        names_of = lambda modes: " and ".join(load(game, m)[1].title.title() for m in modes)
+        when = ("every episode of every character won" if wizard["after"] == "all" else
+                "%s played" % names_of(wizard["after"]) if isinstance(wizard["after"], list) else "%d characters lit" % wizard["after"])
         paragraphs = [" ".join(p.split()) for p in (module.__doc__ or "").split("\n\n")]
         numbers = ", ".join("%s %s" % (name.lower().replace("_", " "), money(value)) for name, value in vars(module).items()
                             if name.isupper() and isinstance(value, int) and value >= 100000)
@@ -122,10 +124,11 @@ def main(game):
             plain[SWITCHES[event]] = money(what["score"])
     skill = settings["skill"]
     bonus = settings["bonus"]
-    after = [w["after"] for w in settings["wizards"] if w["after"] != "all"]
+    after = [w["after"] for w in settings["wizards"] if isinstance(w["after"], int)]
     names = {w["mode"]: load(game, w["mode"])[1].title.title() for w in settings["wizards"]}
     flow = ["Start", "The set tunes in: a random episode", "Flippers choose, launch starts it", "Always in an episode"]
-    flow += ["%d characters lit: %s" % (w["after"], names[w["mode"]]) for w in settings["wizards"] if w["after"] != "all"]
+    flow += ["%d characters lit: %s" % (w["after"], names[w["mode"]]) if isinstance(w["after"], int) else
+             "Both played: %s" % names[w["mode"]] for w in settings["wizards"] if w["after"] != "all"]
     flow += ["The other episode of each character", "All %d won: %s" % (
         sum(len(e["modes"]) for e in settings["episodes"]), names[[w for w in settings["wizards"] if w["after"] == "all"][0]["mode"]]),
         "Everything can be won again"]

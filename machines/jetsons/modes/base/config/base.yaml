@@ -24,9 +24,10 @@ mode_settings:
     - {who: orbitty, light: l_orbitty, modes: [repairs, hideseek]}
   # Wizard modes take the place of the next episode once this many characters are lit.
   wizards:
-    - {after: 3, mode: jetscreamer, light: l_jet_screamer}
-    - {after: 5, mode: rivals, light: l_spacely_cogswell_mb}
+    # As the playfield says: all seven characters start Orbit City, and both multiballs light Jet Screamer's.
+    - {after: 3, mode: rivals, light: l_spacely_cogswell_mb}
     - {after: 7, mode: orbitcity, light: l_orbit_city_mb}
+    - {after: [rivals, orbitcity], mode: jetscreamer, light: l_jet_screamer}
     # the last one: once every episode of every character has been won
     - {after: all, mode: finale}
   choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active, lock_after: 30}

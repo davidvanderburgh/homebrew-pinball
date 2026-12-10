@@ -13,9 +13,9 @@ boards:
   spfb:   {name: Smart Power Filter Board, model: FP-PWR-0007, where: cabinet floor, have: bundle}
   pib:    {name: Playfield Interchange Board, model: FP-PWR-0030, where: "under the playfield, back edge", have: bundle}
   pf1:    {name: Playfield I/O 3208, model: FP-I/O-3208, where: under the playfield, have: bundle}
-  pf2:    {name: Playfield I/O 1616, model: FP-I/O-1616, where: under the playfield, have: buy}
-  cab:    {name: Cabinet I/O, model: FP-I/O-0024, where: "cabinet, by the coin door", have: buy}
-  exp:    {name: Expansion board, model: FP-EXP-0071, where: under the playfield, have: bundle}
+  pf2:    {name: Playfield I/O 1616, model: FP-I/O-1616, where: under the playfield, have: have}
+  cab:    {name: Cabinet I/O, model: FP-I/O-0024, where: "cabinet, by the coin door", have: have}
+  exp:    {name: Expansion board, model: "FP-EXP-0081 (256 LEDs)", where: under the playfield, have: bundle}
   opto:   {name: 4-channel opto emitter, model: FP-AUX-040, where: "by the trough", have: buy}
   psu48:  {name: 48 V supply, model: "Mean Well RSP-500-48 (or the machine's SE-600-48)", where: cabinet floor, have: check}
   psu12:  {name: 12 V supply, model: Mean Well LRS-150-12, where: cabinet floor, have: check}
@@ -245,7 +245,7 @@ sections:
       - "<b>The switch matrix has to be rewired.</b> FAST boards have no switch matrix. Every playfield switch gets its own new wire, and the five green column wires become the ground."
       - "<b>The lamp matrix cannot be used at all.</b> No modern FAST board drives a lamp matrix. The 38 insert lamps are replaced with FAST's RGB insert LEDs on a three-wire chain."
   - title: Boards the machine needs
-    text: "Ben's link is FAST's overview page, so this assumes he bought the Neuron Starter Bundle: Neuron, one 3208, Smart Power Filter Board, Playfield Interchange Board, one expansion board, 50 insert LEDs and 10 GI LEDs. The bundle has 32 switch inputs and 8 drivers. The Jetsons needs about 45 inputs and 14 drivers, so two more boards are needed. Check this against his packing list."
+    text: "Ben ordered the Neuron Starter Bundle (Neuron, one 3208, Smart Power Filter Board, Playfield Interchange Board, an expansion board for 256 LEDs), an I/O 1616 and the Cabinet I/O board. The bundle alone has 32 switch inputs and 8 drivers; the Jetsons needs about 45 inputs and 14 drivers, which the 1616 covers. Still missing: the opto emitter board, a 12 V supply large enough, and something to drive the topper servo. He plans to reuse the machine's power supplies: see Power below before doing that."
   - title: Switches
     items:
       - "<b>Today:</b> each playfield switch has a green column wire on its common lug, shared with the other switches in that column, and a white row wire through a diode."
@@ -284,7 +284,7 @@ sections:
       - "<b>Do not use the old supply's 5 V output.</b> FAST's boards make their own 5 V."
       - "<b>PC:</b> USB to the Neuron's J13, HDMI to the monitor. The filter board's J4 can power a 12 V PC; read the Beelink's power brick label first and use the brick if it is not 12 V."
       - "<b>Sound:</b> the PC's headphone jack into the existing amplifier, in place of the old board's audio jack. The amplifier keeps its own power brick."
-      - "<b>Topper:</b> the Orbitty servo plugs into a servo header on the FP-EXP-0071 (signal, power, ground). The board gives it 6 V. If Ben's expansion board is the 256-LED FP-EXP-0081 it has no servo headers; add an FP-EXP-0071 in the backbox."
+      - "<b>Topper:</b> the Orbitty servo needs a servo header (signal, power, ground). Ben's expansion board is the 256-LED FP-EXP-0081, which has none. Add an FP-EXP-0071 in the backbox for it, or leave the topper still for now."
   - title: Order of work
     steps:
       - "Photograph every plug on the old board and label every wire bundle before unplugging anything."
@@ -311,13 +311,11 @@ sections:
 buy:
   - group: Boards
     rows:
-      - ["FP-I/O-1616", 1, "16 switches, 16 drivers. The 3208 alone has 8 drivers; the game has 14 coils."]
-      - ["FP-I/O-0024 Cabinet I/O", 1, "Cabinet switches and the start button lamp. Not in the bundle."]
       - ["FP-AUX-040 4-channel opto emitter", 1, "Powers the three opto LEDs."]
-      - ["FP-EXP-0071", "0 or 1", "Only if the bundle's expansion board is the FP-EXP-0081 (no servo headers)."]
+      - ["FP-EXP-0071", 1, "For the topper servo: the bundle's FP-EXP-0081 has no servo headers. Can wait."]
   - group: Power
     rows:
-      - ["Mean Well LRS-150-12", 1, "12 V, 12.5 A. Skip if the bundle's supply option was bought."]
+      - ["Mean Well LRS-150-12", 1, "12 V, 12.5 A. The machine's own supply gives 3 A at 12 V, too little for the boards, the LEDs and the PC."]
       - ["Mean Well RSP-500-48", "0 or 1", "48 V, 10.5 A. Only if the machine's supply is dead or the wrong kind."]
       - ["5 x 20 mm slow-blow fuses, 2 A to 6 A", "a few of each", "For the filter board. FAST gives no values: start low and step up. The old board used 3 A per coil bank."]
       - ["12 V to 5 V converter, 5 A", "0 or 1", "Only to keep the existing 5 V general illumination."]

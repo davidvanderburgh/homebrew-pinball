@@ -42,12 +42,14 @@ class Records:
         machine.variables.set_machine_var(INITIALS, "")
         self._queue = None
         self._asking = []
+        self._spent = False        # the Start press that entered the last initial is still down
+        machine.events.add_handler("request_to_start_game", self._asked_to_start, priority=2000)
         machine.events.add_handler("episode_won", self._won)
         machine.events.add_handler("game_ending", self._game_ending, priority=50)
         machine.events.add_handler("sw_left_flipper_active", self._turn, by=-1)
         machine.events.add_handler("sw_right_flipper_active", self._turn, by=1)
         machine.events.add_handler("sw_launch_active", self._enter)
-        machine.events.add_handler("sw_start_active", self._enter)
+        machine.events.add_handler("sw_start_active", self._enter, start=True)
 
     # ---- during the game ----
     def _won(self, episode="", award=0, **kwargs):
@@ -145,15 +147,21 @@ class Records:
         self._show()
         self.machine.delay.reset(name=_DELAY, ms=SECONDS * 1000, callback=self._commit)
 
-    def _enter(self, **kwargs):
+    def _enter(self, start=False, **kwargs):
         if not self._asking or self._queue is None:
+            self._spent = False                   # a new press: this one may start a game
             return
         self._place += 1
         if self._place >= 3:
+            self._spent = start
             return self._commit()
         self._letters.append(self._letters[-1])
         self._show()
         self.machine.delay.reset(name=_DELAY, ms=SECONDS * 1000, callback=self._commit)
+
+    def _asked_to_start(self, **kwargs):
+        """The press that enters the last initial is not also a press to start the next game."""
+        return self._queue is None and not self._spent
 
     def _commit(self):
         self.machine.delay.remove(_DELAY)

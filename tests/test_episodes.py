@@ -694,6 +694,21 @@ class TestRecords(EpisodeCase):
         self.assertFalse(records.makes("shopping", 0))
         self.assertTrue(records.makes("grand", 1))                           # the board has room
 
+    def test_start_entering_the_last_initial_does_not_start_a_game(self):
+        self.begin(0)
+        self.tap("s_ramp", 0.2)
+        self.end_the_game()
+        self.assertNotEqual("", self.machine.variables.get_machine_var("pincore_initials"))
+        for _ in range(2):
+            self.tap("s_start", 0.3)
+        self.hit_switch_and_run("s_start", 5)                                # held until the game is over
+        self.assertEqual("", self.machine.variables.get_machine_var("pincore_initials"))
+        self.assertIsNone(self.machine.game)
+        self.release_switch_and_run("s_start", 3)
+        self.assertIsNone(self.machine.game)                                 # that press only entered the letter
+        self.tap("s_start", 1)
+        self.assertIsNotNone(self.machine.game)                              # a press after that starts one
+
     def test_initials_left_alone_are_entered_after_thirty_seconds(self):
         self.begin(0)
         self.tap("s_ramp", 0.2)

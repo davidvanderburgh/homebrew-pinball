@@ -13,6 +13,8 @@ episodes, and its wizard modes:
           a multiball started by locking balls: the lock shot locks one (virtual: it comes straight back), any time
           outside a wizard, and with `need` locked the start shot begins it at once. A running episode waits and
           comes back when the multiball is over. Player values locks_made and locks_need.
+        - {after: [rivals, orbitcity], start: scoop, mode: jetscreamer}
+          with `start`, a wizard that is due is lit instead of coming next, and that shot begins it at once.
         - {after: all, mode: finale}
       choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active, lock_after: 30}
       boost_event: george_complete
@@ -210,6 +212,8 @@ class Picker(Mode):
                 self.add_mode_event_handler("shot_" + locks["shot"], self._ball_lock, wizard=wizard)
                 self.add_mode_event_handler("shot_" + locks["start"], self._locks_start, wizard=wizard)
                 self.player["locks_need"] = int(locks.get("need", 3))
+            elif wizard.get("start"):                     # lit when it is due, and started by a shot
+                self.add_mode_event_handler("shot_" + wizard["start"], self._lit_start, wizard=wizard)
         self.player["episode_menu"] = ";".join(
             "%s:%s" % (entry["who"].upper(), "/".join(self._card(m) for m in entry["modes"])) for entry in self.episodes)
         self._phase = False
@@ -395,9 +399,25 @@ class Picker(Mode):
         """The start shot with every lock made: the multiball begins now. A running episode waits and comes back after it."""
         if not self._locking(wizard) or (self.player["locks_made"] or 0) < int(wizard["locks"].get("need", 3)):
             return
+        self.player["locks_made"] = 0
+        self._interrupt(wizard)
+
+    def _due(self, wizard):
+        """Has what this wizard waits for happened? (Not for one started by locks.)"""
+        after = wizard.get("after")
+        if isinstance(after, (list, tuple)):              # once these modes have been played
+            return all(self._state(mode) for mode in after)
+        return after not in (None, "all") and self._lit() >= after
+
+    def _lit_start(self, wizard, **kwargs):
+        """The start shot of a wizard that is lit: it begins now."""
+        if self._due(wizard) and self._locking(wizard):
+            self._interrupt(wizard)
+
+    def _interrupt(self, wizard):
+        """Begin this wizard at once. A running episode waits and comes back after it."""
         running = self._running()
         self.delay.remove("picker_next")
-        self.player["locks_made"] = 0
 
         def go(**kwargs):
             self._begin(wizard["mode"], wizard.get("light"))
@@ -405,7 +425,7 @@ class Picker(Mode):
         if running:
             self.machine.modes[running].state = "paused"      # not lost, and no resume spent
             self.player["episode_paused"] = running
-            self.machine.modes[running].stop(callback=go)     # the multiball starts once the episode has put its things away
+            self.machine.modes[running].stop(callback=go)     # the wizard starts once the episode has put its things away
         else:
             go()
 
@@ -422,14 +442,9 @@ class Picker(Mode):
             return
         lit = self._lit()
         for wizard in self.wizards:
-            if wizard.get("locks"):                       # started by its locks, never by coming next
+            if wizard.get("locks") or wizard.get("start"):       # started by its locks or its shot, never by coming next
                 continue
-            after = wizard["after"]
-            if isinstance(after, (list, tuple)):          # once these modes have been played
-                due = all(self._state(mode) for mode in after)
-            else:
-                due = after != "all" and lit >= after
-            if due and not self._state(wizard["mode"]):
+            if self._due(wizard) and not self._state(wizard["mode"]):
                 self._begin(wizard["mode"], wizard.get("light"))
                 return
         open_ones = [n for n, entry in enumerate(self.episodes) if not self._won(entry)]
@@ -502,7 +517,9 @@ class Picker(Mode):
                 return "SHOOT THE %s: %s" % (locks["start"].upper(), title)
             if isinstance(after, (list, tuple)):
                 left = [self._title(mode) for mode in after if not self._state(mode)]
-                return "PLAY %s FOR %s" % (" AND ".join(left), title) if left else "%s IS NEXT" % title
+                if left:
+                    return "PLAY %s FOR %s" % (" AND ".join(left), title)
+                return "SHOOT THE %s: %s" % (wizard["start"].upper(), title) if wizard.get("start") else "%s IS NEXT" % title
             if after == "all":
                 return "WIN EVERY EPISODE FOR %s" % title
             if lit >= after:
@@ -555,6 +572,13 @@ class Picker(Mode):
                 lamp.remove_from_stack_by_key(KEY + "_extra")
         for wizard in self.wizards:                       # the lock lamp is on while a ball can be locked; the start lamp blinks when all are
             locks = wizard.get("locks")
+            if wizard.get("start") and wizard.get("light"):       # lit and waiting for its shot: its own lamp blinks
+                lamp = self.machine.lights.get(wizard["light"])
+                waiting = self.machine.game is not None and self._due(wizard) and self._locking(wizard)
+                if lamp and waiting and self._phase:
+                    lamp.color(getattr(self.machine.modes[wizard["mode"]], "color", "white"), key=KEY + "_lit", priority=self.priority + 1)
+                elif lamp:
+                    lamp.remove_from_stack_by_key(KEY + "_lit")
             if not locks:
                 continue
             ready = (self.player["locks_made"] or 0) >= int(locks.get("need", 3))

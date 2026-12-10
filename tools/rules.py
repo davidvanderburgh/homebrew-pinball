@@ -112,6 +112,8 @@ def main(game):
         when = ("%d balls locked at the %s, then the %s" % (locks["need"], SHOTS.get(locks["shot"], locks["shot"]), SHOTS.get(locks["start"], locks["start"]))
                 if locks else "every episode of every character won" if after_ == "all" else
                 "%s played" % names_of(after_) if isinstance(after_, list) else "%d characters lit" % after_)
+        if wizard.get("start"):
+            when += ", then the %s" % SHOTS.get(wizard["start"], wizard["start"])
         paragraphs = [" ".join(p.split()) for p in (module.__doc__ or "").split("\n\n")]
         numbers = ", ".join("%s %s" % (name.lower().replace("_", " "), money(value)) for name, value in vars(module).items()
                             if name.isupper() and isinstance(value, int) and value >= 100000)
@@ -152,6 +154,9 @@ def main(game):
         most_x=bonus["most_x"],
         lock_shot=SHOTS.get(locked["locks"]["shot"], locked["locks"]["shot"]), lock_need=locked["locks"]["need"],
         lock_start=SHOTS.get(locked["locks"]["start"], locked["locks"]["start"]), lock_mode=names[locked["mode"]],
+        orbit=next(names[w["mode"]] for w in settings["wizards"] if isinstance(w.get("after"), int)),
+        lit_mode=next(names[w["mode"]] for w in settings["wizards"] if w.get("start")),
+        lit_shot=next(SHOTS.get(w["start"], w["start"]) for w in settings["wizards"] if w.get("start")),
         super_times=settings["supers"]["times"], super_seconds=settings["supers"]["seconds"],
         super_grow=("%g times" % settings["supers"]["grow"]),
         together=" ".join("<b>%s:</b> with both spinners going at once, each turn is worth %d times as much, and %d times in the super." % (
@@ -228,7 +233,7 @@ A drain keeps your place once: the next ball carries on at the stage reached. A 
 
 <h2>The multiballs</h2>
 <p><b>Ball locks, as on the original game:</b> the %(lock_shot)s locks a ball, any time, up to %(lock_need)s. The locks are virtual, so the ball comes straight back out, and they are kept from ball to ball. With all %(lock_need)s locked, the %(lock_start)s starts %(lock_mode)s at once. An episode in progress waits and carries on from where it was when the multiball is over.</p>
-<p>The other multiballs take the place of the next episode when they are due. Jackpots score as they are made, and a multiball ends when one ball is left.</p>
+<p>%(orbit)s starts by itself once all seven characters are lit, with nothing to lock. %(lit_mode)s is lit once both of those have been played, and the %(lit_shot)s starts it. Jackpots score as they are made, and a multiball ends when one ball is left.</p>
 <div class=cards>%(wizards)s</div>
 
 <div class=two>

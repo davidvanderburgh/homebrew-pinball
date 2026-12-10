@@ -1,21 +1,16 @@
-"""Orbit City Multiball: the wizard mode for lighting all seven characters, as the playfield promises.
+"""Orbit City Multiball: lighting all seven characters starts it, as the playfield promises and as the original did.
 
-PARK THE CARS: a ball in the scoop and a ball in the saucer are each a lock. They are virtual: the
-ball comes straight back out. With both made, three balls are served.
+Three balls are served as it begins: there is nothing to lock.
 
 THE CITY TOUR: one shot is lit and it moves across the playfield, left to
 right. Each is a jackpot multiplied by the balls in play, so keeping all three
 alive is worth three times as much. A whole tour is a super jackpot and turns
 the tour round. It lasts until one ball is left.
-
-Locks made are kept through a drain.
 """
 from pincore.staged import Stage, StagedMode
-from pincore.stages import park
 
 TOUR = ("scoop", "captive", "orbit_left", "ramp", "loop", "saucer", "orbit_right")
-PARKS = ("scoop", "saucer")
-PARKED, JACKPOT, SUPER = 5000000, 4000000, 30000000
+JACKPOT, SUPER = 4000000, 30000000
 
 
 class Tour(Stage):
@@ -52,10 +47,11 @@ class Tour(Stage):
 
 class OrbitCity(StagedMode):
     title = "ORBIT CITY MULTIBALL"
-    blurb = "Park two balls, then tour the city with three."
+    blurb = "Three balls. Follow the lit shot across the city."
     color = "73e6eb"
     voice = "cheer"
     music = "music_bed_1"
     multiball = "mb_orbitcity"
     resumes = 1
-    stages = (park("PARK THE CARS", "LOCK A BALL IN THE SCOOP AND ONE IN THE SAUCER", PARKS, points=PARKED), Tour)
+    opens = True       # its balls are served as it starts
+    stages = (Tour,)

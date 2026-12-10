@@ -28,7 +28,8 @@ mode_settings:
     # As on the original game's card: lock three balls at the scoop, then the saucer starts it. Any time.
     - {locks: {shot: scoop, need: 3, start: saucer, light: l_scoop_s, start_light: l_saucer_c}, mode: rivals, light: l_spacely_cogswell_mb}
     - {after: 7, mode: orbitcity, light: l_orbit_city_mb}
-    - {after: [rivals, orbitcity], mode: jetscreamer, light: l_jet_screamer}
+    # lit once both are played; the scoop starts it
+    - {after: [rivals, orbitcity], start: scoop, mode: jetscreamer, light: l_jet_screamer}
     # the last one: once every episode of every character has been won
     - {after: all, mode: finale}
   choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active, lock_after: 30}

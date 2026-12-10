@@ -693,14 +693,15 @@ class TestMultiballs(EpisodeCase):
         while self.machine.game.balls_in_play > 1:
             self.drain()
 
-    def test_jet_screamer_is_a_two_ball_multiball_with_an_encore_that_adds_a_ball(self):
-        firsts = [modes[0] for modes, _ in CHARACTERS]
-        self.reach([m for m in firsts if m != "repairs"] + ["rivals", "orbitcity"], (6, 0))     # both multiballs played
+    def test_jet_screamer_is_lit_by_both_multiballs_and_the_scoop_starts_it(self):
+        self.begin(1)
+        self.player["rivals_state"] = self.player["orbitcity_state"] = "won"     # both multiballs played
+        self.advance_time_and_run(1)
+        self.assertNotEqual("JET SCREAMER LIVE", self.player["episode_title"])   # lit, not started: an episode is on
+        self.assertEqual("SHOOT THE SCOOP: JET SCREAMER LIVE", self.player["locks_note"])
+        paused = self.player["episode_title"]
+        self.hit_switch_and_run("s_scoop", 20)            # the scoop starts it, and a second ball is served
         self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])
-        self.assertEqual("SOUND CHECK", self.player["episode_stage_title"])   # one ball to lock, either place
-        self.assertEqual("scoop:0,saucer:0", self.player["locks_state"])
-        self.hit_switch_and_run("s_saucer", 20)           # the multiball serves its balls from the trough, one after another
-        self.assertEqual("", self.player["locks_state"])
         self.assertEqual("ON STAGE", self.player["episode_stage_title"])
         self.assertEqual(2, self.machine.game.balls_in_play)
         self.assertEqual(2, self.machine.playfield.balls)
@@ -715,8 +716,8 @@ class TestMultiballs(EpisodeCase):
         self.down_to_one()
         self.assertEqual("won", self.player["jetscreamer_state"])
         self.advance_time_and_run(4)
-        self.assertEqual(1, self.player["episode_on"])                       # on to the other episodes, one ball
-        self.assertIn(self.player["episode_title"], [titles[1] for _, titles in CHARACTERS])
+        self.assertEqual(1, self.player["episode_on"])                       # back to the episode it interrupted, one ball
+        self.assertEqual(paused, self.player["episode_title"])
 
     def test_spacely_vs_cogswell_pays_more_for_each_change_of_side(self):
         self.begin(1)
@@ -736,19 +737,11 @@ class TestMultiballs(EpisodeCase):
         self.down_to_one()
         self.assertEqual("won", self.player["rivals_state"])
 
-    def test_orbit_city_parks_two_balls_then_lets_three_go(self):
+    def test_orbit_city_starts_with_three_balls_when_the_seventh_character_is_lit(self):
         self.reach(("space_car", "shopping", "concert", "science", "walkies", "cleaning", "rivals"), (6, 0))
+        self.advance_time_and_run(12)                     # the multiball serves its balls from the trough, one after another
         self.assertEqual("ORBIT CITY MULTIBALL", self.player["episode_title"])
-        self.assertEqual("PARK THE CARS", self.player["episode_stage_title"])
-        self.hit_switch_and_run("s_scoop", 8)
-        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)     # a virtual lock: the ball comes back out
-        self.assertEqual(1, self.machine.playfield.balls)
-        self.assertEqual("scoop:1,saucer:0", self.player["locks_state"])
-        self.assertEqual("saucer", self.player["episode_lit"])
-        self.hit_switch_and_run("s_scoop", 6)                                # the same place again is no second lock
-        self.assertEqual("scoop:1,saucer:0", self.player["locks_state"])
-        self.hit_switch_and_run("s_saucer", 20)           # the multiball serves its balls from the trough, one after another
-        self.assertEqual("THE CITY TOUR", self.player["episode_stage_title"])
+        self.assertEqual("THE CITY TOUR", self.player["episode_stage_title"])    # nothing to lock first
         self.assertEqual(3, self.machine.playfield.balls)
         self.assertEqual(3, self.machine.game.balls_in_play)
         self.assertEqual("scoop", self.player["episode_lit"])
@@ -758,8 +751,9 @@ class TestMultiballs(EpisodeCase):
         self.drain()
         self.drain()                                                         # one ball left: it is over ...
         self.assertEqual("won", self.player["orbitcity_state"])
-        self.assertEqual("JET SCREAMER LIVE", self.player["episode_title"])  # ... and with both multiballs played, Jet Screamer's starts
-        self.assertEqual("SOUND CHECK", self.player["episode_stage_title"])
+        self.advance_time_and_run(5)
+        self.assertNotEqual("JET SCREAMER LIVE", self.player["episode_title"])   # ... and Jet Screamer is lit, waiting for the scoop
+        self.assertEqual("SHOOT THE SCOOP: JET SCREAMER LIVE", self.player["locks_note"])
 
     def test_the_finale_follows_the_last_episode_of_all(self):
         every = [mode for modes, _ in CHARACTERS for mode in modes if mode != "hideseek"]

@@ -4,11 +4,9 @@
 ; shortcuts. The first start downloads the game, Python and Godot, and every start after that picks up
 ; the newest version from GitHub. So this installer only needs rebuilding when these few files change.
 
-; Inno Setup 6.7.0 - 6.7.3 hand Windows' RedirectionGuard down to what Setup starts, and the game could
-; then not read its add-ons folder, which is a junction. 6.7.4 fixed it; before 6.7.0 there was no guard.
-#if (Ver >= EncodeVer(6, 7, 0)) && (Ver < EncodeVer(6, 7, 4))
-  #error Build with Inno Setup 6.7.4 or later, or one before 6.7.0
-#endif
+; Inno Setup 6.7.0 - 6.7.3 hand Windows' RedirectionGuard down to whatever Setup starts, and the game
+; could then not read its add-ons folder, which is a junction. So the first start at the end of Setup
+; goes through Explorer: the game is then Explorer's child, as it is from the shortcut, not Setup's.
 
 [Setup]
 AppId={{6F1C2A7E-3B54-4D0A-9E61-7A2C5D8B4F10}
@@ -43,7 +41,7 @@ Name: "{autoprograms}\Jetsons Pinball"; Filename: "{cmd}"; Parameters: "/c ""{ap
 Name: "{autodesktop}\Jetsons Pinball"; Filename: "{cmd}"; Parameters: "/c ""{app}\Jetsons.cmd"""; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{cmd}"; Parameters: "/c ""{app}\Jetsons.cmd"""; WorkingDir: "{app}"; Description: "Download the game and start it (a few minutes the first time)"; Flags: postinstall nowait skipifsilent
+Filename: "{win}\explorer.exe"; Parameters: """{app}\Jetsons.cmd"""; Description: "Download the game and start it (a few minutes the first time)"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

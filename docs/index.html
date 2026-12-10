@@ -45,18 +45,16 @@ footer { margin-top:50px; color:var(--soft); font-size:15px; }
 <p>The whole game runs on a Windows PC with no pinball hardware. You get the game's screen in one window and a dev console in another, with a live drawing of the playfield and a key for every switch.</p>
 
 <ol class="steps">
-  <li><h3>Get the code</h3>
-    <p>Download the zip and unpack it somewhere easy, like <code>Documents\homebrew-pinball</code>.</p>
-    <a class="btn" href="https://github.com/davidvanderburgh/homebrew-pinball/archive/refs/heads/main.zip">Download the zip</a>
-    <p>If you use git, clone it instead so updates are one <code>git pull</code>: <code>git clone https://github.com/davidvanderburgh/homebrew-pinball.git</code></p></li>
-  <li><h3>Run setup.cmd</h3>
-    <p>Double-click <code>setup.cmd</code> in the folder. It installs Git, Python 3.13 and Godot with winget if they are missing, then the pinball framework. It takes a few minutes and says "Ready" when it is done.</p>
-    <p>If it asks you to open a new window and run it again, do that. Windows needs it after installing Git.</p></li>
-  <li><h3>Run dev.cmd</h3>
-    <p>Double-click <code>dev.cmd</code>. The game's screen and the dev console open. Close the game's screen to end it.</p></li>
+  <li><h3>Download the installer</h3>
+    <a class="btn" href="https://github.com/davidvanderburgh/homebrew-pinball/releases/latest/download/Jetsons-Pinball-Setup.exe">Download Jetsons-Pinball-Setup.exe</a>
+    <p>Run it. Windows may say it protected your PC, because the installer is not signed. Click <b>More info</b>, then <b>Run anyway</b>.</p></li>
+  <li><h3>Let the first start finish</h3>
+    <p>A black window downloads the game, Python and Godot into one folder. It takes a few minutes the first time and needs no admin rights. Then the game's screen and the dev console open.</p></li>
+  <li><h3>Start it from the Jetsons Pinball shortcut</h3>
+    <p>The shortcut is on the desktop and in the Start menu. Every start checks for a newer version and updates first, so you always play the latest. Close the game's screen to end it.</p></li>
 </ol>
 
-<div class="note"><b>The TV screen stays dark and the game is silent at first.</b> The cartoon clips, their pictures and the sounds are not on this site. Ask David for the <code>clips</code>, <code>thumbs</code> and <code>sounds</code> folders and put them in <code>machines\jetsons</code>. Everything else works without them.</div>
+<div class="note"><b>The TV screen stays dark and the game is silent at first.</b> The cartoon clips and sounds are not on this site. David sends a link to <code>jetsons-media.zip</code>. Download it and leave it in your Downloads folder. The next start unpacks it into the game.</div>
 
 <h3>Keys</h3>
 <p>These work in the game's window and in the dev console. The console lists every other switch with its key.</p>
@@ -72,8 +70,9 @@ footer { margin-top:50px; color:var(--soft); font-size:15px; }
 <figure><img src="img/dev_console.jpg" alt="The dev console: a drawing of the playfield on the left, the list of switch keys in the middle and the game's events on the right." width="800" height="482">
 <figcaption>The dev console. Balls move on the playfield drawing as the game kicks them, and the right side shows every event as it happens.</figcaption></figure>
 
-<h2>Getting updates</h2>
-<p>The site and the code change as the game is built. With git, run <code>git pull</code> in the folder. With the zip, download it again and unpack it over the old folder. Run <code>setup.cmd</code> again only if the game stops starting after an update.</p>
+<h2>Working on the code yourself</h2>
+<p>The installer is for playing. To change the game, get the code with git instead: <code>git clone https://github.com/davidvanderburgh/homebrew-pinball.git</code>, then double-click <code>setup.cmd</code> once and <code>dev.cmd</code> to run it. Updates are then a <code>git pull</code>.</p>
+<p>To remove the installed game, use Windows Settings, Apps, and uninstall Jetsons Pinball. It deletes its one folder and the shortcuts.</p>
 
 <h2>What is in the code</h2>
 <div class="wide"><table>

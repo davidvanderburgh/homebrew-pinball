@@ -85,7 +85,8 @@ STEPS = [[1.0, 1.5], [0.0, 0.07], [1.0, 0.09], [0.0, 0.06], [0.45, 0.06], [1.0, 
 FPS = 30
 back = Image.new("RGBA", SIZE, (16, 17, 24, 255))
 base = Image.alpha_composite(back, sign)
-ax, ay = A_AT[0] - box[0], A_AT[1] - box[1] - 40
+view = (max(0, box[0] - 70), max(0, box[1] - 60), min(SIZE[0], box[2] + 70), min(SIZE[1], box[3] + 90))      # the preview has room round it: a player's controls sit over the bottom edge
+ax, ay = A_AT[0] - view[0], A_AT[1] - view[1] - 40
 rng = random.Random(3)
 sparks, frames, level, at, until = [], [], 1.0, 0, STEPS[0][1]
 angle, speed, push = 0.0, 0.0, 1.0                          # the letter's swing, degrees and degrees a second
@@ -108,7 +109,7 @@ for n in range(int(total * FPS)):
     lit_now = letter.rotate(angle, resample=Image.BICUBIC, center=HANG)
     lit_now.putalpha(lit_now.getchannel("A").point(lambda v: int(v * level)))
     picture.alpha_composite(lit_now)
-    picture = picture.crop(box).convert("RGB")
+    picture = picture.crop(view).convert("RGB")
     draw = ImageDraw.Draw(picture)
     for s in sparks:
         s[5] += 1.0 / FPS

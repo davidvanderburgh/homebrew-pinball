@@ -106,9 +106,15 @@ ul { max-width:68ch; }
 </table></div>
 
 <h2>Building the image</h2>
-<p>This is David's part. On a Linux PC, or in WSL on Windows, as root, from the code's folder:</p>
-<p><code>bash tools/install/image.sh --out build/jetsons-machine.img --media-key THE_KEY</code></p>
-<p>It takes about ten minutes and writes <code>build/jetsons-machine.img.xz</code>. <code>--media-from machines</code> copies the clips from the folder instead of fetching them, and keeps no key in the image. <code>--wifi Name Password</code> builds a Wi-Fi network in. <code>--root-password</code> sets another root password.</p>
+<p>This is David's part, on his Windows PC. The dev console has two buttons at the top:</p>
+<div class="wide"><table>
+<tr><th>Button</th><th>What it does</th></tr>
+<tr><td><b>Update image</b></td><td>Puts the newest game, clips and sounds from GitHub into the last image. A minute or two.</td></tr>
+<tr><td><b>Rebuild image</b></td><td>Builds a new image from scratch: Debian, the drivers, everything. About five minutes.</td></tr>
+</table></div>
+<p>The line beside them says what it is doing and, when it is done, which version is in the image. The image is <code>build/jetsons-machine.img.xz</code> in the code's folder. Push your changes to GitHub first: the image takes the game from there, as the machine does.</p>
+<p>The media key goes in <code>build/media-key.txt</code>, one line. Without it a new image has no clips or sounds. The same two jobs from a prompt: <code>python tools/image.py update</code> and <code>python tools/image.py build</code>.</p>
+<p>On a Linux PC the script behind them runs by itself, as root: <code>bash tools/install/image.sh --out build/jetsons-machine.img --media-key THE_KEY</code>. <code>--update</code> brings an image up to date, <code>--wifi Name Password</code> builds a Wi-Fi network in, and <code>--root-password</code> sets another root password.</p>
 <p>Without the image, a fresh Debian 13 becomes the same machine with <code>tools/install/machine.sh</code>: log in as root, download it from the code on GitHub and run <code>bash machine.sh</code>.</p>
 
 <h2>Not tried on the real PC yet</h2>

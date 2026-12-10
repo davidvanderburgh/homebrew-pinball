@@ -176,6 +176,22 @@ def balls(field):
     return flags, lane, held, max(0, len(flags) - sum(flags) - lane - held)
 
 
+_image = {"at": 0.0, "status": None}
+
+
+def image_status():
+    """Where the machine PC's disk image stands (tools/image.py), looked up every two seconds at most.
+
+    None on an installed copy and off Windows: the image is built from a checkout, on the PC that has WSL.
+    """
+    if os.environ.get("PINBALL_UPDATER") == "1" or os.name != "nt":
+        return None
+    if time.time() - _image["at"] > 2:
+        import image
+        _image.update(at=time.time(), status=image.status())
+    return _image["status"]
+
+
 def state(field, since):
     log = field.log
     flags, lane, held, in_play = balls(field)
@@ -186,7 +202,8 @@ def state(field, since):
             "values": log.players.get(log.player, {}), "machine": log.machine,
             "on": sorted(name for name, on in field.switches.items() if on), "note": field.note,
             "connected": log.send is not None, "ball": line if log.send else "balls -   waiting for the game",
-            "dots": flags, "drain": in_play > 0, "notes": list(log.notes), "update": log.newer}
+            "dots": flags, "drain": in_play > 0, "notes": list(log.notes), "update": log.newer,
+            "image": image_status()}
 
 
 def version():
@@ -276,6 +293,11 @@ def act(field, what, query):
         return {"ok": True}
     if what == "update":
         log.update = log.stop = True
+        return {"ok": True}
+    if what == "image":                     # the machine PC's disk image: build a new one, or update the last
+        import image
+        image.start((query.get("name") or [""])[0])
+        _image["at"] = 0.0
         return {"ok": True}
     if log.send is None:
         log.notes.append("the game is not connected yet")
@@ -475,6 +497,11 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
   <span class="name" id="name">dev console</span>
   <span class="txt" id="version"></span>
   <span class="sp"></span>
+  <span id="imgbox" hidden style="display:flex;align-items:center;gap:8px">
+   <span class="txt" id="imgtxt"></span>
+   <button class="btn sm" id="imgupd" title="Puts the newest game, clips and sounds from GitHub into the last image. A minute or two.">Update image</button>
+   <button class="btn sm" id="imgnew" title="Builds a new image from scratch. About five minutes.">Rebuild image</button>
+  </span>
   <button class="btn sm primary" id="update" hidden>Update</button>
  </div>
  <div class="pf-body">
@@ -668,6 +695,15 @@ $("stop").onclick = () => { if (confirm("Stop the game, its display and this win
 $("send").onclick = () => { const v = $("post").value.trim(); if (v) api("event", v); };
 $("post").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
 $("update").onclick = () => { if (confirm("Close the game, get the newest version and start it again?")) api("update").then(() => window.close()); };
+$("imgupd").onclick = () => api("image", "update");
+$("imgnew").onclick = () => { if (confirm("Build a new machine image from scratch? It takes about five minutes.")) api("image", "build"); };
+function imageLine(im) {
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return m < 1 ? "just now" : m < 90 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
+  if (im.state === "running") return (im.what === "update" ? "updating" : "building") + " the image: " + (im.step || "") + " (" + Math.max(0, Math.round(Date.now() / 1000 - im.started)) + " s)";
+  if (im.state === "failed") return "image failed: " + (im.step || "see build/image.log");
+  if (im.state === "done") return "image: version " + (im.version || "?") + ", " + im.size_mb + " MB, " + ago(im.finished);
+  return im.file ? "image: built earlier" : "image: none yet";
+}
 $("clear").onclick = () => { $("log").innerHTML = ""; };
 $("filter").oninput = () => { const f = $("filter").value.toLowerCase(); document.querySelectorAll("#log .line").forEach(l => l.style.display = !f || l.textContent.toLowerCase().includes(f) ? "" : "none"); };
 for (const id of ["quiet", "follow"]) $(id).addEventListener("change", () => $(id).blur());      // never keep the keyboard: a focused box would eat the space bar
@@ -683,6 +719,10 @@ async function tick() {
   if (s.count !== undefined) {
     if (s.count < seen) seen = 0;
     document.documentElement.style.setProperty("--rig-c", s.connected ? "#4fb3d9" : "#8b9196");
+    $("imgbox").hidden = !s.image;
+    if (s.image) { const busy = s.image.state === "running"; $("imgupd").disabled = $("imgnew").disabled = busy;
+      $("imgtxt").textContent = imageLine(s.image); $("imgtxt").style.color = s.image.state === "failed" ? "var(--err)" : "";
+      $("imgtxt").title = (s.image.file || "build/jetsons-machine.img.xz") + (s.image.key ? "" : "   No media key in build/media-key.txt: a new image has no clips or sounds."); }
     if (!sliding && Date.now() - volSent > 600 && s.machine) {          // what the game says it is, unless it is being dragged
       const level = s.machine.master_volume === undefined ? 100 : Math.round(Number(s.machine.master_volume) * 100);
       if (String(level) !== $("vol").value) { $("vol").value = String(level); $("pct").textContent = level + "%"; }

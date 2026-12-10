@@ -4,7 +4,10 @@
 #
 #   image.sh --out build/jetsons-machine.img [options]
 #
+#   --update                do not start over: open the image at --out and bring its game, clips, sounds and
+#                           setup up to date. A minute or two, where a whole build takes five.
 #   --media-key KEY         fetch the clips and sounds with this read-only key, and keep it in the image
+#   --media-key-file FILE   the same, with the key read from a file
 #   --media-from DIR        or copy them from a checkout's machines folder (DIR/jetsons/clips ...); no key is kept
 #   --root-password WORD    the root password of the installed system (default: jetsons)
 #   --wifi NAME PASSWORD    a Wi-Fi network the PC joins by itself
@@ -26,7 +29,7 @@
 set -euo pipefail
 
 OUT=""; SIZE_MB=6000; MEDIA_KEY=""; MEDIA_FROM=""; ROOT_PASSWORD="jetsons"; WIFI_NAME=""; WIFI_PASSWORD=""
-CODE_TARBALL=""; COMPRESS=1; SUITE=trixie; MIRROR="http://deb.debian.org/debian"
+CODE_TARBALL=""; COMPRESS=1; UPDATE=0; SUITE=trixie; MIRROR="http://deb.debian.org/debian"
 while [ $# -gt 0 ]; do
     case "$1" in
         --out) OUT="$2"; shift 2 ;;
@@ -37,10 +40,12 @@ while [ $# -gt 0 ]; do
         --wifi) WIFI_NAME="$2"; WIFI_PASSWORD="$3"; shift 3 ;;
         --code-tarball) CODE_TARBALL="$2"; shift 2 ;;
         --no-compress) COMPRESS=0; shift ;;
-        *) sed -n '2,16p' "$0"; exit 2 ;;
+        --update) UPDATE=1; shift ;;
+        --media-key-file) MEDIA_KEY="$(tr -d '[:space:]' < "$2")"; shift 2 ;;
+        *) sed -n '2,19p' "$0"; exit 2 ;;
     esac
 done
-[ -n "$OUT" ] || { sed -n '2,16p' "$0"; exit 2; }
+[ -n "$OUT" ] || { sed -n '2,19p' "$0"; exit 2; }
 [ "$(id -u)" = 0 ] || { echo "Run this as root."; exit 1; }
 for tool in debootstrap sgdisk mkfs.vfat mkfs.ext4 losetup xz; do
     command -v "$tool" >/dev/null || { echo "Missing $tool. On Debian: apt install debootstrap gdisk dosfstools e2fsprogs xz-utils"; exit 1; }
@@ -63,16 +68,69 @@ say() { echo "== $*"; }
 inside() { chroot "$MNT" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
            HOME=/root DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 "$@"; }
 
+# each partition as a loop device of its own, by where it starts: works where loop devices show no partitions
+part() { sgdisk -i "$1" "$OUT" | awk -v want="$2" '$0 ~ want { print $3 }'; }
+attach() {
+    local esp_at esp_size root_at root_size
+    esp_at=$(( $(part 1 "First sector") * 512 )); esp_size=$(( $(part 1 "Partition size") * 512 ))
+    root_at=$(( $(part 2 "First sector") * 512 )); root_size=$(( $(part 2 "Partition size") * 512 ))
+    ESP_LOOP="$(losetup --find --show --offset "$esp_at" --sizelimit "$esp_size" "$OUT")"
+    ROOT_LOOP="$(losetup --find --show --offset "$root_at" --sizelimit "$root_size" "$OUT")"
+}
+enter() {       # make the mounted system one that commands can run in, with this PC's network
+    mkdir -p "$MNT/boot/efi"
+    mount "$ESP_LOOP" "$MNT/boot/efi"
+    for part in dev dev/pts proc sys; do mount --bind "/$part" "$MNT/$part"; done
+    mount -t tmpfs tmpfs "$MNT/run"
+    rm -f "$MNT/etc/resolv.conf"
+    cp /etc/resolv.conf "$MNT/etc/resolv.conf"
+    printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod +x "$MNT/usr/sbin/policy-rc.d"    # no service starts in here
+}
+finish() {      # tidy, close the image, compress it
+    say "Tidying"
+    inside apt-get clean
+    rm -f "$MNT/usr/sbin/policy-rc.d" "$MNT/etc/resolv.conf"
+    ln -sf /run/NetworkManager/resolv.conf "$MNT/etc/resolv.conf"
+    rm -rf "$MNT"/var/lib/apt/lists/* "$MNT"/tmp/* "$MNT"/var/tmp/* "$MNT/root/.bash_history" "$MNT/opt/jetsons/uv-cache"
+    local used version
+    used="$(df -h --output=used "$MNT" | tail -1 | tr -d ' ')"
+    version="$(cut -c1-7 "$MNT/opt/jetsons/state/sha" 2>/dev/null || true)"
+    fstrim "$MNT" 2>/dev/null || true
+    cleanup
+    trap - EXIT
+    say "$OUT: version $version, $used used"
+    if [ "$COMPRESS" = 1 ]; then
+        say "Compressing"
+        xz -T0 -3 -k -f "$OUT"
+        sha256sum "$OUT.xz" | sed "s|  .*/|  |" > "$OUT.xz.sha256"
+        say "Done: $(du -h "$OUT.xz" | cut -f1) compressed"
+    fi
+}
+
+if [ "$UPDATE" = 1 ]; then
+    [ -f "$OUT" ] || { echo "There is no image at $OUT to update. Build one first."; exit 1; }
+    say "Opening the image"
+    attach
+    mount "$ROOT_LOOP" "$MNT"
+    enter
+    if [ -n "$MEDIA_KEY" ]; then
+        (umask 077; printf '%s\n' "$MEDIA_KEY" > "$MNT/opt/jetsons/state/media-key")
+        inside chown jetsons:jetsons /opt/jetsons/state/media-key
+    fi
+    say "The newest game, clips and sounds"
+    inside runuser -u jetsons -- /opt/jetsons/start --no-launch
+    say "The PC's setup, from the newest machine.sh"
+    inside bash /opt/jetsons/app/tools/install/machine.sh --no-first-run > "$MNT/tmp/setup.log" 2>&1 \
+        || { tail -20 "$MNT/tmp/setup.log"; exit 1; }
+    finish
+    exit 0
+fi
+
 say "The disk: ${SIZE_MB} MB, an EFI partition and the system"
 rm -f "$OUT"
 truncate -s "${SIZE_MB}M" "$OUT"
 sgdisk -n1:1MiB:+512MiB -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:jetsons "$OUT" >/dev/null
-# each partition as a loop device of its own, by where it starts: works where loop devices show no partitions
-part() { sgdisk -i "$1" "$OUT" | awk -v want="$2" '$0 ~ want { print $3 }'; }
-esp_at=$(( $(part 1 "First sector") * 512 )); esp_size=$(( $(part 1 "Partition size") * 512 ))
-root_at=$(( $(part 2 "First sector") * 512 )); root_size=$(( $(part 2 "Partition size") * 512 ))
-ESP_LOOP="$(losetup --find --show --offset "$esp_at" --sizelimit "$esp_size" "$OUT")"
-ROOT_LOOP="$(losetup --find --show --offset "$root_at" --sizelimit "$root_size" "$OUT")"
+attach
 mkfs.vfat -F32 -n EFI "$ESP_LOOP" >/dev/null
 mkfs.ext4 -qF -L jetsons "$ROOT_LOOP"
 ROOT_UUID="$(blkid -s UUID -o value "$ROOT_LOOP")"; ESP_UUID="$(blkid -s UUID -o value "$ESP_LOOP")"
@@ -81,12 +139,7 @@ mount "$ROOT_LOOP" "$MNT"
 say "Debian $SUITE"
 debootstrap --arch=amd64 --components=main,non-free-firmware \
     --include=systemd-sysv,dbus,ca-certificates,curl,wget,sudo,locales "$SUITE" "$MNT" "$MIRROR" >/dev/null
-mkdir -p "$MNT/boot/efi"
-mount "$ESP_LOOP" "$MNT/boot/efi"
-for part in dev dev/pts proc sys; do mount --bind "/$part" "$MNT/$part"; done
-mount -t tmpfs tmpfs "$MNT/run"
-cp /etc/resolv.conf "$MNT/etc/resolv.conf"
-printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"; chmod +x "$MNT/usr/sbin/policy-rc.d"    # no service starts in here
+enter
 cat > "$MNT/etc/apt/sources.list" <<EOF
 deb $MIRROR $SUITE main non-free-firmware
 deb $MIRROR $SUITE-updates main non-free-firmware
@@ -229,19 +282,4 @@ menuentry "The Jetsons" {
 }
 GRUB
 
-say "Tidying"
-inside apt-get clean
-rm -f "$MNT/usr/sbin/policy-rc.d" "$MNT/etc/resolv.conf"
-ln -sf /run/NetworkManager/resolv.conf "$MNT/etc/resolv.conf"
-rm -rf "$MNT"/var/lib/apt/lists/* "$MNT"/tmp/* "$MNT"/var/tmp/* "$MNT/root/.bash_history"
-used="$(df -h --output=used "$MNT" | tail -1 | tr -d ' ')"
-fstrim "$MNT" 2>/dev/null || true
-cleanup
-trap - EXIT
-say "$OUT: $used used of ${SIZE_MB} MB"
-if [ "$COMPRESS" = 1 ]; then
-    say "Compressing"
-    xz -T0 -3 -k -f "$OUT"
-    ls -lh "$OUT.xz" | awk '{ print "== " $9 ": " $5 }'
-    sha256sum "$OUT.xz" | sed "s|  .*/|  |" > "$OUT.xz.sha256"
-fi
+finish

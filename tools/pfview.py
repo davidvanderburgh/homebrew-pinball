@@ -611,6 +611,9 @@ async def game_link(reader, writer, field):
     def send(command, **params):
         writer.write((encode_command_string(command, **params) + "\n").encode())
 
+    if field.log.send is not None:                  # a game is linked already: a second one (a test run started beside
+        writer.close()                              # it) must not take the console away from the first
+        return
     field.note = "game connected"
     field.log.send = send
     while True:

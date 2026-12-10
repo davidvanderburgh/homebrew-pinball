@@ -8,8 +8,8 @@ extends Control
 ## Before them all: who made it, how to play, the episodes, the multiballs and
 ## what is worth knowing, read from the game's own settings (the machine value
 ## pincore_guide, core/pincore/guide.py). The flippers step through the screens,
-## either way; left alone they turn by themselves, each with a different change
-## of picture, like a television changing channel.
+## either way; left alone they turn by themselves, and each change of picture
+## is a television changing channel: static, then the new picture coming on.
 
 const CREAM := Color(1.0, 0.97, 0.84)
 const YELLOW := Color(1.0, 0.86, 0.3)
@@ -34,15 +34,61 @@ var _step := 0             # the flippers' count when last looked
 var _stepped := false      # it has been looked at once
 var _cup: Texture2D = preload("res://art/trophy.png")
 var _guide := ""
-var _kind := 0             # which change of picture comes next
 var _busy: Tween = null
 
 @onready var _font: Font = load("res://fonts/Righteous-Regular.ttf")
+@onready var _back: Control = $Back
+@onready var _title: Label = $Title
+@onready var _rows: Control = $Rows
+var _page: Control              # everything a page is made of: this is what folds away and opens
+var _static: ColorRect          # television static, behind the page: what the set shows between pictures
+var _beam: ColorRect            # the white-hot line a picture is while it is folded
+
+const STATIC := """
+shader_type canvas_item;
+// Snow: a fresh grid of grey specks twenty-four times a second, with faint scan lines and a slow roll.
+void fragment() {
+	vec2 cell = floor(UV * vec2(212.0, 160.0));
+	float tick = floor(TIME * 24.0);
+	float speck = fract(sin(dot(cell + tick * 7.13, vec2(12.9898, 78.233))) * 43758.5453);
+	float lines = 0.86 + 0.14 * sin(UV.y * 500.0);
+	float roll = 0.9 + 0.1 * sin(UV.y * 6.0 - TIME * 5.0);
+	COLOR = vec4(vec3(0.08 + 0.62 * speck * lines * roll), 1.0);
+}
+"""
+
+
+## The scene has the picture's parts straight under this node. They go into one page, so a page can fold away
+## and open without leaving the television's glass: this node clips, and never moves itself.
+func _ready() -> void:
+	clip_contents = true
+	_static = ColorRect.new()
+	_static.size = size
+	var snow := ShaderMaterial.new()
+	snow.shader = Shader.new()
+	snow.shader.code = STATIC
+	_static.material = snow
+	add_child(_static)
+	move_child(_static, 0)
+	_page = Control.new()
+	_page.size = size
+	_page.pivot_offset = size / 2.0
+	_page.clip_contents = true
+	add_child(_page)
+	for part in [$Back, $Dim, $Title, $Rows]:
+		remove_child(part)
+		_page.add_child(part)
+	_beam = ColorRect.new()
+	_beam.size = size
+	_beam.pivot_offset = size / 2.0
+	_beam.color = Color(1, 1, 1, 0)
+	_beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_beam)
 
 
 func tick(delta: float, records: String, players: String = "", trophies: String = "", step: int = 0, guide: String = "") -> void:
 	_time += delta
-	$Back.position.x = -150.0 + 60.0 * sin(_time * 0.25)
+	_back.position.x = -150.0 + 60.0 * sin(_time * 0.25)
 	if records + players + trophies + guide != _json:
 		_json = records + players + trophies + guide
 		_guide = guide
@@ -60,7 +106,7 @@ func tick(delta: float, records: String, players: String = "", trophies: String 
 	if _pages.is_empty() or _at + 1 >= _pages.size():
 		_at = -1
 		_left = CLIP
-		_fade(false)
+		_off()
 	else:
 		_at += 1
 		_left = PAGE
@@ -73,7 +119,7 @@ func _turn(by: int) -> void:
 	_at = posmod(_at + 1 + by, screens) - 1
 	if _at < 0:
 		_left = CLIP
-		_fade(false)
+		_off()
 	else:
 		_left = PAGE * 2.5                             # chosen by hand: it stays a while
 		_show(_pages[_at])
@@ -139,13 +185,13 @@ func _read_players(players: String, trophies: String) -> void:
 
 ## A wall of every trophy, four across: the ones this player has won are lit.
 func _wall(page: Array) -> void:
-	$Title.text = page[0]
-	for row in $Rows.get_children():
+	_title.text = page[0]
+	for row in _rows.get_children():
 		row.queue_free()
 	var list: PackedStringArray = page[1]
 	var won: Array = page[2]
-	var wide: float = $Rows.size.x / 4.0
-	var tall: float = minf(66.0, $Rows.size.y / ceilf(list.size() / 4.0))
+	var wide: float = _rows.size.x / 4.0
+	var tall: float = minf(66.0, _rows.size.y / ceilf(list.size() / 4.0))
 	for n in range(list.size()):
 		var bits := list[n].split("|")
 		var has: bool = won.has(bits[0])
@@ -170,7 +216,7 @@ func _wall(page: Array) -> void:
 		label.position = Vector2(46, 0)
 		label.size = Vector2(wide - 50, tall - 8)
 		cell.add_child(label)
-		$Rows.add_child(cell)
+		_rows.add_child(cell)
 		var arrive := create_tween().set_parallel(true)
 		arrive.tween_property(cell, "position:y", cell.position.y - 30.0, 0.3).set_delay(0.025 * n).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		arrive.tween_property(cell, "modulate:a", 1.0, 0.2).set_delay(0.025 * n)
@@ -191,44 +237,63 @@ func _champions(title: String, modes: Dictionary) -> void:
 		_pages.append([title, rows])
 
 
-## Put a page up. If one is showing, the picture changes the way a television does: it folds away, the new page
-## is laid out behind a flash, and it opens again. Four different ways, in turn.
+## Put a page up, the way a television changes picture. What is showing shrinks to a bright line and then a
+## dot, with static behind it; the new page is laid out; and it comes on like a tube warming up: a dot, a line
+## across the middle, then the whole screen. (The same picture-coming-on as the game cards in PAD's app.)
+const LINE := Vector2(1.0, 0.008)       # a picture folded to a line
+const DOT := Vector2(0.04, 0.008)       # and to a dot
+
 func _show(page: Array) -> void:
 	if _busy and _busy.is_valid():
 		_busy.kill()
-	pivot_offset = size / 2.0
-	var flash := get_node_or_null("../Flash") as ColorRect
-	var kind := _kind
-	_kind = (_kind + 1) % 4
-	if not visible:
-		_build(page)
-		visible = true
-		modulate.a = 0.0
-		scale = Vector2(1.0, 0.04)
-		_busy = create_tween().set_parallel(true)
-		_busy.tween_property(self, "modulate:a", 1.0, 0.2)
-		_busy.tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		return
-	var away: Vector2 = [Vector2(1.0, 0.02), Vector2(0.02, 1.0), Vector2(0.82, 0.82), Vector2(1.0, 0.02)][kind]
 	_busy = create_tween()
-	_busy.tween_property(self, "scale", away, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	if kind == 2:
-		_busy.parallel().tween_property(self, "modulate:a", 0.0, 0.16)
-	_busy.tween_callback(func() -> void:
-		_build(page)
-		if flash:
-			flash.color.a = 0.7 if kind != 2 else 0.25
-			create_tween().tween_property(flash, "color:a", 0.0, 0.4))
-	_busy.tween_property(self, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_ELASTIC if kind == 3 else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_busy.parallel().tween_property(self, "modulate:a", 1.0, 0.2)
+	if not visible:                                         # over the show's opening: the set cuts to static first
+		visible = true
+		modulate.a = 1.0
+		_fold(DOT, 1.0)
+		_busy.tween_interval(0.14)
+	else:
+		_busy.tween_method(_fold_to.bind(_page.scale, LINE), 0.0, 1.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_busy.tween_method(_fold_to.bind(LINE, DOT), 0.0, 1.0, 0.09)
+		_busy.tween_interval(0.12)                          # a moment of static
+	_busy.tween_callback(_build.bind(page))
+	_busy.tween_method(_fold_to.bind(DOT, LINE), 0.0, 1.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_busy.tween_method(_fold_to.bind(LINE, Vector2.ONE), 0.0, 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## The picture at one size: the page and, over it, the white beam it is while it is small.
+func _fold(to: Vector2, glare: float) -> void:
+	_page.scale = to
+	_beam.scale = to
+	_beam.color.a = glare
+
+
+func _fold_to(t: float, from: Vector2, to: Vector2) -> void:
+	var now := from.lerp(to, t)
+	_fold(now, clampf(1.0 - (now.y - 0.008) / 0.5, 0.0, 1.0))        # white hot as a line, clear once it is half open
+
+
+## Back to the show's opening: the page folds to a dot, static for a moment, and the set clears.
+func _off() -> void:
+	if not visible:
+		return
+	if _busy and _busy.is_valid():
+		_busy.kill()
+	_busy = create_tween()
+	_busy.tween_method(_fold_to.bind(_page.scale, LINE), 0.0, 1.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_busy.tween_method(_fold_to.bind(LINE, DOT), 0.0, 1.0, 0.09)
+	_busy.tween_callback(func() -> void: _fold(Vector2.ZERO, 0.0))
+	_busy.tween_interval(0.16)
+	_busy.tween_property(self, "modulate:a", 0.0, 0.18)
+	_busy.tween_callback(hide)
 
 
 ## Who made it: the logo arriving over a turning burst, and the names under it.
 func _logo() -> void:
-	$Title.text = ""
-	for row in $Rows.get_children():
+	_title.text = ""
+	for row in _rows.get_children():
 		row.queue_free()
-	var wide: float = $Rows.size.x
+	var wide: float = _rows.size.x
 	var burst := TextureRect.new()
 	burst.texture = load("res://art/burst.png")
 	burst.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -237,7 +302,7 @@ func _logo() -> void:
 	burst.position = Vector2(wide / 2.0 - 260.0, -120.0)
 	burst.pivot_offset = burst.size / 2.0
 	burst.modulate = Color(1.0, 0.25, 0.5, 0.12)
-	$Rows.add_child(burst)
+	_rows.add_child(burst)
 	burst.create_tween().set_loops().tween_property(burst, "rotation", TAU, 24.0).from(0.0)      # its own tween: it ends with the burst
 	var logo := TextureRect.new()
 	logo.texture = load(LOGO)
@@ -248,7 +313,7 @@ func _logo() -> void:
 	logo.pivot_offset = logo.size / 2.0
 	logo.scale = Vector2.ONE * 0.5
 	logo.modulate.a = 0.0
-	$Rows.add_child(logo)
+	_rows.add_child(logo)
 	if ResourceLoader.exists(LOGO_LIT):                   # the sign's loose letter: it stutters, goes out and comes back
 		var picture: Vector2 = logo.texture.get_size()
 		var fit: float = minf(logo.size.x / picture.x, logo.size.y / picture.y)
@@ -316,7 +381,7 @@ func _logo() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.size = Vector2(wide, 60.0)
 		row.add_child(label)
-		$Rows.add_child(row)
+		_rows.add_child(row)
 		var up := create_tween().set_parallel(true)
 		up.tween_property(row, "position:y", float(lines[n][3]), 0.4).set_delay(0.5 + 0.18 * n).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		up.tween_property(row, "modulate:a", 1.0, 0.25).set_delay(0.5 + 0.18 * n)
@@ -342,11 +407,11 @@ func _build(page: Array) -> void:
 		return _logo()
 	if page.size() > 2:
 		return _wall(page)
-	$Title.text = page[0]
-	for row in $Rows.get_children():
+	_title.text = page[0]
+	for row in _rows.get_children():
 		row.queue_free()
 	var rows: Array = page[1]
-	var wide: float = $Rows.size.x
+	var wide: float = _rows.size.x
 	for n in range(rows.size()):
 		var row := Control.new()
 		row.size = Vector2(wide, ROW)
@@ -358,7 +423,7 @@ func _build(page: Array) -> void:
 			var split: Array = SPLIT.get(str(page[0]), [0.42, 26])
 			_text(row, str(rows[n][0]), 0.0, wide * float(split[0]), YELLOW, HORIZONTAL_ALIGNMENT_LEFT, int(split[1]))
 			_text(row, str(rows[n][2]), wide * float(split[0]), wide * (1.0 - float(split[0])), CREAM, HORIZONTAL_ALIGNMENT_RIGHT, int(split[1]))
-			$Rows.add_child(row)
+			_rows.add_child(row)
 			var come := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			come.tween_property(row, "position:x", 0.0, 0.35).set_delay(0.09 * n)
 			come.tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.09 * n)
@@ -366,7 +431,7 @@ func _build(page: Array) -> void:
 		_text(row, str(rows[n][0]), 0.0, wide * (0.1 if grand else 0.5), TEAL if grand else CREAM, HORIZONTAL_ALIGNMENT_LEFT, 40 if grand else 28)
 		_text(row, str(rows[n][1]), wide * (0.14 if grand else 0.5), wide * 0.16, YELLOW, HORIZONTAL_ALIGNMENT_LEFT, 40 if grand else 30)
 		_text(row, str(rows[n][2]), wide * 0.4, wide * 0.6, CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 30 if words or not grand else 40)
-		$Rows.add_child(row)
+		_rows.add_child(row)
 		var slide := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		slide.tween_property(row, "position:x", 0.0, 0.35).set_delay(0.09 * n)        # one after the other
 		slide.tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.09 * n)
@@ -386,16 +451,6 @@ func _text(row: Control, text: String, x: float, wide: float, color: Color, alig
 	label.position = Vector2(x, 0)
 	label.size = Vector2(wide, ROW)
 	row.add_child(label)
-
-
-func _fade(up: bool) -> void:
-	if up and not visible:
-		visible = true
-		modulate.a = 0.0
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 1.0 if up else 0.0, 0.4)
-	if not up:
-		fade.tween_callback(hide)
 
 
 func _commas(n: int) -> String:

@@ -79,6 +79,11 @@ def main(game, script, folder):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     out = assemble(game)
+    from dev import free
+    taken = [port for port in (5050, 5051, 5052) if not free(port)]
+    if taken:                                       # a game is running here: this one would talk to ITS display and console
+        raise SystemExit("port%s %s in use: a game is already running on this PC. Close it first; nothing was started."
+                         % ("s" if len(taken) > 1 else "", ", ".join(map(str, taken))))
     env = dict(os.environ, PINBALL_SCRIPT=str(Path(script).resolve()), PINBALL_SHOTS=str(folder),
                PINBALL_RECORD=str(folder / "display"))
     bring_in(project)

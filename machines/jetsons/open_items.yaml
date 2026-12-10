@@ -16,7 +16,7 @@ groups:
       - who: Ben
         state: open
         what: A 12 V supply big enough for the FAST boards
-        why: The machine's own supply gives 3 A at 12 V. FAST asks for 8 to 13 A for the boards, the LEDs and the PC.
+        why: Ben confirmed the machine's low-voltage supply is a Mean Well RD-65A (12 V and 5 V). It gives 3 A at 12 V. FAST asks for 8 to 13 A for the boards, the LEDs and the PC, so it cannot be reused for them.
         next: Buy a Mean Well LRS-150-12 (12 V, 12.5 A), or tell David what you would rather use.
       - who: Ben
         state: open
@@ -44,7 +44,7 @@ groups:
       - who: Ben
         state: open
         what: Is the machine's 48 V supply the right kind, and does it still work?
-        why: It is a Mean Well SE-600-48, the right voltage. FAST wants a supply that limits current on an overload instead of shutting off, and that could not be confirmed from its data sheet. The machine also does not power on.
+        why: Ben confirmed it is a Mean Well SE-600-48, the right voltage. FAST wants a supply that limits current on an overload instead of shutting off, and that could not be confirmed from its data sheet. The machine also does not power on.
         next: Test it on the bench. If it is dead or the wrong kind, the replacement is a Mean Well RSP-500-48.
       - who: Ben
         state: open
@@ -90,16 +90,16 @@ groups:
       - who: Ben
         state: open
         what: A cable from the PC's headphone socket to the amplifier
-        why: The amp and speakers are being reused, and the PC is now the only sound source.
+        why: The amp and speakers are being reused, and the PC is now the only sound source. The amp has its own laptop-style power brick, so it needs nothing from the FAST power boards.
         next: Check what input the amp has and get a matching cable.
 
   - title: Software
     items:
       - who: David
         state: waiting
-        what: Linux for the machine's own PC
-        why: The machine should boot straight into the game. So far everything has only run on Windows.
-        next: Being built now. Ben, leave Windows 11 on the mini PC for the moment, the installer on the site works on it today.
+        what: Set the mini PC up with Linux
+        why: The machine should boot straight into the game. Ben is leaving the PC to David to set up.
+        next: The setup script and the steps are on the site (The machine's PC). It has been proven in a test Linux, not yet on the real PC or with the FAST boards.
       - who: Both
         state: open
         what: The order of the LEDs along each chain

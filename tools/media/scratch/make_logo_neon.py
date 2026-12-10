@@ -2,10 +2,11 @@
 
     python tools/media/scratch/make_logo_neon.py <game's art folder> <folder for the preview>
 
-Writes two pictures of the same size, to be laid one on the other:
-    bad_logo.png     the sign with the "a" dark
-    bad_logo_a.png   the "a" alight, and nothing else
-The display fades the second in and out (machines/<game>/slides/boards.gd). Also a preview, bad_logo.gif.
+Writes three pictures of the same size, to be laid one on the other:
+    bad_logo.png         the sign without its "a"
+    bad_logo_a_off.png   the "a" dark, and nothing else
+    bad_logo_a.png       the "a" alight, and nothing else
+The display hangs the two letters from HANG, swings them, and fades the lit one in and out (machines/<game>/slides/boards.gd). Also a preview, bad_logo.gif.
 All of it is type: Berlin Sans FB Demi for the name and Bahnschrift for the rest, from this PC.
 """
 import sys
@@ -54,18 +55,22 @@ A_AT, A_TURN = (535, 262), -14.0
 
 sign = Image.new("RGBA", SIZE, (0, 0, 0, 0))
 tube(sign, "B", ROUND, 330, (300, 230), PINK)
-tube(sign, "a", ROUND, 330, A_AT, PINK, lit=False, turn=A_TURN)
 tube(sign, "D", ROUND, 330, (780, 230), PINK)
 tube(sign, "PINBALL", DIN, 118, (550, 500), CYAN, gap=36)
 tube(sign, "SO BaD IT'S GOOD", DIN, 44, (550, 606), GOLD, gap=9, wide=2)
 letter = Image.new("RGBA", SIZE, (0, 0, 0, 0))
 tube(letter, "a", ROUND, 330, A_AT, PINK, turn=A_TURN)
+dark = Image.new("RGBA", SIZE, (0, 0, 0, 0))
+tube(dark, "a", ROUND, 330, A_AT, PINK, lit=False, turn=A_TURN)
+HANG = (A_AT[0] + 62, A_AT[1] - 112)                     # the one fixing the letter still hangs from: its top right
 
 both = Image.alpha_composite(sign, letter)
 box = both.getbbox()
 box = (max(0, box[0] - 8), max(0, box[1] - 8), min(SIZE[0], box[2] + 8), min(SIZE[1], box[3] + 8))
 sign.crop(box).save(ART + "bad_logo.png")
 letter.crop(box).save(ART + "bad_logo_a.png")
+dark.crop(box).save(ART + "bad_logo_a_off.png")
+print("it hangs from", (HANG[0] - box[0], HANG[1] - box[1]), "in the cropped picture")
 print("logo", sign.crop(box).size)
 
 print("the a is at", (A_AT[0] - box[0], A_AT[1] - box[1]), "in the cropped picture")
@@ -79,22 +84,31 @@ STEPS = [[1.0, 1.5], [0.0, 0.07], [1.0, 0.09], [0.0, 0.06], [0.45, 0.06], [1.0, 
          [0.0, 0.11], [1.0, 0.08], [0.0, 0.09], [1.0, 2.1], [0.45, 0.06], [0.0, 0.85], [1.0, 0.06], [0.0, 0.06]]
 FPS = 30
 back = Image.new("RGBA", SIZE, (16, 17, 24, 255))
-off = Image.alpha_composite(back, sign).crop(box).convert("RGB")
-on = Image.alpha_composite(Image.alpha_composite(back, sign), letter).crop(box).convert("RGB")
+base = Image.alpha_composite(back, sign)
 ax, ay = A_AT[0] - box[0], A_AT[1] - box[1] - 40
 rng = random.Random(3)
-sparks, frames, level, clock, at, until = [], [], 1.0, 0.0, 0, STEPS[0][1]
+sparks, frames, level, at, until = [], [], 1.0, 0, STEPS[0][1]
+angle, speed, push = 0.0, 0.0, 1.0                          # the letter's swing, degrees and degrees a second
 total = sum(s[1] for s in STEPS)
 for n in range(int(total * FPS)):
     clock = n / FPS
     while clock >= until and at + 1 < len(STEPS):
         at += 1
         until += STEPS[at][1]
-        if (STEPS[at][0] > 0.5) != (level > 0.5):           # it went out or came on: a burst
+        if (STEPS[at][0] > 0.5) != (level > 0.5):           # it went out or came on: a burst, and a shove
             for _ in range(rng.randint(10, 18)):
                 sparks.append([ax + rng.uniform(-50, 50), ay + rng.uniform(-40, 60), rng.uniform(-340, 340), rng.uniform(-520, -60), rng.uniform(0.35, 0.8), 0.0])
+            speed += 150.0 * push
+            push = -push
         level = STEPS[at][0]
-    picture = Image.blend(off, on, level)
+    speed += (-55.0 * angle - 3.2 * speed) / FPS            # it swings back, and dies down
+    angle += speed / FPS
+    picture = base.copy()
+    picture.alpha_composite(dark.rotate(angle, resample=Image.BICUBIC, center=HANG))
+    lit_now = letter.rotate(angle, resample=Image.BICUBIC, center=HANG)
+    lit_now.putalpha(lit_now.getchannel("A").point(lambda v: int(v * level)))
+    picture.alpha_composite(lit_now)
+    picture = picture.crop(box).convert("RGB")
     draw = ImageDraw.Draw(picture)
     for s in sparks:
         s[5] += 1.0 / FPS
@@ -107,6 +121,7 @@ for n in range(int(total * FPS)):
             draw.line([(s[0], s[1]), (s[0] - s[2] * 0.035, s[1] - s[3] * 0.035)], fill=color, width=4 if left > 0.5 else 2)
     sparks = [s for s in sparks if s[5] < s[4]]
     frames.append(picture)
+on = frames[0]
 small = [f.resize((f.width // 2, f.height // 2), Image.LANCZOS) for f in frames]
 small[0].save(OUT + "bad_logo.gif", save_all=True, append_images=small[1:], duration=int(1000 / FPS), loop=0)
 with tempfile.TemporaryDirectory() as tmp:                  # and a video, which plays anywhere

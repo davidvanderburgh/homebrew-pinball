@@ -18,6 +18,8 @@ const CLIP := 9.0          # seconds of the opening between boards
 const PAGE := 7.0          # seconds a page is up
 const LOGO := "res://art/bad_logo.png"
 const LOGO_LIT := "res://art/bad_logo_a.png"       # the same picture with only its loose letter alight
+const LOGO_OFF := "res://art/bad_logo_a_off.png"   # and with it dark
+const LOGO_HANG := Vector2(474.0, 113.0)           # the fixing it swings from
 const LOGO_SPARK := Vector2(412.0, 190.0)          # where in that picture the sparks come from (make_logo_neon.py prints the letter's place)
 const SPLIT := {"The episodes": [0.24, 23], "The multiballs": [0.44, 21], "Worth knowing": [0.4, 21]}      # a two-column page's left share and type size
 const PER_PAGE := 6
@@ -248,15 +250,21 @@ func _logo() -> void:
 	logo.modulate.a = 0.0
 	$Rows.add_child(logo)
 	if ResourceLoader.exists(LOGO_LIT):                   # the sign's loose letter: it stutters, goes out and comes back
-		var lit := TextureRect.new()
-		lit.texture = load(LOGO_LIT)
-		lit.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		lit.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		lit.size = logo.size
-		logo.add_child(lit)
-		# sparks from the loose letter, thrown each time it goes out or comes back
 		var picture: Vector2 = logo.texture.get_size()
 		var fit: float = minf(logo.size.x / picture.x, logo.size.y / picture.y)
+		var hang := Control.new()                             # the letter, dark and lit, hung from its one good fixing
+		hang.size = logo.size
+		hang.pivot_offset = (logo.size - picture * fit) / 2.0 + LOGO_HANG * fit
+		logo.add_child(hang)
+		var lit: TextureRect = null
+		for file in [LOGO_OFF, LOGO_LIT]:
+			lit = TextureRect.new()
+			lit.texture = load(file)
+			lit.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			lit.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			lit.size = logo.size
+			hang.add_child(lit)
+		# sparks from the loose letter, thrown each time it goes out or comes back
 		var sparks := CPUParticles2D.new()
 		sparks.position = (logo.size - picture * fit) / 2.0 + LOGO_SPARK * fit
 		sparks.emitting = false
@@ -281,11 +289,14 @@ func _logo() -> void:
 		logo.add_child(sparks)
 		var flicker := lit.create_tween().set_loops()
 		var was := 1.0
+		var push := -0.2                                      # radians: each jolt shoves it the other way
 		for step in [[1.0, 1.5], [0.0, 0.07], [1.0, 0.09], [0.0, 0.06], [0.45, 0.06], [1.0, 0.9], [0.0, 0.52], [0.45, 0.07],
 				[0.0, 0.11], [1.0, 0.08], [0.0, 0.09], [1.0, 2.1], [0.45, 0.06], [0.0, 0.85], [1.0, 0.06], [0.0, 0.06]]:
 			flicker.tween_property(lit, "modulate:a", float(step[0]), 0.015)
 			if (float(step[0]) > 0.5) != (was > 0.5):
 				flicker.tween_callback(sparks.restart)
+				push = -push
+				flicker.tween_callback(_swing.bind(hang, push))
 			was = float(step[0])
 			flicker.tween_interval(float(step[1]))
 	var come := create_tween().set_parallel(true)
@@ -309,6 +320,21 @@ func _logo() -> void:
 		var up := create_tween().set_parallel(true)
 		up.tween_property(row, "position:y", float(lines[n][3]), 0.4).set_delay(0.5 + 0.18 * n).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		up.tween_property(row, "modulate:a", 1.0, 0.25).set_delay(0.5 + 0.18 * n)
+
+
+## The loose letter is jolted: it swings out, back past the middle, and settles.
+func _swing(hang: Control, push: float) -> void:
+	if hang.has_meta("swing"):
+		var old: Tween = hang.get_meta("swing")
+		if old and old.is_valid():
+			old.kill()
+	var swing := hang.create_tween().set_trans(Tween.TRANS_SINE)
+	swing.tween_property(hang, "rotation", push, 0.11).set_ease(Tween.EASE_OUT)
+	swing.tween_property(hang, "rotation", -push * 0.6, 0.24).set_ease(Tween.EASE_IN_OUT)
+	swing.tween_property(hang, "rotation", push * 0.32, 0.22).set_ease(Tween.EASE_IN_OUT)
+	swing.tween_property(hang, "rotation", -push * 0.14, 0.2).set_ease(Tween.EASE_IN_OUT)
+	swing.tween_property(hang, "rotation", 0.0, 0.2).set_ease(Tween.EASE_IN_OUT)
+	hang.set_meta("swing", swing)
 
 
 func _build(page: Array) -> void:

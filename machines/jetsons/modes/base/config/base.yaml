@@ -25,7 +25,8 @@ mode_settings:
   # Wizard modes take the place of the next episode once this many characters are lit.
   wizards:
     # As the playfield says: all seven characters start Orbit City, and both multiballs light Jet Screamer's.
-    - {after: 3, mode: rivals, light: l_spacely_cogswell_mb}
+    # As on the original game's card: lock three balls at the scoop, then the saucer starts it. Any time.
+    - {locks: {shot: scoop, need: 3, start: saucer, light: l_scoop_s, start_light: l_saucer_c}, mode: rivals, light: l_spacely_cogswell_mb}
     - {after: 7, mode: orbitcity, light: l_orbit_city_mb}
     - {after: [rivals, orbitcity], mode: jetscreamer, light: l_jet_screamer}
     # the last one: once every episode of every character has been won

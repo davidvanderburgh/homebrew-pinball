@@ -129,6 +129,7 @@ class StagedMode(Mode):
     music = ""         # the music it plays, by sound name; none keeps what is playing
     stages = ()
     multiball = ""     # the MPF multiball in this mode's config, for an episode that is one
+    opens = False      # True: the multiball starts as the mode does (its balls were locked before it began)
     resumes = 1        # how many drains the episode survives
     least = 10000000   # what winning it pays at least ...
     most = 40000000    # ... and at most, however many shots built its value
@@ -206,6 +207,8 @@ class StagedMode(Mode):
         self.player["episode_stages"] = len(self.stages)
         self.player["episode_value"] = self.value
         self._begin(self.player[self._key("stage")])
+        if self.opens and self.multiball:
+            self.machine.events.post("%s_multiball_start" % self.name)
 
     def _pick(self, index):
         """The stage class for this place: the one drawn before, or a new draw."""

@@ -316,39 +316,34 @@ func _read() -> void:
 ## them, what to do: lock more, or (with nothing to lock yet) what the next multiball still needs. The
 ## extra ball takes that line while it is lit.
 func _locks_and_extra(p: Dictionary) -> void:
-	var state := str(p.get("locks_state", ""))
-	var kept := [false, false]
-	var was := [false, false]
-	var bits := state.split(",", false)
-	var before := _locks.split(",", false)
-	for n in range(2):
+	var made := int(p.get("locks_made", 0))           # balls locked at the scoop, toward the multiball
+	var need := int(p.get("locks_need", 3))
+	var seen := "%d:%d" % [_up, made]
+	var more: bool = _locks != "" and seen.get_slice(":", 0) == _locks.get_slice(":", 0) and made > int(_locks.get_slice(":", 1))
+	for n in range(3):
 		var lock: Control = $View/George/Locks.get_node("L%d" % (n + 1))
-		if n < bits.size():
-			lock.get_node("Name").text = bits[n].get_slice(":", 0).to_upper()
-			kept[n] = bits[n].get_slice(":", 1) == "1"
-		if n < before.size():
-			was[n] = before[n].get_slice(":", 1) == "1"
-		lock.get_node("Dome").modulate = Color(1, 1, 1) if kept[n] else BUTTON_OFF
-		lock.get_node("Name").add_theme_color_override("font_color", CREAM if kept[n] else DIM_TEXT)
-		if state != _locks:
-			if kept[n] and not was[n]:               # a ball locked: the dome drops in and rings
-				lock.pivot_offset = lock.size / 2.0
-				lock.position.y = -30.0
-				var drop := create_tween()
-				drop.tween_property(lock, "position:y", 30.0, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-				_pop(lock.get_node("Dome"), 1.7, 0.7)
-				_ring(lock, Color(1.0, 0.86, 0.3))
-				_float("LOCKED!", lock, Color(1.0, 0.86, 0.3), 40)
-			elif was[n] and not kept[n] and state != "":    # a lock lost
-				_shake(lock)
-	_locks = state
-	var need := int(p.get("locks_need", 0)) - int(kept[0]) - int(kept[1])
+		lock.visible = n < need
+		var kept := n < made
+		lock.get_node("Dome").modulate = Color(1, 1, 1) if kept else BUTTON_OFF
+		lock.get_node("Name").add_theme_color_override("font_color", CREAM if kept else DIM_TEXT)
+		if more and n == made - 1:                   # a ball locked: its dome drops in and rings
+			lock.pivot_offset = lock.size / 2.0
+			lock.position.y = LOCK_Y - 60.0
+			var drop := create_tween()
+			drop.tween_property(lock, "position:y", LOCK_Y, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_pop(lock.get_node("Dome"), 1.7, 0.7)
+			_ring(lock, Color(1.0, 0.86, 0.3))
+			_float("LOCKED!", lock, Color(1.0, 0.86, 0.3), 40)
+			_event("George", 1.0, GLASS_UP)
+	_locks = seen
 	var note := str(p.get("locks_note", ""))
 	var lit: bool = int(p.get("extra_lit", 0)) == 1
 	if lit:
 		note = "EXTRA BALL IS LIT\nTHE LOWER LEFT TARGET"
-	elif state != "":
-		note = "LOCK %d MORE TO START THE MULTIBALL" % need if need > 0 else "LOCKED: HERE THEY COME"
+	elif made >= need and need > 0 and int(_time * 2.5) % 2 == 0:
+		$View/George/Locks/Head.add_theme_color_override("font_color", GLASS_UP)      # all locked: the heading blinks
+	if not (made >= need and need > 0 and int(_time * 2.5) % 2 == 0):
+		$View/George/Locks/Head.add_theme_color_override("font_color", TEAL)
 	_swap($View/George/Locks/Note, note)
 	$View/George/Locks/Note.add_theme_color_override("font_color",
 			Color(1.0, 0.86, 0.3).lerp(CREAM, 0.5 + 0.5 * sin(_time * 7.0)) if lit else CREAM)
@@ -578,6 +573,7 @@ func _tilt(p: Dictionary) -> void:
 ## nodes, in three blocks with a rule between them. INSET and WIDE keep every line clear of the glass's
 ## rounded corners.
 const INSET := 66.0
+const LOCK_Y := 36.0       # where a lock's dome rests in the locks block
 const WIDE := 356.0
 
 func _panel() -> void:
@@ -635,8 +631,14 @@ func _panel() -> void:
 	var squeeze := WIDE / 390.0
 	$View/George/Locks/Head.add_theme_font_size_override("font_size", 26)
 	$View/George/Locks/Head.size = Vector2(WIDE, 34.0)
-	$View/George/Locks/L1.position = Vector2(35.0 * squeeze, 34.0)
-	$View/George/Locks/L2.position = Vector2(215.0 * squeeze - 12.0, 34.0)
+	var third: Control = $View/George/Locks/L1.duplicate()     # the scene has two; the scoop locks three
+	third.name = "L3"
+	$View/George/Locks.add_child(third)
+	for n in range(3):
+		var lock: Control = $View/George/Locks.get_node("L%d" % (n + 1))
+		lock.scale = Vector2.ONE * 0.8
+		lock.position = Vector2(10.0 + 112.0 * n, LOCK_Y)
+		lock.get_node("Name").text = "LOCK %d" % (n + 1)
 	$View/George/Locks/Note.position = Vector2(0.0, 142.0)
 	$View/George/Locks/Note.size = Vector2(WIDE, 58.0)
 	$View/George/Locks/Note.add_theme_font_size_override("font_size", 21)

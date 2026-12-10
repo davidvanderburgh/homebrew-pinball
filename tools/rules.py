@@ -108,8 +108,10 @@ def main(game):
         config = yaml.load((ROOT / "machines" / game / "modes" / wizard["mode"] / "config" / (wizard["mode"] + ".yaml")).read_text())
         ball = next(iter(config.get("multiballs", {}).values()), {})
         names_of = lambda modes: " and ".join(load(game, m)[1].title.title() for m in modes)
-        when = ("every episode of every character won" if wizard["after"] == "all" else
-                "%s played" % names_of(wizard["after"]) if isinstance(wizard["after"], list) else "%d characters lit" % wizard["after"])
+        locks, after_ = wizard.get("locks"), wizard.get("after")
+        when = ("%d balls locked at the %s, then the %s" % (locks["need"], SHOTS.get(locks["shot"], locks["shot"]), SHOTS.get(locks["start"], locks["start"]))
+                if locks else "every episode of every character won" if after_ == "all" else
+                "%s played" % names_of(after_) if isinstance(after_, list) else "%d characters lit" % after_)
         paragraphs = [" ".join(p.split()) for p in (module.__doc__ or "").split("\n\n")]
         numbers = ", ".join("%s %s" % (name.lower().replace("_", " "), money(value)) for name, value in vars(module).items()
                             if name.isupper() and isinstance(value, int) and value >= 100000)
@@ -124,13 +126,14 @@ def main(game):
             plain[SWITCHES[event]] = money(what["score"])
     skill = settings["skill"]
     bonus = settings["bonus"]
-    after = [w["after"] for w in settings["wizards"] if isinstance(w["after"], int)]
+    locked = next((w for w in settings["wizards"] if w.get("locks")), None)
     names = {w["mode"]: load(game, w["mode"])[1].title.title() for w in settings["wizards"]}
     flow = ["Start", "The set tunes in: a random episode", "Flippers choose, launch starts it", "Always in an episode"]
-    flow += ["%d characters lit: %s" % (w["after"], names[w["mode"]]) if isinstance(w["after"], int) else
-             "Both played: %s" % names[w["mode"]] for w in settings["wizards"] if w["after"] != "all"]
+    flow += ["%d locks at the scoop, then the saucer: %s" % (w["locks"]["need"], names[w["mode"]]) if w.get("locks") else
+             "%d characters lit: %s" % (w["after"], names[w["mode"]]) if isinstance(w["after"], int) else
+             "Both played: %s" % names[w["mode"]] for w in settings["wizards"] if w.get("after") != "all"]
     flow += ["The other episode of each character", "All %d won: %s" % (
-        sum(len(e["modes"]) for e in settings["episodes"]), names[[w for w in settings["wizards"] if w["after"] == "all"][0]["mode"]]),
+        sum(len(e["modes"]) for e in settings["episodes"]), names[[w for w in settings["wizards"] if w.get("after") == "all"][0]["mode"]]),
         "Everything can be won again"]
 
     page = PAGE % dict(
@@ -146,7 +149,9 @@ def main(game):
         episodes=episodes, wizards=wizards, plain=rows(sorted(plain.items(), key=lambda p: p[0])),
         bonus=rows([(i["label"].title() + (" (whole game)" if i.get("keep") else " (this ball)"), money(i["each"]) + " each")
                     for i in bonus["items"]]),
-        most_x=bonus["most_x"], first=after[0],
+        most_x=bonus["most_x"],
+        lock_shot=SHOTS.get(locked["locks"]["shot"], locked["locks"]["shot"]), lock_need=locked["locks"]["need"],
+        lock_start=SHOTS.get(locked["locks"]["start"], locked["locks"]["start"]), lock_mode=names[locked["mode"]],
         super_times=settings["supers"]["times"], super_seconds=settings["supers"]["seconds"],
         super_grow=("%g times" % settings["supers"]["grow"]),
         together=" ".join("<b>%s:</b> with both spinners going at once, each turn is worth %d times as much, and %d times in the super." % (
@@ -222,7 +227,8 @@ A drain keeps your place once: the next ball carries on at the stage reached. A 
 <table><tr><th>Character</th><th>Episode</th><th>Stage 1</th><th>Stage 2</th><th>Stage 3</th></tr>%(episodes)s</table>
 
 <h2>The multiballs</h2>
-<p>A multiball takes the place of the next episode. Each opens by <b>locking balls</b> at the scoop and the saucer: the locks are virtual, so the ball comes straight back out, and a lock made is kept through a drain. The display shows the locks, and before any are open, what the next multiball still needs. Jackpots score as they are made, and it ends when one ball is left. The first starts at %(first)s characters lit.</p>
+<p><b>Ball locks, as on the original game:</b> the %(lock_shot)s locks a ball, any time, up to %(lock_need)s. The locks are virtual, so the ball comes straight back out, and they are kept from ball to ball. With all %(lock_need)s locked, the %(lock_start)s starts %(lock_mode)s at once. An episode in progress waits and carries on from where it was when the multiball is over.</p>
+<p>The other multiballs take the place of the next episode when they are due. Jackpots score as they are made, and a multiball ends when one ball is left.</p>
 <div class=cards>%(wizards)s</div>
 
 <div class=two>

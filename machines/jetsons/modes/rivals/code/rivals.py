@@ -70,5 +70,5 @@ class Rivals(StagedMode):
     music = "music_bed_4"
     multiball = "mb_rivals"
     resumes = 1
-    stages = (park("BOARD MEETING", "LOCK A BALL WITH EACH BOSS: THE SCOOP AND THE SAUCER", ("scoop", "saucer"),
-                   points=3000000), TugOfWar)
+    opens = True       # its three balls were locked at the scoop during play (the base mode's `locks`)
+    stages = (TugOfWar,)

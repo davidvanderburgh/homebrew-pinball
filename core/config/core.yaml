@@ -41,6 +41,9 @@ player_vars:
   profile_choosing: {initial_value: 0}
   trophy_last: {initial_value: '', value_type: str}       # NAME|text of the last trophy won
   locks_state: {initial_value: '', value_type: str}       # shot:1,shot:0 while balls are being locked (pincore.stages)
+  locks_made: {initial_value: 0}                          # balls locked toward the lock multiball (pincore.picker)
+  locks_need: {initial_value: 0}
+  episode_paused: {initial_value: '', value_type: str}    # the episode a lock multiball interrupted
   locks_note: {initial_value: '', value_type: str}        # what the next multiball still needs (pincore.picker)
   supers: {initial_value: '', value_type: str}            # NAME|THINGS|made|need|seconds left;... (pincore.supers)
   super_count: {initial_value: 0}

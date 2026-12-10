@@ -7,30 +7,39 @@ pinned to the release below), and each game's Godot project sees it through
 a link at machines/<game>/addons. Run once after cloning this repo, and
 again after changing the release.
 """
+import io
 import os
 import shutil
 import subprocess
 import sys
+import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "https://github.com/missionpinball/mpf-gmc.git"
 RELEASE = "v1.0.0"
+ZIP = "https://github.com/missionpinball/mpf-gmc/archive/refs/tags/%s.zip" % RELEASE
 
 
 def fetch():
+    """Download the release's zip and keep its addons/mpf-gmc folder. No git needed."""
     dest = ROOT / "core" / "addons" / "mpf-gmc"
     mark = dest / ".release"
     if mark.is_file() and mark.read_text().strip() == RELEASE:
         return dest
-    work = ROOT / "build" / "_gmc"
-    shutil.rmtree(work, ignore_errors=True)
-    subprocess.check_call(["git", "-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", RELEASE, REPO, str(work)])
+    with urllib.request.urlopen(ZIP, timeout=60) as reply:
+        pack = zipfile.ZipFile(io.BytesIO(reply.read()))
     shutil.rmtree(dest, ignore_errors=True)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(work / "addons" / "mpf-gmc", dest)
-    mark.write_text(RELEASE + "\n")
-    shutil.rmtree(work, ignore_errors=True)
+    dest.mkdir(parents=True)
+    for item in pack.infolist():
+        inside = item.filename.split("/", 1)[-1]          # past the zip's one top folder
+        if item.is_dir() or not inside.startswith("addons/mpf-gmc/"):
+            continue
+        out = dest / inside[len("addons/mpf-gmc/"):]
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(pack.read(item))
+    mark.write_text(RELEASE + "
+")
     return dest
 
 

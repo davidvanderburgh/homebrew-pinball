@@ -21,6 +21,11 @@ sounds.yaml asks for one with `made: [kind, step, steps]`, and tools/media/sound
             4 getting through (a run up a chord).
     arcade  the video mode's music: fourteen seconds that loop, a square-wave tune over a bouncing bass and a
             tick of noise on every beat.
+    song    music for the other video modes, each sixteen bars or so that loop: 1 Shopping Spree (a breezy
+            department-store tune, soft and round), 2 Target Practice (fast, minor, all arpeggios),
+            3 Walkies (a bouncy shuffle).
+    play    those video modes' effects. Shopping: 1 a grab going up, 2 a cash register, 3 declined.
+            Target practice: 4 a zap, 5 a drone popping, 6 uh-oh. Walkies: 7 a jump, 8 a bone, 9 a stumble.
     duo     what joins each turn while two spinners are going at once: the same step a fifth higher, two
             voices a hair apart so it beats and glitters, and longer. With the spin under it, it is a chord.
     stack   the moment the second spinner joins: six quick bells running up the scale over a rising rush of air.
@@ -277,6 +282,114 @@ def arcade(step, steps, path):
     return _write(out, path)
 
 
+NOTES = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
+
+
+def _hz(name):
+    """"F#5" or "Bb4" as a frequency; "-" is a rest (0)."""
+    if name == "-":
+        return 0.0
+    semis = NOTES[name[0]] + name.count("#") - name[1:-1].count("b") + 12 * (int(name[-1]) - 4)
+    return 440.0 * 2 ** (semis / 12.0)
+
+
+SONGS = {
+    1: dict(bpm=112, swing=0.5, soft=(0.9, 1.0), level=(0.24, 0.30), tick=0.05,          # Shopping Spree
+            bass="F2 F2 D2 D2 G2 G2 C3 C3",
+            tune="A4 C5 F5 - E5 C5 A4 - C5 - A4 C5 F5 - A5 - F5 A5 - F5 D5 - A4 - D5 F5 A5 - G5 F5 D5 - "
+                 "Bb4 D5 G5 - F5 D5 Bb4 - D5 - Bb4 D5 G5 - Bb5 - G5 E5 - C5 E5 G5 - E5 C5 E5 G5 Bb5 G5 E5 C5 -"),
+    2: dict(bpm=152, swing=0.5, soft=(0.25, 0.4), level=(0.20, 0.30), tick=0.16,         # Target Practice
+            bass="A2 A2 F2 F2 G2 G2 E2 E2",
+            tune="A4 C5 E5 A5 E5 C5 A4 E5 A5 - G5 A5 - E5 C5 - F4 A4 C5 F5 C5 A4 F4 C5 F5 - E5 F5 - C5 A4 - "
+                 "G4 B4 D5 G5 D5 B4 G4 D5 G5 - F#5 G5 - D5 B4 - E4 G#4 B4 E5 B4 G#4 E4 B4 E5 - G#5 - B5 - E6 -"),
+    3: dict(bpm=124, swing=0.66, soft=(0.45, 0.6), level=(0.22, 0.30), tick=0.12,        # Walkies
+            bass="G2 G2 C3 C3 D3 D3 C3 D3",
+            tune="G4 - B4 D5 - G5 - D5 E5 - D5 B4 - G4 - - C5 - E5 G5 - C6 - G5 A5 - G5 E5 - C5 - - "
+                 "D5 - F#5 A5 - D6 - A5 B5 - A5 F#5 - D5 - - C5 E5 G5 E5 C5 E5 G5 - D5 F#5 A5 C6 A5 F#5 D5 -"),
+}
+
+
+def song(step, steps, path):
+    s = SONGS[step]
+    beat = 60.0 / s["bpm"]
+    bass = [_hz(n) for n in s["bass"].split()]
+    tune = [_hz(n) for n in s["tune"].split()]
+    count = int(RATE * beat * 4 * len(bass))
+    out = [0.0] * count
+    rng = random.Random(30 + step)
+
+    def at(eighth):                                         # when an eighth note sounds: the off ones may swing late
+        return (eighth // 2 + (s["swing"] if eighth % 2 else 0.0)) * beat
+
+    def note(start, long, freq, amp, soft):
+        first, last = int(start * RATE), min(count, int((start + long) * RATE))
+        for n in range(first, last):
+            t = (n - first) / RATE
+            env = min(1.0, t / 0.004) * min(1.0, (long - t) / 0.02) * math.exp(-t * 2.5)
+            out[n] += amp * env * _square(2 * math.pi * freq * t, soft)
+
+    for b, root in enumerate(bass):
+        for e in range(8):                                  # the bass bounces between the note and its octave
+            note(at(b * 8 + e), beat * 0.45, root * (2.0 if e % 2 else 1.0), s["level"][1], s["soft"][1])
+        for q in range(4):                                  # a tick on every beat, a louder one on two and four
+            first = int((b * 4 + q) * beat * RATE)
+            last = 0.0
+            for n in range(first, min(count, first + int(0.04 * RATE))):
+                t = (n - first) / RATE
+                noise = rng.uniform(-1, 1)
+                out[n] += s["tick"] * (1.0 if q % 2 else 0.45) * math.exp(-t * 90) * (noise - last)
+                last = noise
+    for e, freq in enumerate(tune):
+        if freq:
+            note(at(e), beat * 0.46, freq, s["level"][0], s["soft"][0])
+    fade = int(0.01 * RATE)
+    for n in range(fade):
+        out[n] *= n / fade
+        out[count - 1 - n] *= n / fade
+    return _write(out, path)
+
+
+def play(step, steps, path):
+    rng = random.Random(90 + step)
+    long = {1: 0.16, 2: 0.5, 3: 0.42, 4: 0.14, 5: 0.22, 6: 0.5, 7: 0.24, 8: 0.26, 9: 0.34}[step]
+    count = int(RATE * long)
+    out, phase, phase2 = [], 0.0, 0.0
+    for n in range(count):
+        t = n / RATE
+        noise = rng.uniform(-1, 1)
+        freq2 = 0.0
+        if step == 1:                                       # a grab going up: a quick whistle
+            freq, value = 500.0 + 9000.0 * t, lambda p, q: 0.7 * math.sin(p) * math.sin(math.pi * t / long)
+        elif step == 2:                                     # a cash register: a click, then two bells
+            freq, freq2 = 2093.0, 2637.0
+            value = lambda p, q: (0.9 * noise * math.exp(-t * 160.0) + 0.5 * math.sin(p) * math.exp(-t * 9.0)
+                                  + (0.5 * math.sin(q) * math.exp(-(t - 0.09) * 9.0) if t > 0.09 else 0.0))
+        elif step == 3:                                     # declined: two flat buzzes, the second lower
+            freq = 196.0 if t < 0.2 else 147.0
+            value = lambda p, q: 0.6 * _square(p, 0.4) * (0.0 if 0.17 < t < 0.2 else 1.0)
+        elif step == 4:                                     # a zap: a note falling fast
+            freq, value = 1900.0 * math.exp(-t * 14.0) + 250.0, lambda p, q: 0.6 * _square(p, 0.5) * math.exp(-t * 6.0)
+        elif step == 5:                                     # a drone popping: a burst, and a blip going up
+            freq = 600.0 + 5000.0 * t
+            value = lambda p, q: 0.8 * noise * math.exp(-t * 30.0) + 0.45 * _square(p, 0.5) * math.exp(-t * 8.0)
+        elif step == 6:                                     # uh-oh: two round notes, down
+            freq = (392.0 if t < 0.22 else 294.0) * (1.0 + 0.012 * math.sin(2 * math.pi * 7.0 * t))
+            value = lambda p, q: 0.7 * math.sin(p) * (0.0 if 0.19 < t < 0.22 else 1.0)
+        elif step == 7:                                     # a jump: a springy note going up
+            freq = (280.0 + 2600.0 * t) * (1.0 + 0.04 * math.sin(2 * math.pi * 30.0 * t))
+            value = lambda p, q: 0.7 * math.sin(p) * math.sin(math.pi * t / long)
+        elif step == 8:                                     # a bone: a crunch and three quick notes up
+            freq = (784.0, 988.0, 1175.0)[min(2, int(t / 0.07))]
+            value = lambda p, q: 0.5 * _square(p, 0.7) * math.exp(-max(0.0, t - 0.14) * 14.0) + 0.5 * noise * math.exp(-t * 60.0)
+        else:                                               # a stumble: a low thump and a scuff
+            freq = 130.0 * math.exp(-t * 6.0) + 45.0
+            value = lambda p, q: 0.9 * math.sin(p) * math.exp(-t * 9.0) + 0.35 * noise * math.exp(-t * 16.0)
+        phase += 2 * math.pi * freq / RATE
+        phase2 += 2 * math.pi * freq2 / RATE
+        out.append(value(phase, phase2) * min(1.0, n / 30.0) * min(1.0, (count - n) / 300.0))
+    return _write(out, path)
+
+
 def duo(step, steps, path):
     semis = SCALE[(step - 1) % 5] + 12 * ((step - 1) // 5)
     f0 = 740.0 * 2 ** ((semis + 7) / 12.0)                  # a fifth over the spin's own note
@@ -314,7 +427,7 @@ def stack(step, steps, path):
     return _write(out, path)
 
 
-MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt, "menu": menu, "boing": boing, "elevator": elevator, "video": video, "arcade": arcade}
+MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt, "menu": menu, "boing": boing, "elevator": elevator, "video": video, "arcade": arcade, "song": song, "play": play}
 
 
 def make(spec, path):

@@ -110,9 +110,9 @@ mode_settings:
       longest: 34
       games:
         - {id: rush, name: RUSH HOUR, who: george, for: [george]}
-        - {id: shop, name: SHOPPING SPREE, who: jane, for: [jane, judy]}
-        - {id: shoot, name: TARGET PRACTICE, who: elroy, for: [elroy, orbitty]}
-        - {id: run, name: WALKIES, who: astro, for: [astro, rosie]}
+        - {id: shop, music: music_video_shop, name: SHOPPING SPREE, who: jane, for: [jane, judy]}
+        - {id: shoot, music: music_video_shoot, name: TARGET PRACTICE, who: elroy, for: [elroy, orbitty]}
+        - {id: run, music: music_video_run, name: WALKIES, who: astro, for: [astro, rosie]}
     awards:
       - {kind: video, weight: 4, name: VIDEO MODE, line: PUT THE BALL DOWN AND PICK UP THE FLIPPERS}
       - {kind: letter, weight: 4, name: A FREE LETTER, line: GEORGE WILL NEVER NOTICE}

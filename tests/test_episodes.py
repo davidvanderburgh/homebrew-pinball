@@ -1188,10 +1188,18 @@ class TestDevStart(EpisodeCase):
         self.post_event_with_params("dev_start", mode="concert")
         self.advance_time_and_run(2)
         self.assertEqual("THE BIG CONCERT", self.player["episode_title"])
+        for event in ("play_music_video_shoot", "play_video_shoot_move_1", "play_video_shoot_crash_1", "play_video_win_1"):
+            self.mock_event(event)
         self.post_event_with_params("dev_start", mode="video:shoot")
         self.advance_time_and_run(1)
         self.assertEqual(1, self.player["video_on"])
         self.assertEqual("TARGET PRACTICE", self.player["video_name"])
+        self.tap("s_flipper_left", 0.1)                    # each video mode has its own music and effects
+        self.post_event("video_crash")
+        self.post_event_with_params("video_done", success=1)   # and one it has none of its own for: the plain one
+        self.advance_time_and_run(0.5)
+        for event in ("play_music_video_shoot", "play_video_shoot_move_1", "play_video_shoot_crash_1", "play_video_win_1"):
+            self.assertEventCalled(event)
 
     def test_a_mystery_award_can_be_given_by_its_place_in_the_list(self):
         self.begin(1)

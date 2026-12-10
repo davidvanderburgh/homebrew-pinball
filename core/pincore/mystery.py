@@ -37,7 +37,8 @@ the awards and lands on one, drawn by weight. Then the award happens.
 
 VIDEO MODES. The display plays them and says how it went; this keeps the score and lets the ball go.
   `video: {games: [{id, name, for: [who, ...]}, ...]}`: the game for the running episode's character is played,
-  or any of them when there is none. video_try_<id> starts one for trying out.
+  or any of them when there is none. video_try_<id> starts one for trying out. A game's `music` is its own
+  music, and its effects are the sounds video_<id>_move, _star, _points, _crash and _win where it has them.
   player values: video_on is 1 while one runs, video_game and video_name say which; video_lane (0 top) moves
   with the flippers, and video_left and video_right count every press.
   The display also posts video_points (points=N) for what a game's own things are worth.
@@ -56,7 +57,7 @@ from pincore.dice import dice
 from pincore.hold import held
 from pincore.lamps import flash
 from pincore.shaker import shake
-from pincore.voice import fx, say
+from pincore.voice import _groups, fx, say
 
 KEY = "pincore_mystery"
 REVEAL = 2200           # ms the display spins before the award lands
@@ -122,7 +123,7 @@ class Mystery:
         self._video_paid = 0
         for game in (settings.get("video") or {}).get("games") or []:          # for trying one out: post video_try_<id>
             mode.add_mode_event_handler("video_try_" + game["id"], self._video_start, game=game["id"])
-        mode.add_mode_event_handler("video_crash", lambda **kwargs: fx(mode.machine, "video_crash"))
+        mode.add_mode_event_handler("video_crash", lambda **kwargs: self._video_fx("crash"))
         for by, event in mode._flippers.items():
             mode.add_mode_event_handler(event, self._video_move, by=by)
         self._forced = None
@@ -310,6 +311,13 @@ class Mystery:
         mine = [g for g in games if who in (g.get("for") or [])]
         return mine[0] if mine else games[dice(self.mode.machine).randrange(len(games))]
 
+    def _video_fx(self, what):
+        """A video mode's effect: the running game's own (video_<game>_<what>) if it has one, else the plain one."""
+        groups = _groups(self.mode.machine)
+        for group in ("video_%s_%s" % (self.player["video_game"], what), "video_" + what, "video_star"):
+            if group in groups:
+                return fx(self.mode.machine, group)
+
     def _video_start(self, game=None, **kwargs):
         video = self.settings.get("video") or {}
         chosen = self._video_game(game)
@@ -321,7 +329,7 @@ class Mystery:
         player["video_stars"] = 0
         self._video_paid = 0
         player["video_on"] = 1
-        self.mode.machine.events.post("play_" + str(video.get("music", "music_video")))
+        self.mode.machine.events.post("play_" + str(chosen.get("music") or video.get("music", "music_video")))
         self.mode.machine.events.post("video_mode_started", game=chosen["id"])
         self.mode.delay.reset(name="mystery_video", ms=int(video.get("longest", 34)) * 1000, callback=self._video_done)
 
@@ -333,12 +341,12 @@ class Mystery:
         lanes = int((self.settings.get("video") or {}).get("lanes", 3))
         was = self.player["video_lane"] or 0
         self.player["video_lane"] = max(0, min(lanes - 1, was + by))
-        fx(self.mode.machine, "video_move")
+        self._video_fx("move")
 
     def _video_star(self, **kwargs):
         if self.player["video_on"] == 1:
             self.player["video_stars"] = (self.player["video_stars"] or 0) + 1
-            fx(self.mode.machine, "video_star")
+            self._video_fx("star")
             self.player["score"] += int((self.settings.get("video") or {}).get("star", 250000))
 
     def _video_points(self, points=0, **kwargs):
@@ -350,7 +358,7 @@ class Mystery:
         if points:
             self._video_paid += points
             self.player["score"] += points
-            fx(self.mode.machine, "video_star")
+            self._video_fx("points")
 
     def _video_done(self, success=0, **kwargs):
         if self.player["video_on"] != 1:
@@ -359,7 +367,7 @@ class Mystery:
         self.player["video_on"] = 0
         if int(success or 0) == 1:
             self.player["score"] += int((self.settings.get("video") or {}).get("finish", 3000000))
-            fx(self.mode.machine, "video_win")
+            self._video_fx("win")
         running = self.mode._running()                      # the music that was on comes back
         music = getattr(self.mode.machine.modes[running], "music", "") if running else ""
         self.mode.machine.events.post("play_" + (music or str((self.settings.get("video") or {}).get("after", "music_main"))))

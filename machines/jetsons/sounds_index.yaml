@@ -72,6 +72,15 @@ stage_3: 3.76
 tilt_1: 1.50
 video_crash_1: 0.75
 video_move_1: 0.12
+video_run_crash_1: 0.34
+video_run_move_1: 0.24
+video_run_star_1: 0.26
+video_shoot_crash_1: 0.50
+video_shoot_move_1: 0.14
+video_shoot_points_1: 0.22
+video_shop_crash_1: 0.42
+video_shop_move_1: 0.16
+video_shop_points_1: 0.50
 video_star_1: 0.16
 video_win_1: 0.60
 warn_1: 0.46
@@ -87,6 +96,9 @@ music_bed_7: 127.60
 music_main: 300.10
 music_ready: 57.20
 music_video: 14.20
+music_video_run: 15.50
+music_video_shoot: 12.70
+music_video_shop: 17.20
 astro_1: 1.71
 astro_2: 2.27
 astro_3: 2.37

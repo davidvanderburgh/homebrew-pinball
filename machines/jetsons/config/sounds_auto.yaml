@@ -14,6 +14,9 @@ sound_player:
   play_music_bed_7: {music_bed_7: {bus: music, loops: -1}}
   play_music_alt_1: {music_alt_1: {bus: music, loops: -1}}
   play_music_video: {music_video: {bus: music, loops: -1}}
+  play_music_video_shop: {music_video_shop: {bus: music, loops: -1}}
+  play_music_video_shoot: {music_video_shoot: {bus: music, loops: -1}}
+  play_music_video_run: {music_video_run: {bus: music, loops: -1}}
   play_hit_1: {hit_1: {bus: effects}}
   play_hit_2: {hit_2: {bus: effects}}
   play_hit_3: {hit_3: {bus: effects}}
@@ -76,6 +79,15 @@ sound_player:
   play_video_move_1: {video_move_1: {bus: effects}}
   play_video_crash_1: {video_crash_1: {bus: effects}}
   play_video_win_1: {video_win_1: {bus: effects}}
+  play_video_shop_move_1: {video_shop_move_1: {bus: effects}}
+  play_video_shop_points_1: {video_shop_points_1: {bus: effects}}
+  play_video_shop_crash_1: {video_shop_crash_1: {bus: effects}}
+  play_video_shoot_move_1: {video_shoot_move_1: {bus: effects}}
+  play_video_shoot_points_1: {video_shoot_points_1: {bus: effects}}
+  play_video_shoot_crash_1: {video_shoot_crash_1: {bus: effects}}
+  play_video_run_move_1: {video_run_move_1: {bus: effects}}
+  play_video_run_star_1: {video_run_star_1: {bus: effects}}
+  play_video_run_crash_1: {video_run_crash_1: {bus: effects}}
   play_scoop_1: {scoop_1: {bus: effects}}
   play_scoop_2: {scoop_2: {bus: effects}}
   play_stage_1: {stage_1: {bus: effects}}
@@ -185,5 +197,8 @@ sound_player:
     music_bed_7: {action: stop, bus: music}
     music_alt_1: {action: stop, bus: music}
     music_video: {action: stop, bus: music}
+    music_video_shop: {action: stop, bus: music}
+    music_video_shoot: {action: stop, bus: music}
+    music_video_run: {action: stop, bus: music}
   attract_music_off:
     music_attract: {action: stop, bus: music}

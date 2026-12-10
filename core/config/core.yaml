@@ -63,6 +63,7 @@ player_vars:
   episode_goal: {initial_value: '', value_type: str}
   episode_stat: {initial_value: '', value_type: str}
   episode_lit: {initial_value: '', value_type: str}
+  episode_color: {initial_value: '', value_type: str}     # the running episode's colour, for the display's accents
 
 # Operator settings every game has.
 settings:

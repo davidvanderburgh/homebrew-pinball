@@ -905,15 +905,15 @@ class TestSupers(EpisodeCase):
 
     def test_a_super_ends_when_its_clock_runs_out(self):
         self.begin(0)
-        for _ in range(12):
-            self.tap("s_target_g1", 0.02)
-        self.assertGreater(self.supers()["SUPER TARGETS"][2], 0)
+        for _ in range(40):
+            self.tap("s_spinner_left", 0.02)
+        self.assertGreater(self.supers()["SUPER SPINNERS"][2], 0)
         self.advance_time_and_run(31)
-        self.assertEqual(0, self.supers()["SUPER TARGETS"][2])
+        self.assertEqual(0, self.supers()["SUPER SPINNERS"][2])
         before = self.player["score"]
-        self.tap("s_target_g1", 0.02)
-        self.assertEqual(1000, self.player["score"] - before)
-        self.assertEqual(1, self.supers()["SUPER TARGETS"][0])
+        self.tap("s_spinner_left", 0.02)
+        self.assertEqual(500, self.player["score"] - before)
+        self.assertEqual(1, self.supers()["SUPER SPINNERS"][0])
 
     def test_pop_bumper_sounds_climb(self):
         self.begin(0)
@@ -996,28 +996,28 @@ class TestDoubleRipAndWaitingClocks(EpisodeCase):
 
     def test_clocks_wait_for_the_pop_bumpers(self):
         self.begin(0)
-        for _ in range(12):
-            self.tap("s_target_g1", 0.02)
+        for _ in range(40):
+            self.tap("s_spinner_left", 0.02)
         self.advance_time_and_run(3)
-        start = self.left("SUPER TARGETS")
+        start = self.left("SUPER SPINNERS")
         for _ in range(8):                                             # four seconds of a ball in the pop bumpers
             self.tap("s_pop_left", 0.5)
-        self.assertGreaterEqual(self.left("SUPER TARGETS"), start - 1)
+        self.assertGreaterEqual(self.left("SUPER SPINNERS"), start - 1)
         self.advance_time_and_run(6)                                   # it is out: the clock runs again
-        self.assertLessEqual(self.left("SUPER TARGETS"), start - 3)
+        self.assertLessEqual(self.left("SUPER SPINNERS"), start - 3)
 
     def test_clocks_wait_for_a_ball_in_the_shooter_lane(self):
         self.begin(0)
-        for _ in range(12):
-            self.tap("s_target_g1", 0.02)
+        for _ in range(40):
+            self.tap("s_spinner_left", 0.02)
         self.advance_time_and_run(3)
         self.drain()
         self.advance_time_and_run(10)                                  # ball 2 is in the shooter lane
         self.assertEqual(2, self.player.ball)
-        start = self.left("SUPER TARGETS")
+        start = self.left("SUPER SPINNERS")
         self.assertGreater(start, 10)
         self.advance_time_and_run(6)
-        self.assertEqual(start, self.left("SUPER TARGETS"))            # it waits to be launched: the clock waits too
+        self.assertEqual(start, self.left("SUPER SPINNERS"))            # it waits to be launched: the clock waits too
         self.hit_and_release_switch("s_launch")
         self.advance_time_and_run(8)
-        self.assertLess(self.left("SUPER TARGETS"), start - 3)
+        self.assertLess(self.left("SUPER SPINNERS"), start - 3)

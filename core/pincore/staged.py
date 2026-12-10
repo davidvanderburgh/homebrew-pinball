@@ -38,7 +38,7 @@ BASE_MODE = "base"
 #: player values the HUD reads, and what they are between episodes
 HUD = {"episode_on": 0, "episode_title": "", "episode_stage": 0, "episode_stages": 0,
        "episode_stage_title": "", "episode_goal": "", "episode_value": 0,
-       "episode_time": -1, "episode_stat": "", "episode_lit": "", "locks_state": ""}
+       "episode_time": -1, "episode_stat": "", "episode_lit": "", "locks_state": "", "episode_color": ""}
 
 
 BLINK = 220      # ms a flashing shot lamp is bright, then low
@@ -201,6 +201,7 @@ class StagedMode(Mode):
             self.add_mode_event_handler("multiball_%s_ended" % self.multiball, self._one_ball_left)
         self._wash(True)
         self.player["episode_on"] = 1
+        self.player["episode_color"] = self.color
         self.player["episode_title"] = self.title
         self.player["episode_stages"] = len(self.stages)
         self.player["episode_value"] = self.value

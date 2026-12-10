@@ -49,6 +49,13 @@ var _supers := ""       # "player:supers started" when last looked
 var _warned := ""       # "player:tilt warnings" when last looked
 var _tilted := false    # the television is showing TILT
 var _super_rows: Array = []     # the supers in the left panel: {row, name, worth, fill, most, on}
+var _times_label: Label = null  # "EPISODE PAYS 1.3X" under the GEORGE buttons
+var _fx := {}                   # panel name: its flash, glint, heading tab and lamps (see _dress)
+var _accent := TEAL             # the running episode's colour, or teal between episodes
+var _traffic: Control = null    # the cars in the sky
+var _cars: Array = []
+var _car_art: Array = []
+var _next_car := 0.0
 var _together: Label = null     # "DOUBLE RIP  3X" under them
 var _times := 100               # the episode's multiplier, in percent, when last looked
 var _card_tween: Tween
@@ -56,6 +63,8 @@ var _card_tween: Tween
 
 func _ready() -> void:
 	_panel()
+	_dress()
+	_traffic_setup()
 	$View/TV/Clip.show_clip(["idle"])
 	$View/TV/Card.visible = false
 	$View/TV/Menu.visible = false
@@ -65,6 +74,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_dt = delta
+	_dress_tick(delta)
+	_traffic_tick(delta)
 	_since += delta
 	if _worth_to >= 0:                               # the episode value rolls up to what it is worth now
 		_worth = _roll(_worth, float(_worth_to), delta)
@@ -179,6 +190,7 @@ func _read() -> void:
 		if _worth_to < 0 or title != _title:         # a new episode: its value starts where it is
 			_worth = float(value)
 		elif value > _worth_to:                      # a shot built it: the points float up off the tile
+			_event("Worth", 0.45, GLASS_UP)
 			_float("+" + _commas(value - _worth_to), $View/Worth, Color(1.0, 0.86, 0.3))
 			_pop($View/Worth/Main, 1.16, 0.45)
 		elif value < _worth_to:                      # it was cut: the tile shakes
@@ -197,10 +209,15 @@ func _read() -> void:
 			if late:
 				_pop($View/Now/Clock, 1.7, 0.5)
 			_clock = left
-		_swap($View/Now/Main, title.capitalize())
-		_swap($View/Now/Sub, "%s\n%s" % [stage_of, stage])
+		var tint := str(p.get("episode_color", ""))
+		_accent = Color.html(tint) if tint.length() == 6 else TEAL
+		if _swap($View/Now/Main, title.capitalize()):
+			_event_all(1.2)                           # a new episode: every panel says so
+		if _swap($View/Now/Sub, "%s\n%s" % [stage_of, stage]):
+			_event("Now", 0.8)
 		$View/Goal/Head.text = "GOAL"
-		_swap($View/Goal/Main, goal)
+		if _swap($View/Goal/Main, goal):
+			_event("Goal", 0.7)
 		$View/Worth/Head.text = "EPISODE VALUE"
 		_swap($View/Worth/Sub, str(p.get("episode_stat", "")))
 		$View/TV/Clip.show_clip(["%s/%s" % [_slug(title), _slug(stage)], "%s/episode" % _slug(title), "idle"])
@@ -211,6 +228,7 @@ func _read() -> void:
 		$View/Now/Head.text = "NOW SHOWING"
 		$View/Now/Clock.text = ""
 		_worth_to = -1
+		_accent = TEAL
 		_swap($View/Now/Main, "Episode is lit!" if ready else "Station break")
 		_swap($View/Now/Sub, "" if ready else "NO EPISODE ON THE AIR")
 		$View/Goal/Head.text = "SHOOT"
@@ -239,6 +257,7 @@ func _read() -> void:
 		if lit and not _george[n - 1]:               # a letter hit: its button jumps and throws a ring
 			_pop(button, 1.5, 0.6)
 			_ring(button, CREAM)
+			_event("George", 0.6, GLASS_UP)
 		_george[n - 1] = lit
 	if _spelled == 5 and spelled == 6:               # all six: the row does a wave
 		for n in range(1, 7):
@@ -250,16 +269,21 @@ func _read() -> void:
 			wave.tween_property(each, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_spelled = spelled
 	var times := int(p.get("episode_x", 100))        # what the lit letters make the running episode pay
-	var hint := "EPISODE PAYS  %.1fX" % (times / 100.0) if times > 100 else "EACH LETTER: EPISODE PAYS +0.1X"
+	_times_label.text = "EPISODE PAYS  %.1fX" % (times / 100.0)
+	_times_label.add_theme_color_override("font_color", GLASS_UP if times > 100 else DIM_TEXT)
 	if times > _times:
-		_float("%.1fX" % (times / 100.0), $View/George/Hint, Color(1.0, 0.58, 0.2), 44)
+		_times_label.pivot_offset = _times_label.size / 2.0
+		_pop(_times_label, 1.3, 0.5)
+		_float("+0.1X", _times_label, Color(1.0, 0.58, 0.2), 40)
 	_times = times
 
-	# skill shots: on for a few seconds after the launch
-	if int(p.get("skill_on", 0)) == 1:
+	# skill shots: on for a few seconds after the launch. Their two lines take the multiplier's place meanwhile
+	var skill_on := int(p.get("skill_on", 0)) == 1
+	if skill_on:
 		var lane: String = ["LEFT", "MIDDLE", "RIGHT"][clampi(int(p.get("skill_lane", 0)), 0, 2)]
-		hint = "SKILL SHOT: THE %s TOP LANE\nFLIPPERS MOVE IT  -  RAMP FOR THE SUPER" % lane
-	_swap($View/George/Hint, hint)
+		$View/George/Hint.text = "SKILL SHOT: THE %s TOP LANE\nFLIPPERS MOVE IT  -  RAMP FOR THE SUPER" % lane
+	$View/George/Hint.visible = skill_on
+	_times_label.visible = not skill_on
 	_locks_and_extra(p)
 	var skills := "%d:%d" % [_up, int(p.get("skill_count", 0))]
 	if _skills != "" and skills != _skills and skills.get_slice(":", 0) == _skills.get_slice(":", 0):
@@ -278,6 +302,7 @@ func _read() -> void:
 		var began := str(p.get("super_last", "")).split("|")
 		if began.size() == 2:
 			_card("EVERY ONE IS WORTH", began[0], began[1])
+			_event_all(1.6, GLASS_UP)
 	_supers = supers
 	_tilt(p)
 	_strip(str(p.get("supers", "")), str(p.get("super_together", "")))
@@ -352,9 +377,9 @@ func _pop(node: Control, size: float = 1.3, seconds: float = 0.5) -> void:
 
 
 ## New words: the old slide out to the left, the new arrive from the right.
-func _swap(label: Label, words: String) -> void:
+func _swap(label: Label, words: String) -> bool:
 	if str(label.get_meta("to", label.text)) == words:
-		return
+		return false
 	label.set_meta("to", words)
 	if not label.has_meta("home"):
 		label.set_meta("home", label.position.x)
@@ -372,6 +397,7 @@ func _swap(label: Label, words: String) -> void:
 	move.tween_property(label, "modulate:a", 1.0, 0.18)
 	move.parallel().tween_property(label, "position:x", home, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	label.set_meta("move", move)
+	return true
 
 
 ## Words that rise off something and fade: points earned, a lock made.
@@ -541,66 +567,299 @@ func _tilt(p: Dictionary) -> void:
 		var left := 3 - int(p.get("tilt_warnings", 0))
 		$View/TV/Clip.interrupt(["tilt_warning"], CARD_SECONDS + 0.4)
 		_card("EASY!", "WARNING", "ONE MORE AND IT TILTS" if left <= 1 else "%d MORE AND IT TILTS" % left)
+		_event_all(1.4, Color(1.0, 0.2, 0.15))
 		_shake($View/TV)
 	_tilted = tilted
 	_warned = warned
 
 
-## The left panel as it is used now: the six GEORGE buttons in one small row with the episode's multiplier
-## under them, then a row for each super. Laid out here over the scene's own nodes.
+## The left panel as it is used now, top to bottom: the six GEORGE buttons in one row, what they make the
+## episode pay, the supers (a row and a bar each), and the ball locks. Laid out here over the scene's own
+## nodes, in three blocks with a rule between them. INSET and WIDE keep every line clear of the glass's
+## rounded corners.
+const INSET := 66.0
+const WIDE := 356.0
+
 func _panel() -> void:
+	var george: Control = $View/George
+	$View/George/Title.position = Vector2(INSET, 74.0)
+	$View/George/Title.size = Vector2(WIDE, 56.0)
+	$View/George/Title.add_theme_font_size_override("font_size", 31)
 	var buttons: Control = $View/George/Buttons
-	buttons.scale = Vector2(0.5, 0.5)                     # six in a row where three were
-	buttons.position.y = 132.0
+	buttons.scale = Vector2.ONE * (WIDE / 780.0)          # six in a row where three were
+	buttons.position = Vector2(INSET, 136.0)
 	for n in range(1, 7):
 		buttons.get_node("B%d" % n).position = Vector2(130.0 * (n - 1), 0.0)
-	var hint: Label = $View/George/Hint
-	hint.position.y = 208.0
-	hint.size.y = 56.0
+	var hint: Label = $View/George/Hint                   # only the skill shot's two lines now
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.add_theme_font_size_override("font_size", 19)
+	hint.position = Vector2(INSET, 214.0)
+	hint.size = Vector2(WIDE, 62.0)
 	var font := hint.get_theme_font("font")
-	var head := Label.new()
+	_times_label = _line(george, font, 34, GLASS_UP, 220.0, 50.0)
+	_rule(george, 290.0)
+
+	var head := _line(george, font, 26, TEAL, 304.0, 34.0)
 	head.text = "SUPERS"
-	head.add_theme_font_override("font", font)
-	head.add_theme_font_size_override("font_size", 21)
-	head.add_theme_color_override("font_color", TEAL)
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.position = Vector2(49.0, 272.0)
-	head.size = Vector2(390.0, 28.0)
-	$View/George.add_child(head)
-	for n in range(3):
+	for n in range(2):
 		var row := Control.new()
-		row.position = Vector2(49.0, 312.0 + 46.0 * n)
-		row.size = Vector2(390.0, 40.0)
+		row.position = Vector2(INSET, 350.0 + 66.0 * n)
+		row.size = Vector2(WIDE, 56.0)
 		var title := Label.new()
 		title.add_theme_font_override("font", font)
-		title.add_theme_font_size_override("font_size", 20)
-		title.size = Vector2(390.0, 24.0)
+		title.add_theme_font_size_override("font_size", 27)
+		title.size = Vector2(WIDE, 34.0)
 		var worth := Label.new()
 		worth.add_theme_font_override("font", font)
-		worth.add_theme_font_size_override("font_size", 20)
+		worth.add_theme_font_size_override("font_size", 27)
 		worth.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		worth.size = Vector2(390.0, 24.0)
+		worth.size = Vector2(WIDE, 34.0)
 		var back := ColorRect.new()
 		back.color = Color(0.12, 0.18, 0.4)
-		back.position = Vector2(0.0, 28.0)
-		back.size = Vector2(390.0, 8.0)
+		back.position = Vector2(0.0, 40.0)
+		back.size = Vector2(WIDE, 12.0)
 		var fill := ColorRect.new()
 		fill.position = back.position
-		fill.size = Vector2(0.0, 8.0)
+		fill.size = Vector2(0.0, 12.0)
 		row.add_child(title)
 		row.add_child(worth)
 		row.add_child(back)
 		row.add_child(fill)
-		$View/George.add_child(row)
+		george.add_child(row)
 		_super_rows.append({"row": row, "name": title, "worth": worth, "fill": fill, "most": 1, "on": false})
-	_together = Label.new()
-	_together.add_theme_font_override("font", font)
-	_together.add_theme_font_size_override("font_size", 22)
-	_together.add_theme_color_override("font_color", Color(1.0, 0.58, 0.2))
-	_together.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_together.position = Vector2(49.0, 452.0)
-	_together.size = Vector2(390.0, 28.0)
-	$View/George.add_child(_together)
+	_together = _line(george, font, 28, Color(1.0, 0.58, 0.2), 482.0, 36.0)
+	_rule(george, 530.0)
+
+	var locks: Control = $View/George/Locks
+	locks.position = Vector2(INSET, 542.0)
+	var squeeze := WIDE / 390.0
+	$View/George/Locks/Head.add_theme_font_size_override("font_size", 26)
+	$View/George/Locks/Head.size = Vector2(WIDE, 34.0)
+	$View/George/Locks/L1.position = Vector2(35.0 * squeeze, 34.0)
+	$View/George/Locks/L2.position = Vector2(215.0 * squeeze - 12.0, 34.0)
+	$View/George/Locks/Note.position = Vector2(0.0, 142.0)
+	$View/George/Locks/Note.size = Vector2(WIDE, 58.0)
+	$View/George/Locks/Note.add_theme_font_size_override("font_size", 21)
+
+
+## One centred line of the left panel's own.
+func _line(panel: Control, font: Font, size: int, color: Color, y: float, tall: float) -> Label:
+	var label := Label.new()
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = Vector2(INSET, y)
+	label.size = Vector2(WIDE, tall)
+	panel.add_child(label)
+	return label
+
+
+## A thin line across the left panel, between its blocks.
+func _rule(panel: Control, y: float) -> void:
+	var line := ColorRect.new()
+	line.color = Color(0.45, 0.9, 0.92, 0.35)
+	line.position = Vector2(INSET + 8.0, y)
+	line.size = Vector2(WIDE - 16.0, 2.0)
+	panel.add_child(line)
+
+
+## Every panel is dressed the same way, here rather than in the scene:
+##   - its lines are moved in from the glass's rounded corners, and its heading gets a tab in the accent colour;
+##   - the glass can flash (something on this panel changed) and a glint crosses it now and then;
+##   - the two lamps on top of its casing glow, breathing while nothing happens and strobing when something does.
+func _dress() -> void:
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var glow := GradientTexture2D.new()
+	glow.gradient = fade
+	glow.fill = GradientTexture2D.FILL_RADIAL
+	glow.fill_from = Vector2(0.5, 0.5)
+	glow.fill_to = Vector2(0.5, 0.0)
+	glow.width = 128
+	glow.height = 128
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for name in ["Now", "Goal", "Worth"]:                # the right-hand panels: head, big line, small lines
+		var panel: Control = $View.get_node(name)
+		for child in panel.get_children():
+			if child is Label:
+				child.position.x = INSET
+				child.size.x = WIDE
+		panel.get_node("Head").position.y = 68.0
+		panel.get_node("Main").position.y = 92.0
+		if panel.has_node("Clock"):
+			panel.get_node("Clock").position.y = 66.0
+		if panel.has_node("Sub"):
+			panel.get_node("Sub").position.y = 148.0
+			panel.get_node("Sub").size.y = 56.0
+			panel.get_node("Main").size.y = 58.0
+		else:
+			panel.get_node("Main").size.y = 114.0
+	for name in ["George", "Now", "Goal", "Worth"]:
+		var panel: Control = $View.get_node(name)
+		var glass: Control = panel.get_node("Glass")
+		var clip := Control.new()                        # what is drawn on the glass, cut off at its edge
+		clip.clip_contents = true
+		clip.position = glass.position
+		clip.size = glass.size
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(clip)
+		panel.move_child(clip, glass.get_index() + 1)
+		var flash := ColorRect.new()
+		flash.size = glass.size
+		flash.color = Color(1, 1, 1, 0)
+		clip.add_child(flash)
+		var glint := ColorRect.new()
+		glint.size = Vector2(54.0, glass.size.y * 2.4)
+		glint.rotation = 0.36
+		glint.color = Color(1, 1, 1, 0.075)
+		glint.position = Vector2(-200.0, -40.0)
+		clip.add_child(glint)
+		var tab: ColorRect = null
+		if name != "George":
+			tab = ColorRect.new()
+			tab.position = Vector2(48.0, 72.0)
+			tab.size = Vector2(6.0, 20.0)
+			tab.color = TEAL
+			panel.add_child(tab)
+		var lamps: Array = []
+		for x in [56.0, panel.size.x - 57.0]:            # where the casing's two coral lamps are
+			var lamp := TextureRect.new()
+			lamp.texture = glow
+			lamp.material = add
+			lamp.size = Vector2(128.0, 128.0)
+			lamp.position = Vector2(x - 64.0, 15.0 - 64.0)
+			lamp.pivot_offset = Vector2(64.0, 64.0)
+			lamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			panel.add_child(lamp)                        # last: over the casing
+			lamps.append(lamp)
+		_fx[name] = {"flash": flash, "glint": glint, "tab": tab, "lamps": lamps, "hot": 0.0, "color": Color(1.0, 0.3, 0.2),
+					 "next": 2.0 + 2.3 * _fx.size(), "wide": glass.size.x}
+
+
+## Something happened on a panel: its glass flashes in `color` and its lamps strobe for `seconds`.
+func _event(name: String, seconds: float = 0.6, color: Color = Color(0, 0, 0, 0)) -> void:
+	if not _fx.has(name):
+		return
+	var fx: Dictionary = _fx[name]
+	var tint := color if color.a > 0.0 else _accent
+	fx["hot"] = max(float(fx["hot"]), seconds)
+	fx["color"] = tint.lerp(Color(1.0, 0.3, 0.2), 0.35)
+	var flash: ColorRect = fx["flash"]
+	flash.color = Color(tint.r, tint.g, tint.b, 0.42)
+	create_tween().tween_property(flash, "color:a", 0.0, 0.55).set_trans(Tween.TRANS_SINE)
+
+
+func _event_all(seconds: float, color: Color = Color(0, 0, 0, 0)) -> void:
+	for name in _fx:
+		_event(name, seconds, color)
+
+
+## Every frame: the lamps breathe or strobe, and a glint crosses each glass every few seconds.
+func _dress_tick(delta: float) -> void:
+	var k := 0
+	for name in _fx:
+		var fx: Dictionary = _fx[name]
+		fx["hot"] = max(0.0, float(fx["hot"]) - delta)
+		var hot: bool = float(fx["hot"]) > 0.0
+		for n in range(2):
+			var lamp: TextureRect = fx["lamps"][n]
+			var level := 0.42 + 0.3 * sin(_time * 1.5 + k * 1.3 + n * PI)        # the pair breathe in turn
+			var base: Color = Color(1.0, 0.3, 0.2)
+			if hot:                                                              # and take turns flashing hard
+				level = 0.95 if (int(_time * 13.0) + n) % 2 == 0 else 0.1
+				base = fx["color"]
+			lamp.modulate = Color(base.r, base.g, base.b, level)
+			lamp.scale = Vector2.ONE * (1.25 if hot and level > 0.5 else 0.85)
+		if _time >= float(fx["next"]):
+			fx["next"] = _time + randf_range(6.0, 12.0)
+			var glint: ColorRect = fx["glint"]
+			glint.position.x = -140.0
+			create_tween().tween_property(glint, "position:x", float(fx["wide"]) + 80.0, 1.1).set_trans(Tween.TRANS_SINE)
+		if fx["tab"]:
+			fx["tab"].color = fx["tab"].color.lerp(_accent, min(1.0, delta * 4.0))
+		k += 1
+
+
+## The traffic in the sky behind everything: cars of several kinds, near and far, fast and slow, both ways.
+## A near one is large, quick and sharp; a far one small, slow and hazy. Now and then one tears across.
+const BANDS := [[0.0, 54.0, 0.55], [244.0, 262.0, 0.15], [508.0, 528.0, 0.15], [786.0, 806.0, 0.15]]   # where sky shows: top, bottom, share
+
+func _traffic_setup() -> void:
+	for old in ["Car1", "Car2", "Car3"]:                  # the scene's three: replaced by these
+		if $View.has_node(old):
+			$View.get_node(old).visible = false
+			$View.get_node(old).set_process(false)
+	_traffic = Control.new()
+	_traffic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$View.add_child(_traffic)
+	$View.move_child(_traffic, $View/Sky.get_index() + 1)
+	for file in ["car_family", "car_sport", "car_bus", "car_scooter", "car"]:       # the last has nobody in it: only if it is all there is
+		if file == "car" and not _car_art.is_empty():
+			break
+		var path := "res://art/%s.png" % file
+		if ResourceLoader.exists(path):
+			_car_art.append(load(path))
+	for n in range(5):                                    # a sky already busy when the game opens
+		_car(true)
+
+
+func _car(anywhere: bool = false) -> void:
+	if _car_art.is_empty():
+		return
+	var art: Texture2D = _car_art[randi() % _car_art.size()]
+	var depth := randf_range(0.3, 1.0)                    # 1 is nearest
+	var pick := randf()
+	var band: Array = BANDS[0]
+	for each in BANDS:
+		pick -= float(each[2])
+		if pick <= 0.0:
+			band = each
+			break
+	var tall := lerpf(22.0, 58.0, depth)
+	var wide := tall * art.get_width() / float(art.get_height())
+	var way := 1.0 if randf() < 0.58 else -1.0
+	var speed := lerpf(70.0, 330.0, depth) * randf_range(0.7, 1.5)
+	if randf() < 0.1:                                     # in a hurry
+		speed = randf_range(820.0, 1300.0)
+	var car := TextureRect.new()
+	car.texture = art
+	car.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	car.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	car.size = Vector2(wide, tall)
+	car.flip_h = way < 0.0                                # the pictures fly to the right
+	car.modulate = Color(1, 1, 1, 1).lerp(Color(0.74, 0.86, 0.96, 0.8), 1.0 - depth)
+	var y := randf_range(float(band[0]), float(band[1])) - tall * 0.5
+	var x := randf_range(0.0, 1920.0) if anywhere else (-wide - 20.0 if way > 0.0 else 1940.0)
+	car.position = Vector2(x, y)
+	_traffic.add_child(car)
+	var before := 0                                       # far ones are drawn first
+	for other in _cars:
+		if float(other["depth"]) < depth:
+			before += 1
+	_traffic.move_child(car, before)
+	_cars.insert(before, {"node": car, "way": way, "speed": speed, "depth": depth, "y": y,
+						  "bob": randf_range(1.0, 4.0) * depth, "rate": randf_range(0.8, 2.2), "phase": randf() * TAU})
+
+
+func _traffic_tick(delta: float) -> void:
+	if _traffic == null:
+		return
+	_next_car -= delta
+	if _next_car <= 0.0 and _cars.size() < 11:
+		_car()
+		_next_car = randf_range(0.35, 1.8)
+	for n in range(_cars.size() - 1, -1, -1):
+		var car: Dictionary = _cars[n]
+		var node: TextureRect = car["node"]
+		node.position.x += float(car["speed"]) * float(car["way"]) * delta
+		node.position.y = float(car["y"]) + sin(_time * float(car["rate"]) + float(car["phase"])) * float(car["bob"])
+		if node.position.x > 1980.0 or node.position.x < -node.size.x - 60.0:
+			node.queue_free()
+			_cars.remove_at(n)
 
 
 ## The supers, in the left panel: what has been hit of what it takes, as a bar filling; a running one in gold,
@@ -619,16 +878,19 @@ func _strip(state: String, together: String) -> void:
 			row["most"] = max(int(row["most"]), left)
 			row["name"].text = "%s  10X" % f[0]
 			row["worth"].text = "0:%02d" % left
-			row["fill"].size.x = 390.0 * left / float(row["most"])
+			row["fill"].size.x = WIDE * left / float(row["most"])
 		else:
 			row["most"] = 1
 			row["name"].text = f[1]
 			row["worth"].text = "%d / %d" % [int(f[2]), int(f[3])]
-			row["fill"].size.x = 390.0 * clampf(int(f[2]) / float(max(1, int(f[3]))), 0.0, 1.0)
+			row["fill"].size.x = WIDE * clampf(int(f[2]) / float(max(1, int(f[3]))), 0.0, 1.0)
 		var color := GLASS_UP if running else CREAM
 		row["name"].add_theme_color_override("font_color", color)
 		row["worth"].add_theme_color_override("font_color", color if running else DIM_TEXT)
 		row["fill"].color = GLASS_UP if running else TEAL
+		if not running and row["worth"].text != str(row.get("shown", "")) and int(f[2]) > 0:
+			_event("George", 0.25, TEAL)                 # one more counted: the panel's lamps blink
+		row["shown"] = row["worth"].text
 		if running and not row["on"]:                    # it has just started: the row jumps
 			row["row"].pivot_offset = row["row"].size / 2.0
 			_pop(row["row"], 1.12, 0.6)

@@ -72,6 +72,41 @@ pieces:
       cream body with a clear glass bubble dome on top, short tail fin, nobody inside
     picked: 2
 
+  # more traffic for the sky, each with people in it as plain black silhouettes (never the show's characters)
+  car_family:
+    size: [768, 512]
+    seeds: [1, 2, 3, 4]
+    picked: 2            # cut out by tools/media/scratch/cut_cars.py
+    subject: >-
+      a long family flying saucer car seen exactly from the side, flying to the right, smooth teal and cream body
+      with one long clear glass bubble canopy on top, inside the canopy the solid black silhouettes of four seated
+      people in two rows, plain black shapes with no faces, two short tail fins
+  car_sport:
+    size: [768, 512]
+    seeds: [1, 2, 3, 4]
+    picked: 2            # cut out by tools/media/scratch/cut_cars.py
+    subject: >-
+      a low sleek sports flying saucer car seen exactly from the side, flying to the right, pointed nose, coral red
+      body with a cream stripe, a small clear glass bubble dome, inside the dome the solid black silhouette of one
+      driver leaning forward, a plain black shape with no face, one tall swept tail fin, a small jet flame behind
+  car_bus:
+    size: [1024, 512]
+    seeds: [1, 2, 3, 4]
+    picked: 2            # cut out by tools/media/scratch/cut_cars.py
+    subject: >-
+      a long rounded flying sky bus seen exactly from the side, flying to the right, mustard yellow and cream body,
+      one row of six round windows along its side, in every window the solid black silhouette of the head and
+      shoulders of a passenger, plain black shapes with no faces, a glass bubble cab at the front with the black
+      silhouette of a driver
+  car_scooter:
+    size: [640, 512]
+    seeds: [1, 2, 3, 4]
+    picked: 1            # cut out by tools/media/scratch/cut_cars.py
+    subject: >-
+      a tiny one seat flying scooter pod seen exactly from the side, flying to the right, mint green and cream egg
+      shaped body, a round clear glass bubble over the seat, inside the bubble the solid black silhouette of one
+      rider sitting upright, a plain black shape with no face, a small propeller ring underneath
+
 # not props: made with their own words
 backdrops:
   sky:

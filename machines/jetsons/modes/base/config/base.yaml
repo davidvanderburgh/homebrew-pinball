@@ -80,8 +80,6 @@ mode_settings:
          events: [s_spinner_left_active, s_spinner_right_active]}
       - {id: pops, name: SUPER POPS, things: POPS, need: 30, worth: 1000,
          events: [s_pop_left_active, s_pop_right_active, s_pop_lower_active]}
-      - {id: targets, name: SUPER TARGETS, things: TARGETS, need: 12, worth: 1000,
-         events: [s_target_g1_active, s_target_e1_active, s_target_o_active, s_target_r_active, s_target_g2_active, s_target_e2_active]}
     # An orbit shot can spin both spinners. While both are going, every turn is worth three times as much,
     # and thirty times in Super Spinners.
     together:

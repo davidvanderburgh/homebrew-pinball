@@ -189,12 +189,25 @@ function Install-Media {
     }
 }
 
+function Import-Art {
+    # Godot needs two passes over a project it has never seen before its add-on loads cleanly.
+    # The game's start does one, so the first install does one here.
+    $project = Join-Path $App "machines\$Game"
+    if (Test-Path (Join-Path $project ".godot\imported")) { return }
+    Say "Getting the game's pictures ready..."
+    New-Item -ItemType Directory -Force $Tmp | Out-Null
+    Start-Process -FilePath (Join-Path $Root ("godot\" + $Godot.Exe)) -Wait -WindowStyle Hidden `
+        -ArgumentList "--headless", "--import", "--path", ('"' + $project + '"') `
+        -RedirectStandardOutput (Join-Path $Tmp "import.out") -RedirectStandardError (Join-Path $Tmp "import.err")
+}
+
 try {
     $changed = Update-Code
     Install-Tools
     Install-Python
     Install-Addon
     Install-Media
+    Import-Art
 } catch {
     Say ""
     Say ("Stopped: " + $_.Exception.Message)

@@ -303,12 +303,13 @@ class TestCoop(EpisodeCase):
         self.home()
         self.machine.pincore_skill_off = True
         if coop:
-            self.hit_switch_and_run("s_flipper_left", 0.1)                   # both flippers held as the game starts
-            self.hit_switch_and_run("s_flipper_right", 0.1)
+            self.hit_switch_and_run("s_flipper_left", 0.1)                   # both flippers held: the game menu
+            self.hit_switch_and_run("s_flipper_right", 1.7)
+            self.release_switch_and_run("s_flipper_left", 0.1)
+            self.release_switch_and_run("s_flipper_right", 0.1)
+            self.tap("s_flipper_right", 0.1)                                 # the second kind of game: CO-OP
         self.hit_and_release_switch("s_start")
         self.advance_time_and_run(1)
-        self.release_switch_and_run("s_flipper_left", 0.1)
-        self.release_switch_and_run("s_flipper_right", 0.1)
         self.hit_and_release_switch("s_start")                               # a second player
         self.advance_time_and_run(4)
         self.assertEqual(2, self.machine.game.num_players)
@@ -360,8 +361,42 @@ class TestChallenge(EpisodeCase):
         self.release_switch_and_run("s_flipper_right", 0.1)
         return self.machine.variables.get_machine_var("pincore_challenge")
 
-    def test_both_flippers_held_in_attract_open_a_menu_of_every_mode(self):
+    def modes_list(self):
+        """From the game menu to the list of modes: CHALLENGE is the third kind, and start opens it."""
+        self.tap("s_flipper_right", 0.1)
+        self.tap("s_flipper_right", 0.1)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(0.5)
+        self.assertIsNone(self.machine.game)                                 # no game yet: only the list
+        return self.machine.variables.get_machine_var("pincore_challenge")
+
+    def test_both_flippers_held_in_attract_open_the_game_menu(self):
         menu = self.open_menu()
+        at, cards = menu.split("|", 1)
+        self.assertEqual("0", at)
+        self.assertEqual(["NORMAL GAME", "CO-OP", "CHALLENGE"], [c.split("|")[0].split(":")[1] for c in cards.split(";")])
+        self.assertTrue(self.machine.variables.get_machine_var("pincore_challenge_title").startswith("Choose a game|"))
+        self.hit_and_release_switch("s_start")                               # NORMAL GAME: an ordinary game
+        self.advance_time_and_run(2)
+        self.assertEqual(3, self.machine.game.balls_per_game)
+        self.assertEqual(0, self.player["coop"])
+        self.assertEqual(0, self.player["challenge"])
+        self.hit_and_release_switch("s_start")                               # and others can join
+        self.advance_time_and_run(1)
+        self.assertEqual(2, self.machine.game.num_players)
+
+    def test_both_flippers_in_the_list_of_modes_go_back_to_the_game_menu(self):
+        self.open_menu()
+        self.modes_list()
+        self.hit_switch_and_run("s_flipper_left", 0.1)
+        self.hit_switch_and_run("s_flipper_right", 0.1)
+        self.release_switch_and_run("s_flipper_left", 0.1)
+        self.release_switch_and_run("s_flipper_right", 0.1)
+        self.assertEqual(3, len(self.machine.variables.get_machine_var("pincore_challenge").split(";")))
+
+    def test_challenge_in_the_game_menu_opens_a_list_of_every_mode(self):
+        self.open_menu()
+        menu = self.modes_list()
         at, cards = menu.split("|", 1)
         self.assertEqual("0", at)
         cards = cards.split(";")
@@ -376,6 +411,7 @@ class TestChallenge(EpisodeCase):
 
     def test_a_challenge_is_one_mode_on_one_ball_with_its_own_board(self):
         self.open_menu()
+        self.modes_list()
         for _ in range(3):
             self.tap("s_flipper_right", 0.1)                                 # the fourth: Driving Lesson
         self.hit_and_release_switch("s_start")
@@ -413,6 +449,7 @@ class TestChallenge(EpisodeCase):
 
     def test_a_multiball_can_be_played_as_a_challenge(self):
         self.open_menu()
+        self.modes_list()
         for _ in range(2):
             self.tap("s_flipper_left", 0.1)                                  # back two: Jet Screamer Live
         self.hit_and_release_switch("s_start")

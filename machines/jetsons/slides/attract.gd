@@ -22,13 +22,14 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _game_display == null and ResourceLoader.load_threaded_get_status("res://slides/base.tscn") == ResourceLoader.THREAD_LOAD_LOADED:
 		_game_display = ResourceLoader.load_threaded_get("res://slides/base.tscn")     # kept, so the game finds it loaded
-	# both flippers held: the challenge menu takes the television (core/pincore/challenge.py)
+	# both flippers held: the game menu takes the television (core/pincore/challenge.py)
 	var challenge := str(MPF.game.machine_vars.get("pincore_challenge", ""))
 	$View/TV/Menu.visible = challenge != ""
 	if challenge != "":
 		var cut := challenge.find("|")
-		$View/TV/Menu.show_list(challenge.substr(cut + 1), int(challenge.substr(0, cut)), "Challenge",
-				"FLIPPERS CHOOSE  -  START PLAYS IT  -  ONE BALL")
+		var heading := str(MPF.game.machine_vars.get("pincore_challenge_title", "Choose a game|")).split("|")
+		$View/TV/Menu.show_list(challenge.substr(cut + 1), int(challenge.substr(0, cut)), heading[0],
+				heading[1] if heading.size() > 1 else "")
 		$View/TV/Boards.visible = false
 		return
 	var vars: Dictionary = MPF.game.machine_vars

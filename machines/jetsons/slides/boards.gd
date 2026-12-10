@@ -133,8 +133,8 @@ func _read(records: String) -> void:
 	_pages.append(["How to play", [
 		["START", "", "PLAY A GAME"],
 		["LEFT FLIPPER + START", "", "PLAY AS A SAVED PLAYER"],
-		["BOTH FLIPPERS + START", "", "CO-OP: SHARE ONE SEASON"],
-		["HOLD BOTH FLIPPERS", "", "CHALLENGE: ONE MODE, ONE BALL"],
+		["HOLD BOTH FLIPPERS", "", "CHOOSE THE GAME:"],
+		["", "", "NORMAL, CO-OP OR A CHALLENGE"],
 		["A FLIPPER", "", "THE NEXT SCREEN"]]])
 	var guide = JSON.parse_string(_guide)
 	if typeof(guide) == TYPE_DICTIONARY:

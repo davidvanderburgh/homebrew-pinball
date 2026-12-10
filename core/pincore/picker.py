@@ -53,8 +53,8 @@ and uses this class as its code. Then, for each player:
     ball (the `again` lamp is on while one is owed). Player values extra_lit and extra_count;
   - for the display, locks_note says what the next multiball still needs (a multiball opens by
     locking balls: pincore.stages.park), so a player with no locks to make knows how to earn them;
-  - CO-OP: with the operator setting "Co-op play" on, or both flippers held
-    as the first ball is served, the players of a game share one season:
+  - CO-OP: with the operator setting "Co-op play" on, or CO-OP chosen from the game menu
+    (pincore.challenge: both flippers held in attract), the players of a game share one season:
     episodes won, wizard modes played and the episode in progress (with its
     stage and value) pass from each player's ball to the next player's. Only
     the first player chooses an episode. Scores stay each player's own.
@@ -162,7 +162,7 @@ class Picker(Mode):
             except Exception:           # no such setting in this machine
                 wanted = False
             self._coop_game = game
-            self._coop_on = (wanted or (self._held(1) and self._held(-1))) and not self._challenge()
+            self._coop_on = (wanted or self.machine.pincore_challenge.coop(game)) and not self._challenge()
             self._shared = None
         return self._coop_on
 

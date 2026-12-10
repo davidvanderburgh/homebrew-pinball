@@ -54,6 +54,8 @@ var _times_label: Label = null  # "EPISODE PAYS 1.3X" under the GEORGE buttons
 var _mysteries := ""            # "player:mysteries collected" when last looked
 var _reel: PackedStringArray = []       # the names the mystery spins through
 var _reel_end: PackedStringArray = []   # and the award it lands on: name, line
+var _coop_badge: Panel = null    # the sign a co-op game wears
+var _coop_words: Label = null
 var _reel_at := -1.0            # seconds into the spin, or -1 when there is none
 var _slot: Control = null       # the slot machine's reel, over the television's picture
 var _slot_rows: Array = []      # the seven names on show
@@ -319,10 +321,44 @@ func _read() -> void:
 		news = "MYSTERY IS LIT: THE SAUCER"
 	_strip(str(p.get("supers", "")), news)
 	_mystery(p)
+	_coop_sign(int(p.get("coop", 0)) == 1)
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
 		$View/Now/Head.text = "NOW SHOWING  -  CHALLENGE"
+
+
+## A co-op game says so: a gold sign over the television, with the whole table's score.
+func _coop_sign(on: bool) -> void:
+	if _coop_badge == null:
+		if not on:
+			return
+		_coop_badge = Panel.new()
+		var look := StyleBoxFlat.new()
+		look.bg_color = Color(1.0, 0.86, 0.3)
+		look.set_corner_radius_all(24)
+		look.set_border_width_all(4)
+		look.border_color = NAVY
+		_coop_badge.add_theme_stylebox_override("panel", look)
+		_coop_badge.size = Vector2(520.0, 50.0)
+		_coop_badge.position = Vector2(960.0 - 260.0, 6.0)
+		_coop_badge.pivot_offset = _coop_badge.size / 2.0
+		$View.add_child(_coop_badge)
+		_coop_words = Label.new()
+		_coop_words.add_theme_font_override("font", $View/TV/Card/Top.get_theme_font("font"))
+		_coop_words.add_theme_font_size_override("font_size", 30)
+		_coop_words.add_theme_color_override("font_color", NAVY)
+		_coop_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_coop_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_coop_words.size = _coop_badge.size
+		_coop_badge.add_child(_coop_words)
+		_pop(_coop_badge, 1.3, 0.6)
+	_coop_badge.visible = on
+	if on:
+		var team := 0
+		for player in MPF.game.players:
+			team += int(player.get("score", 0))
+		_coop_words.text = "CO-OP   -   TEAM  %s" % _commas(team)
 
 
 ## Ball locks, and the extra ball. A dome for each place a ball can be locked: lit while one is there. Under

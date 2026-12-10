@@ -292,7 +292,8 @@ Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
 <div class=two>
 <div><h2>Co-op</h2>
 <ul>
-<li>Hold <b>both flippers while pressing Start</b>, or turn on the operator setting "Co-op play".</li>
+<li>With no game on, <b>hold both flippers for a second and a half</b>: the game menu comes up. Step to <b>CO-OP</b> with a flipper and press Start. Other players join with Start as usual. (Or turn on the operator setting "Co-op play".)</li>
+<li>A gold CO-OP sign over the television shows the whole table's score while the game is on.</li>
 <li>Up to four players share one season: episodes won, multiballs played and the episode in progress pass from each player's ball to the next player's.</li>
 <li>Only the first player chooses an episode. Scores stay each player's own.</li>
 </ul></div>
@@ -312,7 +313,7 @@ Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
 <table>%(trophies)s</table></div>
 <div><h2>Challenge</h2>
 <ul>
-<li>With no game on, <b>hold both flippers for a second and a half</b>: a menu of every episode and multiball comes up.</li>
+<li>With no game on, <b>hold both flippers for a second and a half</b>: the game menu comes up. Step to <b>CHALLENGE</b> and press Start: a list of every episode and multiball comes up. Both flippers together go back.</li>
 <li>Flippers choose, <b>Start</b> plays it. One player, <b>one ball</b>, just that mode.</li>
 <li>When the mode is over the flippers go dead. The score of the ball goes on that mode's own challenge board.</li>
 </ul></div>

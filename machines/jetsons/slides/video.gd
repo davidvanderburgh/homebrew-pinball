@@ -206,6 +206,7 @@ func _finish(made_it: bool) -> void:
 		_title.text = "YOU MADE IT!\n%d STARS" % _stars
 	else:
 		_title.text = "CRASH!\n%d STARS" % _stars
+		MPF.server.send_event("video_crash")              # at once, so the game can make the noise
 		_mine.modulate = Color(1.0, 0.45, 0.4)
 		var spin := create_tween().set_parallel(true)
 		spin.tween_property(_mine, "rotation", 5.0, 0.9)

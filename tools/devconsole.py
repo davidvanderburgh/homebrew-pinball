@@ -131,6 +131,21 @@ def labels(game):
     return {name: (spec or {}).get("label") or name for name, spec in switches.items()}
 
 
+def starts(game):
+    """What the Modes tab can start with one press: [[group, [[label, mode], ...]], ...], from the game's base mode."""
+    path = ROOT / "machines" / game / "modes" / "base" / "config" / "base.yaml"
+    try:
+        settings = YAML(typ="safe").load(path.read_text(encoding="utf-8")).get("mode_settings") or {}
+    except (OSError, AttributeError):
+        return []
+    name = lambda mode: mode.replace("_", " ").title()
+    groups = [["Episodes", [["%s: %s" % (e["who"].title(), name(m)), m] for e in settings.get("episodes") or [] for m in e["modes"]]],
+              ["Multiballs", [[name(w["mode"]), w["mode"]] for w in settings.get("wizards") or []]]]
+    if (settings.get("mystery") or {}).get("video"):
+        groups.append(["Video mode", [["Rush Hour", "video"]]])
+    return [g for g in groups if g[1]]
+
+
 def _kind(field, name):
     """How the page treats a switch: its `by` on the drawing, or cabinet."""
     spot = (field.map.get("switches") or {}).get(name)
@@ -163,7 +178,7 @@ def layout(field, game):
             "door_switch": door["name"] if door else "", "keys": board,
             "coils": [{"name": name, "at": spot["at"], "label": field.coil_names.get(name, name)}
                       for name, spot in (field.map.get("coils") or {}).items()],
-            "version": version()}
+            "starts": starts(game), "version": version()}
 
 
 def balls(field):
@@ -356,6 +371,9 @@ def act(field, what, query):
         log.send("set_machine_var", name="master_volume", value=level / 100.0, persist=True)
     elif what == "mute":
         log.send("set_machine_var", name="pincore_mute", value=1 if name == "1" else 0, persist=True)
+    elif what == "start":                   # a Start button on the Modes tab: pincore.devtools does it
+        log.send("trigger", name="dev_start", mode=name)
+        log.add("sent", name, "started from the console")
     elif what == "coil":                    # a click on its square: pincore.devtools pulses it
         if name in field.coil_names:
             log.send("trigger", name="dev_coil_pulse", coil=name)
@@ -468,6 +486,7 @@ input.sel { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); b
 .kp-svc .o.made { border-color: #ffd400 !important; }
 .kp-svc .cap { font: 10.5px var(--mono); }
 .kp-svc .ks { font: 10.5px var(--mono); color: var(--key); }
+.starts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .kp-ball { font: 12.5px var(--mono); color: #e8e8ea; }
 .kp-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .kp-btns .btn { background: #33507a; border-color: #456ba1; color: #eaf2ff; }
@@ -528,7 +547,7 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
     <input class="sel" type="text" id="post" placeholder="post an event by name" size="22"><button class="btn sm primary" id="send">Post</button>
    </div>
    <div class="pane on" id="log"></div>
-   <div class="pane" id="modes"></div>
+   <div class="pane" id="modes"><div id="starts"></div><div class="kp-group">RUNNING NOW</div><div id="running"></div></div>
    <div class="pane" id="values"></div>
    <div class="pane" id="machine"></div>
   </div>
@@ -567,6 +586,22 @@ const SVC = [{key: "BACKSPACE", sub: "BACK", glyph: "", fill: "#1f9d4e", ring: "
              {key: "LEFT", sub: "< -", glyph: "-", fill: "#d43535", ring: "#7a1717", fg: "#ffffff", keys: "-"},
              {key: "RIGHT", sub: "+ >", glyph: "+", fill: "#d43535", ring: "#7a1717", fg: "#ffffff", keys: "="},
              {key: "ENTER", sub: "SELECT", glyph: "", fill: "#1c1c1c", ring: "#777", fg: "#d8d8d8", keys: "Enter"}];
+// The Modes tab: a button for every episode, every multiball and the video mode. One press starts it, a game and
+// a launched ball included if nobody is playing.
+function buildStarts() {
+  const root = $("starts"); root.innerHTML = "";
+  for (const [group, items] of L.starts || []) {
+    root.append(el("div", "kp-group", "START: " + group.toUpperCase()));
+    const box = el("div", "starts");
+    for (const [label, mode] of items) {
+      const b = el("button", "btn sm", label);
+      b.title = "Starts it now. With no game on, a game is started and its ball launched first.";
+      b.onclick = () => { api("start", mode); b.blur(); };
+      box.append(b);
+    }
+    root.append(box);
+  }
+}
 function btn(label, fn) { const b = el("button", "btn", label); b.onclick = () => { fn(); b.blur(); }; return b; }
 function build() {
   const root = $("panel"); root.innerHTML = "";
@@ -756,12 +791,12 @@ async function tick() {
     log.appendChild(frag);
     while (log.childElementCount > 1500) log.removeChild(log.firstChild);
     if ($("follow").checked) log.scrollTop = log.scrollHeight;
-    $("modes").innerHTML = "<table>" + (s.modes || []).slice().sort((a, b) => b[1] - a[1]).map(m => `<tr><td>${esc(m[0])}</td><td class="v">priority ${m[1]}</td></tr>`).join("") + "</table>";
+    $("running").innerHTML = "<table>" + (s.modes || []).slice().sort((a, b) => b[1] - a[1]).map(m => `<tr><td>${esc(m[0])}</td><td class="v">priority ${m[1]}</td></tr>`).join("") + "</table>";
     table($("values"), s.values || {}, last); table($("machine"), s.machine || {}, lastM);
   }
   setTimeout(tick, 200);
 }
 get("/layout").then(l => { L = l; document.title = l.title || "virtual playfield"; $("name").textContent = "The " + l.game + " dev console";
-  $("version").textContent = l.version ? "version " + l.version : ""; build(); tick(); });
+  $("version").textContent = l.version ? "version " + l.version : ""; build(); buildStarts(); tick(); });
 </script></body></html>
 """

@@ -13,6 +13,7 @@ sound_player:
   play_music_bed_6: {music_bed_6: {bus: music, loops: -1}}
   play_music_bed_7: {music_bed_7: {bus: music, loops: -1}}
   play_music_alt_1: {music_alt_1: {bus: music, loops: -1}}
+  play_music_video: {music_video: {bus: music, loops: -1}}
   play_hit_1: {hit_1: {bus: effects}}
   play_hit_2: {hit_2: {bus: effects}}
   play_hit_3: {hit_3: {bus: effects}}
@@ -71,6 +72,10 @@ sound_player:
   play_pop_alt_3: {pop_alt_3: {bus: effects}}
   play_sling_alt_1: {sling_alt_1: {bus: effects}}
   play_sling_alt_2: {sling_alt_2: {bus: effects}}
+  play_video_star_1: {video_star_1: {bus: effects}}
+  play_video_move_1: {video_move_1: {bus: effects}}
+  play_video_crash_1: {video_crash_1: {bus: effects}}
+  play_video_win_1: {video_win_1: {bus: effects}}
   play_scoop_1: {scoop_1: {bus: effects}}
   play_scoop_2: {scoop_2: {bus: effects}}
   play_stage_1: {stage_1: {bus: effects}}
@@ -179,5 +184,6 @@ sound_player:
     music_bed_6: {action: stop, bus: music}
     music_bed_7: {action: stop, bus: music}
     music_alt_1: {action: stop, bus: music}
+    music_video: {action: stop, bus: music}
   attract_music_off:
     music_attract: {action: stop, bus: music}

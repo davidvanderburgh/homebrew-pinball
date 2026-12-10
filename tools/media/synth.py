@@ -16,6 +16,11 @@ sounds.yaml asks for one with `made: [kind, step, steps]`, and tools/media/sound
             2 a bonk (a hollow knock with a squeak after it), 3 a slide whistle going up. `steps` picks a pitch.
     elevator  twenty seconds of music to be put on hold to, and it loops: soft chords, a walking bass, a shaker
             and a tune that goes nowhere in particular.
+    video   the video mode's effects, in the square waves of an old arcade cabinet: 1 a star (two quick notes
+            up), 2 changing lane (a short swish), 3 a crash (a burst of noise over a note falling away),
+            4 getting through (a run up a chord).
+    arcade  the video mode's music: fourteen seconds that loop, a square-wave tune over a bouncing bass and a
+            tick of noise on every beat.
     duo     what joins each turn while two spinners are going at once: the same step a fifth higher, two
             voices a hair apart so it beats and glitters, and longer. With the spin under it, it is a chord.
     stack   the moment the second spinner joins: six quick bells running up the scale over a rising rush of air.
@@ -202,6 +207,76 @@ def elevator(step, steps, path):
     return _write(out, path)
 
 
+def _square(phase, soft=0.25):
+    """A square wave with its corners taken off, so it buzzes without hurting."""
+    return max(-1.0, min(1.0, math.sin(phase) / soft))
+
+
+def video(step, steps, path):
+    rng = random.Random(70 + step)
+    count = int(RATE * {1: 0.16, 2: 0.12, 3: 0.75, 4: 0.6}[step])
+    out, phase, low = [], 0.0, 0.0
+    for n in range(count):
+        t = n / RATE
+        if step == 1:
+            freq, amp = (988.0 if t < 0.06 else 1319.0), math.exp(-max(0.0, t - 0.06) * 18.0)
+        elif step == 2:
+            freq, amp = 300.0 + 2600.0 * t, 0.0
+        elif step == 3:
+            freq, amp = 330.0 * math.exp(-t * 3.2), math.exp(-t * 3.0)
+        else:
+            freq = (523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0)[min(5, int(t / 0.085))]
+            amp = min(1.0, (count / RATE - t) * 6.0)
+        phase += 2 * math.pi * freq / RATE
+        value = 0.5 * amp * _square(phase)
+        noise = rng.uniform(-1, 1)
+        if step == 2:                                       # the swish is all air, opening up
+            keep = 0.92 - 0.6 * (t / 0.12)
+            low = low * keep + noise * (1 - keep)
+            value = 0.9 * low * math.sin(math.pi * t / 0.12)
+        elif step == 3:
+            value += 0.8 * noise * math.exp(-t * 7.0)
+        out.append(value * min(1.0, n / 30.0) * min(1.0, (count - n) / 300.0))
+    return _write(out, path)
+
+
+def arcade(step, steps, path):
+    beat = 60.0 / 136.0
+    bass = (130.8, 130.8, 196.0, 196.0, 220.0, 220.0, 174.6, 196.0)                 # a bar each: C C G G A A F G
+    tune = (523.3, 659.3, 784.0, 659.3, 523.3, 659.3, 784.0, 1046.5, 784.0, 659.3, 587.3, 659.3, 784.0, 587.3, 493.9, 587.3,
+            440.0, 523.3, 659.3, 523.3, 440.0, 523.3, 659.3, 880.0, 698.5, 587.3, 523.3, 440.0, 493.9, 587.3, 784.0, 0)     # eighth notes
+    count = int(RATE * beat * 4 * len(bass))
+    out = [0.0] * count
+    rng = random.Random(21)
+
+    def note(start, long, freq, amp, soft):
+        first, last = int(start * RATE), min(count, int((start + long) * RATE))
+        for n in range(first, last):
+            t = (n - first) / RATE
+            env = min(1.0, t / 0.004) * min(1.0, (long - t) / 0.02) * math.exp(-t * 2.5)
+            out[n] += amp * env * _square(2 * math.pi * freq * t, soft)
+
+    for b, root in enumerate(bass):
+        for e in range(8):                                  # the bass bounces between the note and its octave
+            note((b * 4 + e / 2.0) * beat, beat * 0.45, root * (2.0 if e % 2 else 1.0) / 2.0, 0.30, 0.5)
+        for q in range(4):                                  # a tick on every beat, a louder one on two and four
+            first = int((b * 4 + q) * beat * RATE)
+            last = 0.0
+            for n in range(first, min(count, first + int(0.04 * RATE))):
+                t = (n - first) / RATE
+                noise = rng.uniform(-1, 1)
+                out[n] += (0.16 if q % 2 else 0.07) * math.exp(-t * 90) * (noise - last)
+                last = noise
+    for e, freq in enumerate(tune * 2):
+        if freq:
+            note(e / 2.0 * beat, beat * 0.46, freq, 0.22, 0.3)
+    fade = int(0.01 * RATE)
+    for n in range(fade):
+        out[n] *= n / fade
+        out[count - 1 - n] *= n / fade
+    return _write(out, path)
+
+
 def duo(step, steps, path):
     semis = SCALE[(step - 1) % 5] + 12 * ((step - 1) // 5)
     f0 = 740.0 * 2 ** ((semis + 7) / 12.0)                  # a fifth over the spin's own note
@@ -239,7 +314,7 @@ def stack(step, steps, path):
     return _write(out, path)
 
 
-MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt, "menu": menu, "boing": boing, "elevator": elevator}
+MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt, "menu": menu, "boing": boing, "elevator": elevator, "video": video, "arcade": arcade}
 
 
 def make(spec, path):

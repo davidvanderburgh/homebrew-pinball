@@ -16,6 +16,7 @@ bcp:
       required: false
       exit_on_close: false
 
-# A click on a coil's square in the dev console fires it (pincore.devtools).
+# A click on a coil's square in the dev console fires it, and its Start buttons start any mode (pincore.devtools).
 custom_code:
   - pincore.devtools.DevCoils
+  - pincore.devtools.DevStart

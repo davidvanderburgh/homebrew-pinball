@@ -25,6 +25,8 @@ music:
   music_bed_7:        {stock: SFX/_FZ/ZWZ.wav}
   # the mystery award ELEVATOR MUSIC, made from scratch (tools/media/synth.py)
   music_alt_1:        {made: [elevator, 1, 1]}
+  # the video mode's own, made from scratch
+  music_video:        {made: [arcade, 1, 1]}
 
 effects:
   # a target or a shot: eight different ones, never the same twice running
@@ -95,6 +97,11 @@ effects:
   pop_alt_3:          {made: [boing, 2, 3]}
   sling_alt_1:        {made: [boing, 3, 2]}
   sling_alt_2:        {made: [boing, 3, 3]}
+  # the video mode (core/pincore/mystery.py): a star, changing lane, a crash, getting through
+  video_star_1:       {made: [video, 1, 4]}
+  video_move_1:       {made: [video, 2, 4]}
+  video_crash_1:      {made: [video, 3, 4]}
+  video_win_1:        {made: [video, 4, 4]}
   scoop_1:            {stock: SFX/_FS/SC0.wav}
   scoop_2:            {stock: SFX/_FS/SC1.wav}
   stage_1:            {stock: SFX/_FR/RUN.wav}

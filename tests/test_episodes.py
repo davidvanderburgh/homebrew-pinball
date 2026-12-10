@@ -1144,3 +1144,31 @@ class TestLanesMysteryAndVideo(EpisodeCase):
         self.advance_time_and_run(40)
         self.assertEqual(0, self.player["video_on"])
         self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)
+
+
+class TestDevStart(EpisodeCase):
+    """The dev console's Start buttons: any mode with one press, a game and a launched ball included."""
+
+    def setUp(self):
+        super().setUp()
+        import sys
+        sys.path.insert(0, self.machine.machine_path)
+        from pincore.devtools import DevStart
+        DevStart(self.machine, "dev_start")
+
+    def test_with_nobody_playing_it_starts_a_game_launches_and_starts_the_mode(self):
+        self.assertIsNone(self.machine.game)
+        self.post_event_with_params("dev_start", mode="rivals")
+        self.advance_time_and_run(20)
+        self.assertIsNotNone(self.machine.game)
+        self.assertEqual("SPACELY VS COGSWELL", self.player["episode_title"])
+        self.assertEqual(3, self.machine.game.balls_in_play)
+
+    def test_in_a_game_it_swaps_to_the_mode_and_the_video_mode_starts_too(self):
+        self.begin(1)
+        self.post_event_with_params("dev_start", mode="concert")
+        self.advance_time_and_run(2)
+        self.assertEqual("THE BIG CONCERT", self.player["episode_title"])
+        self.post_event_with_params("dev_start", mode="video")
+        self.advance_time_and_run(1)
+        self.assertEqual(1, self.player["video_on"])

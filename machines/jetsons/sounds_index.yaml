@@ -70,6 +70,10 @@ stage_1: 3.92
 stage_2: 4.50
 stage_3: 3.76
 tilt_1: 1.50
+video_crash_1: 0.75
+video_move_1: 0.12
+video_star_1: 0.16
+video_win_1: 0.60
 warn_1: 0.46
 music_alt_1: 18.50
 music_attract: 49.50
@@ -82,6 +86,7 @@ music_bed_6: 347.90
 music_bed_7: 127.60
 music_main: 300.10
 music_ready: 57.20
+music_video: 14.20
 astro_1: 1.71
 astro_2: 2.27
 astro_3: 2.37

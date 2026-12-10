@@ -37,7 +37,9 @@ the awards and lands on one, drawn by weight. Then the award happens.
 
 VIDEO MODE. The display plays it and says how it went; this keeps the score and lets the ball go.
   player value video_on is 1 while it runs, video_lane is where the player's car is (0 top), moved by the flippers.
-  The display posts video_star (one collected) and video_done (success=1 for getting through).
+  The display posts video_star (one collected), video_crash, and video_done (success=1 for getting through).
+  It has its own music (`video: {music: music_video}`) and effects (the groups video_star, video_move,
+  video_crash, video_win); the running episode's music comes back afterwards.
   With no word from the display it ends by itself.
 
 To try an award: post mystery_next_<kind> (the dev console's event box). It lights the mystery, and the next
@@ -112,6 +114,7 @@ class Mystery:
         mode.add_mode_event_handler("player_score", self._scored)
         mode.add_mode_event_handler("video_star", self._video_star)
         mode.add_mode_event_handler("video_done", self._video_done)
+        mode.add_mode_event_handler("video_crash", lambda **kwargs: fx(mode.machine, "video_crash"))
         for by, event in mode._flippers.items():
             mode.add_mode_event_handler(event, self._video_move, by=by)
         self._forced = None
@@ -280,17 +283,22 @@ class Mystery:
         self.player["video_lane"] = 1
         self.player["video_stars"] = 0
         self.player["video_on"] = 1
+        self.mode.machine.events.post("play_" + str(video.get("music", "music_video")))
         self.mode.machine.events.post("video_mode_started")
         self.mode.delay.reset(name="mystery_video", ms=int(video.get("longest", 32)) * 1000, callback=self._video_done)
 
     def _video_move(self, by, **kwargs):
         if self.player["video_on"] == 1:
             lanes = int((self.settings.get("video") or {}).get("lanes", 3))
-            self.player["video_lane"] = max(0, min(lanes - 1, (self.player["video_lane"] or 0) + by))
+            was = self.player["video_lane"] or 0
+            self.player["video_lane"] = max(0, min(lanes - 1, was + by))
+            if self.player["video_lane"] != was:
+                fx(self.mode.machine, "video_move")
 
     def _video_star(self, **kwargs):
         if self.player["video_on"] == 1:
             self.player["video_stars"] = (self.player["video_stars"] or 0) + 1
+            fx(self.mode.machine, "video_star")
             self.player["score"] += int((self.settings.get("video") or {}).get("star", 250000))
 
     def _video_done(self, success=0, **kwargs):
@@ -300,6 +308,9 @@ class Mystery:
         self.player["video_on"] = 0
         if int(success or 0) == 1:
             self.player["score"] += int((self.settings.get("video") or {}).get("finish", 3000000))
-            fx(self.mode.machine, "jackpot")
+            fx(self.mode.machine, "video_win")
+        running = self.mode._running()                      # the music that was on comes back
+        music = getattr(self.mode.machine.modes[running], "music", "") if running else ""
+        self.mode.machine.events.post("play_" + (music or str((self.settings.get("video") or {}).get("after", "music_main"))))
         self.mode.machine.events.post("video_mode_ended", success=int(success or 0), stars=self.player["video_stars"] or 0)
         self.mode.machine.events.post("mystery_release")

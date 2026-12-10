@@ -73,6 +73,14 @@ pieces:
     picked: 2
 
   # more traffic for the sky, each with people in it as plain black silhouettes (never the show's characters)
+  car_red:              # the first car again, with people in it
+    size: [768, 512]
+    seeds: [1, 2, 3, 4]
+    picked: 2            # cut out by tools/media/scratch/cut_cars.py, which turns its teal body red
+    subject: >-
+      a small flying saucer car seen exactly from the side, flying to the right, flat boomerang shaped coral red and
+      cream body with a clear glass bubble dome on top, inside the dome the solid black silhouettes of two seated
+      people, a driver and a passenger, plain black shapes with no faces, short tail fin
   car_family:
     size: [768, 512]
     seeds: [1, 2, 3, 4]

@@ -799,7 +799,7 @@ func _traffic_setup() -> void:
 	_traffic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$View.add_child(_traffic)
 	$View.move_child(_traffic, $View/Sky.get_index() + 1)
-	for file in ["car_family", "car_sport", "car_bus", "car_scooter", "car"]:       # the last has nobody in it: only if it is all there is
+	for file in ["car_family", "car_sport", "car_bus", "car_scooter", "car_red", "car"]:       # the last has nobody in it: only if it is all there is
 		if file == "car" and not _car_art.is_empty():
 			break
 		var path := "res://art/%s.png" % file

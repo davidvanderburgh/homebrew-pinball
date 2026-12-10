@@ -1,0 +1,122 @@
+# What is still open on the Jetsons conversion, for David and Ben to work through together.
+# tools/items.py writes docs/open/jetsons_open_items.html from this. Edit here, run it, push.
+#
+#   who     who can close it: Ben, David, or Both
+#   state   open, waiting (someone is on it), done
+#   what    the question or the job, in one line
+#   why     why it matters
+#   next    what to do about it
+#   answer  what was found or decided (for done items)
+
+updated: 2026-12-10
+
+groups:
+  - title: Parts still to buy
+    items:
+      - who: Ben
+        state: open
+        what: A 12 V supply big enough for the FAST boards
+        why: The machine's own supply gives 3 A at 12 V. FAST asks for 8 to 13 A for the boards, the LEDs and the PC.
+        next: Buy a Mean Well LRS-150-12 (12 V, 12.5 A), or tell David what you would rather use.
+      - who: Ben
+        state: open
+        what: The opto emitter board (FAST FP-AUX-040)
+        why: The trough, the trough jam and the scoop use optos. FAST's I/O boards read the receivers but do not power the emitter LEDs.
+        next: Add one to the next FAST order.
+      - who: Ben
+        state: open
+        what: Something to drive the Orbitty topper servo
+        why: The expansion board in the Starter Bundle is the 256-LED one (FP-EXP-0081). It has no servo header.
+        next: Add an FP-EXP-0071, or leave the topper still for now. Not urgent.
+      - who: Ben
+        state: open
+        what: Connector housings, pins and wire
+        why: No plug on the old harness fits a FAST board as it is. The wiring plan lists every housing and pin by part number and how many.
+        next: Order from the shopping list at the bottom of the wiring plan.
+      - who: Ben
+        state: open
+        what: Enough RGB LEDs for the inserts, the flashers and the general lighting
+        why: The game has 38 inserts and 2 flashers, and the old lamp matrix cannot be driven. The bundle comes with 50 insert LEDs and 10 for general lighting.
+        next: Count the general lighting lamps on the playfield and say how many there are.
+
+  - title: Power
+    items:
+      - who: Ben
+        state: open
+        what: Is the machine's 48 V supply the right kind, and does it still work?
+        why: It is a Mean Well SE-600-48, the right voltage. FAST wants a supply that limits current on an overload instead of shutting off, and that could not be confirmed from its data sheet. The machine also does not power on.
+        next: Test it on the bench. If it is dead or the wrong kind, the replacement is a Mean Well RSP-500-48.
+      - who: Ben
+        state: open
+        what: The mini PC's power brick, its voltage and plug
+        why: The PC can run from its own brick or from the FAST power board's 12 V output, depending on what it takes.
+        next: Read the label on the brick and say the voltage, the amps and the plug size.
+
+  - title: To check on the machine before cutting any wire
+    items:
+      - who: Ben
+        state: open
+        what: How many balls does it hold, 2 or 3?
+        why: The trough has three switches but the sources disagree. The game's multiballs are set for three.
+        next: Count them.
+      - who: Ben
+        state: open
+        what: Do the ramp, the two spinners and the scoop have switches of their own?
+        why: Spooky's switch chart lists none for the ramp or the spinners. The new game scores all of them, so any that are missing need a switch fitted.
+        next: Look under the playfield at each and say what is there.
+      - who: Ben
+        state: open
+        what: The wire colour on each coil of the first coil plug
+        why: Two sources for that plug disagree by one position.
+        next: Compare each orange-striped coil wire with the diagram in the wiring plan and note any that differ.
+      - who: Ben
+        state: open
+        what: Where the old control board sits, backbox or under the playfield
+        why: The FAST I/O boards go under the playfield. If the old board is in the backbox, the playfield harness is much longer than it needs to be.
+        next: Say where it is, with a photo if you can.
+      - who: Ben
+        state: open
+        what: How the insert lamps are mounted
+        why: FAST's insert LEDs need something to sit in under each insert.
+        next: A photo of the underside of a few inserts.
+
+  - title: The display and sound
+    items:
+      - who: Ben
+        state: open
+        what: The screen, its size and how much of it shows through the backglass opening
+        why: The game draws a 16:9 picture at 1920 by 1080. If part of the screen is hidden, the layout has to keep clear of it.
+        next: Measure the opening and say which screen you have in mind.
+      - who: Ben
+        state: open
+        what: A cable from the PC's headphone socket to the amplifier
+        why: The amp and speakers are being reused, and the PC is now the only sound source.
+        next: Check what input the amp has and get a matching cable.
+
+  - title: Software
+    items:
+      - who: David
+        state: waiting
+        what: Linux for the machine's own PC
+        why: The machine should boot straight into the game. So far everything has only run on Windows.
+        next: Being built now. Ben, leave Windows 11 on the mini PC for the moment, the installer on the site works on it today.
+      - who: Both
+        state: open
+        what: The order of the LEDs along each chain
+        why: The game's light numbers are placeholders until the chains are wired.
+        next: Once the LEDs are in, Ben lists them in order along each chain and David puts the numbers in.
+      - who: David
+        state: open
+        what: Voices for the callouts
+        why: The game picks its lines from the show by their wording, and they have not been listened to one by one.
+        next: Listen through and swap the ones that do not fit.
+      - who: Both
+        state: open
+        what: General lighting, keep the old 5 V strings or go RGB now
+        why: The game already tints the general lighting by episode, which only shows with RGB.
+        next: Decide once the number of lamps is known.
+      - who: Both
+        state: open
+        what: Play it and tune the numbers
+        why: The Supers (40 spinner turns, 30 pop bumper hits), the double rip, the GEORGE multiplier and the three scoop locks were all set without a real machine.
+        next: Play the dev mode and say what feels too easy or too hard.

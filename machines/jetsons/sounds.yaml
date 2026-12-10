@@ -53,6 +53,21 @@ effects:
   spin_10:           {made: [spin, 10, 12]}
   spin_11:           {made: [spin, 11, 12]}
   spin_12:           {made: [spin, 12, 12]}
+  # two spinners going at once (an orbit shot can spin both): each turn also plays the same step of this, a
+  # fifth higher, so the two make a chord; and stack_1 once, the moment the second one joins
+  duo_1:             {made: [duo, 1, 12]}
+  duo_2:             {made: [duo, 2, 12]}
+  duo_3:             {made: [duo, 3, 12]}
+  duo_4:             {made: [duo, 4, 12]}
+  duo_5:             {made: [duo, 5, 12]}
+  duo_6:             {made: [duo, 6, 12]}
+  duo_7:             {made: [duo, 7, 12]}
+  duo_8:             {made: [duo, 8, 12]}
+  duo_9:             {made: [duo, 9, 12]}
+  duo_10:            {made: [duo, 10, 12]}
+  duo_11:            {made: [duo, 11, 12]}
+  duo_12:            {made: [duo, 12, 12]}
+  stack_1:            {made: [stack, 1, 1]}
   scoop_1:            {stock: SFX/_FS/SC0.wav}
   scoop_2:            {stock: SFX/_FS/SC1.wav}
   stage_1:            {stock: SFX/_FR/RUN.wav}

@@ -154,10 +154,12 @@ event_player:
   s_sling_right_active:
     fx: {group: sling}
   # each turn of a spinner plays the next step up, so a rip climbs; a second's rest starts it at the bottom again
+  # with both spinners going at once (an orbit shot can spin both) every turn adds the same step of `duo`, a
+  # fifth higher, and `stack` plays once as the second one joins
   s_spinner_left_active:
-    climb: {group: spin}
+    climb: {group: spin, part: left, both: duo, joined: stack}
   s_spinner_right_active:
-    climb: {group: spin}
+    climb: {group: spin, part: right, both: duo, joined: stack}
   # the main music whenever no episode has its own
   mode_base_started{current_player.episode_on==0}: play_music_main
   all_episodes_won: play_music_main

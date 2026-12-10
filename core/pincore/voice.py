@@ -9,7 +9,8 @@ A game's sounds.yaml names its sounds; names ending _1, _2 ... are a group
                                 queues behind whatever is playing, and none is cut off
     fx(machine, "hit")          an effect: one of the group, straight away
     climb(machine, "spin")      the group in order, one step up each time and staying on the top one,
-                                starting again at the bottom after a second's rest: a spinner rip
+                                starting again at the bottom after a second's rest: a spinner rip.
+                                With two spinners feeding it at once it adds a second group on top
 
 go through each group like a shuffled deck, so nothing repeats until all of it
 has played. From config, post the events `say`, `fx` or `climb` with `group`.
@@ -83,19 +84,40 @@ def fx(machine, group):
     return _draw(machine, group)
 
 
-def climb(machine, group, rest=1.0):
-    """The next step up of `group` (its sounds in number order), or the first again after `rest` seconds of quiet."""
-    names = _groups(machine).get(group)
-    if not names:
+TOGETHER = 0.35      # seconds: two parts of a climb count as going at once if each sounded this recently
+
+
+def _ladder(machine, group):
+    names = _groups(machine).get(group) or []
+    return sorted(names, key=lambda name: int(name.rsplit("_", 1)[-1]) if name.rsplit("_", 1)[-1].isdigit() else 0)
+
+
+def climb(machine, group, rest=1.0, part="", both="", joined=""):
+    """The next step up of `group` (its sounds in number order), or the first again after `rest` seconds of quiet.
+
+    Several things can feed one climb, each naming its `part` (two spinners: left and right). While more
+    than one part is going at once, each step also plays the same step of the group `both`, and the
+    group `joined` plays once at the moment the second part comes in.
+    """
+    ladder = _ladder(machine, group)
+    if not ladder:
         return None
-    ladder = sorted(names, key=lambda name: int(name.rsplit("_", 1)[-1]) if name.rsplit("_", 1)[-1].isdigit() else 0)
-    state = machine.__dict__.setdefault("_pincore_sound_climbs", {})
+    state = machine.__dict__.setdefault("_pincore_sound_climbs", {}).setdefault(group, {"at": -1, "last": -99.0, "parts": {}, "joined": -99.0})
     now = machine.clock.get_time()
-    at, last = state.get(group, (-1, -99.0))
-    at = 0 if now - last > rest else min(at + 1, len(ladder) - 1)
-    state[group] = (at, now)
-    machine.events.post("play_" + ladder[at])
-    return ladder[at]
+    state["at"] = 0 if now - state["last"] > rest else min(state["at"] + 1, len(ladder) - 1)
+    state["last"] = now
+    machine.events.post("play_" + ladder[state["at"]])
+    if part:
+        state["parts"][part] = now
+        going = sum(1 for at in state["parts"].values() if now - at <= TOGETHER)
+        if going > 1:
+            if joined and now - state["joined"] > rest:           # the second one has just come in
+                fx(machine, joined)
+            state["joined"] = now
+            harmony = _ladder(machine, both)
+            if harmony:
+                machine.events.post("play_" + harmony[min(state["at"], len(harmony) - 1)])
+    return ladder[state["at"]]
 
 
 def listen(machine):
@@ -105,4 +127,5 @@ def listen(machine):
     machine._pincore_voice_listening = True
     machine.events.add_handler("say", lambda group="", gap=GAP, must=False, **kwargs: say(machine, group, float(gap), bool(must)))
     machine.events.add_handler("fx", lambda group="", **kwargs: fx(machine, group))
-    machine.events.add_handler("climb", lambda group="", rest=1.0, **kwargs: climb(machine, group, float(rest)))
+    machine.events.add_handler("climb", lambda group="", rest=1.0, part="", both="", joined="", **kwargs:
+                               climb(machine, group, float(rest), part, both, joined))

@@ -1,4 +1,16 @@
 # Written by tools/media/sounds.py: seconds each sound lasts. Do not edit.
+duo_1: 0.26
+duo_10: 0.26
+duo_11: 0.26
+duo_12: 0.26
+duo_2: 0.26
+duo_3: 0.26
+duo_4: 0.26
+duo_5: 0.26
+duo_6: 0.26
+duo_7: 0.26
+duo_8: 0.26
+duo_9: 0.26
 fanfare_1: 1.94
 hit_1: 0.47
 hit_2: 0.64
@@ -35,6 +47,7 @@ spin_6: 0.17
 spin_7: 0.17
 spin_8: 0.17
 spin_9: 0.17
+stack_1: 0.62
 stage_1: 3.92
 stage_2: 4.50
 stage_3: 3.76

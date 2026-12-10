@@ -37,6 +37,19 @@ sound_player:
   play_spin_10: {spin_10: {bus: effects}}
   play_spin_11: {spin_11: {bus: effects}}
   play_spin_12: {spin_12: {bus: effects}}
+  play_duo_1: {duo_1: {bus: effects}}
+  play_duo_2: {duo_2: {bus: effects}}
+  play_duo_3: {duo_3: {bus: effects}}
+  play_duo_4: {duo_4: {bus: effects}}
+  play_duo_5: {duo_5: {bus: effects}}
+  play_duo_6: {duo_6: {bus: effects}}
+  play_duo_7: {duo_7: {bus: effects}}
+  play_duo_8: {duo_8: {bus: effects}}
+  play_duo_9: {duo_9: {bus: effects}}
+  play_duo_10: {duo_10: {bus: effects}}
+  play_duo_11: {duo_11: {bus: effects}}
+  play_duo_12: {duo_12: {bus: effects}}
+  play_stack_1: {stack_1: {bus: effects}}
   play_scoop_1: {scoop_1: {bus: effects}}
   play_scoop_2: {scoop_2: {bus: effects}}
   play_stage_1: {stage_1: {bus: effects}}

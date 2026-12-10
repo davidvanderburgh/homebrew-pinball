@@ -839,3 +839,25 @@ class TestSpinnerSound(EpisodeCase):
         self.hit_and_release_switch("s_spinner_right")
         self.advance_time_and_run(0.05)
         self.assertEqual(1, played[-1])
+
+    def test_both_spinners_at_once_add_a_second_voice_and_a_flourish(self):
+        self.begin(0)
+        heard = []
+        for name in ["stack_1"] + ["duo_%d" % n for n in range(1, 13)]:
+            self.machine.events.add_handler("play_" + name, lambda name=name, **kwargs: heard.append(name))
+        for _ in range(4):                               # one spinner alone: nothing extra
+            self.hit_and_release_switch("s_spinner_left")
+            self.advance_time_and_run(0.05)
+        self.assertEqual([], heard)
+        for _ in range(3):                               # the other joins
+            self.hit_and_release_switch("s_spinner_right")
+            self.advance_time_and_run(0.05)
+            self.hit_and_release_switch("s_spinner_left")
+            self.advance_time_and_run(0.05)
+        self.assertEqual(1, heard.count("stack_1"))      # the flourish once ...
+        self.assertEqual(["duo_%d" % n for n in range(5, 11)], [name for name in heard if name != "stack_1"])    # ... and the second voice on every turn
+        self.advance_time_and_run(0.6)                   # the right one has stopped
+        del heard[:]
+        self.hit_and_release_switch("s_spinner_left")
+        self.advance_time_and_run(0.05)
+        self.assertEqual([], heard)

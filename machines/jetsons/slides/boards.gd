@@ -19,7 +19,7 @@ const PAGE := 7.0          # seconds a page is up
 const LOGO := "res://art/bad_logo.png"
 const LOGO_LIT := "res://art/bad_logo_a.png"       # the same picture with only its loose letter alight
 const LOGO_OFF := "res://art/bad_logo_a_off.png"   # and with it dark
-const LOGO_HANG := Vector2(474.0, 113.0)           # the fixing it swings from
+const LOGO_HANG := Vector2(416.0, 209.0)           # the one nail it swings from, inside the letter
 const LOGO_SPARK := Vector2(412.0, 190.0)          # where in that picture the sparks come from (make_logo_neon.py prints the letter's place)
 const SPLIT := {"The episodes": [0.24, 23], "The multiballs": [0.44, 21], "Worth knowing": [0.4, 21]}      # a two-column page's left share and type size
 const PER_PAGE := 6
@@ -289,7 +289,7 @@ func _logo() -> void:
 		logo.add_child(sparks)
 		var flicker := lit.create_tween().set_loops()
 		var was := 1.0
-		var push := -0.2                                      # radians: each jolt shoves it the other way
+		var push := -0.07                                     # radians: each jolt shoves it the other way, a little
 		for step in [[1.0, 1.5], [0.0, 0.07], [1.0, 0.09], [0.0, 0.06], [0.45, 0.06], [1.0, 0.9], [0.0, 0.52], [0.45, 0.07],
 				[0.0, 0.11], [1.0, 0.08], [0.0, 0.09], [1.0, 2.1], [0.45, 0.06], [0.0, 0.85], [1.0, 0.06], [0.0, 0.06]]:
 			flicker.tween_property(lit, "modulate:a", float(step[0]), 0.015)

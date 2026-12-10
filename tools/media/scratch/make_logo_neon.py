@@ -62,7 +62,11 @@ letter = Image.new("RGBA", SIZE, (0, 0, 0, 0))
 tube(letter, "a", ROUND, 330, A_AT, PINK, turn=A_TURN)
 dark = Image.new("RGBA", SIZE, (0, 0, 0, 0))
 tube(dark, "a", ROUND, 330, A_AT, PINK, lit=False, turn=A_TURN)
-HANG = (A_AT[0] + 62, A_AT[1] - 112)                     # the one fixing the letter still hangs from: its top right
+HANG = (A_AT[0] + 4, A_AT[1] - 16)                      # the one nail still holding the letter, inside it near the top
+for layer in (dark, letter):                             # the nail's head, on both: it turns on the spot
+    nail = ImageDraw.Draw(layer)
+    nail.ellipse((HANG[0] - 9, HANG[1] - 9, HANG[0] + 9, HANG[1] + 9), fill=(88, 94, 106), outline=(20, 22, 28), width=2)
+    nail.ellipse((HANG[0] - 5, HANG[1] - 6, HANG[0] + 1, HANG[1]), fill=(200, 206, 216))
 
 both = Image.alpha_composite(sign, letter)
 box = both.getbbox()
@@ -98,7 +102,7 @@ for n in range(int(total * FPS)):
         if (STEPS[at][0] > 0.5) != (level > 0.5):           # it went out or came on: a burst, and a shove
             for _ in range(rng.randint(10, 18)):
                 sparks.append([ax + rng.uniform(-50, 50), ay + rng.uniform(-40, 60), rng.uniform(-340, 340), rng.uniform(-520, -60), rng.uniform(0.35, 0.8), 0.0])
-            speed += 150.0 * push
+            speed += 55.0 * push
             push = -push
         level = STEPS[at][0]
     speed += (-55.0 * angle - 3.2 * speed) / FPS            # it swings back, and dies down

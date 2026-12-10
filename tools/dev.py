@@ -55,6 +55,19 @@ def app_window(url, title_size=(1560, 940)):
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def free(port):
+    """Can this port be listened on now?"""
+    import socket
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.bind(("127.0.0.1", port))
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.close()
+
+
 def main(argv):
     if not argv or argv[0].startswith("-"):
         raise SystemExit(__doc__)
@@ -74,6 +87,19 @@ def main(argv):
             (project / "config" / "playfield_view.yaml").read_text().replace("5050", str(base)).replace("5052", str(field_port)))
     logs = ROOT / "build" / ("dev" if base == 5050 else "dev-%d-logs" % base)      # a second session never writes the first one's logs
     logs.mkdir(parents=True, exist_ok=True)
+    # Something else on the game's ports (a test run, a game still closing) makes MPF give up at once, and the
+    # display window then just closes. Wait for them, and say so if they stay taken.
+    wanted = sorted({base, 5051, field_port, web})           # the display, MPF's own, the playfield view, the console
+    for tries in range(40):
+        taken = [port for port in wanted if not free(port)]
+        if not taken:
+            break
+        if tries == 0:
+            print("waiting for port%s %s: something else is using it" % ("s" if len(taken) > 1 else "", ", ".join(map(str, taken))))
+        time.sleep(0.5)
+    else:
+        raise SystemExit("port%s %s still in use after 20 seconds: close the other game or test run, then start again"
+                         % ("s" if len(taken) > 1 else "", ", ".join(map(str, taken))))
     running = []
     override = project / "override.cfg"
     try:

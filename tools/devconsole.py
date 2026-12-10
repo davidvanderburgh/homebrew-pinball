@@ -27,7 +27,10 @@ import configparser
 import json
 import os
 import pathlib
+import subprocess
+import threading
 import time
+import urllib.request
 
 from ruamel.yaml import YAML
 
@@ -54,6 +57,9 @@ class Log:
         self.send = None            # set while the game is connected: send(command, **params)
         self.stop = False           # the page's Stop button was pressed
         self.update = False         # ... its Update button: end, and the installed copy's starter updates and starts again
+        self.newer = None           # {"label", "why"} once GitHub has a newer game or newer clips than this installed copy
+        if os.environ.get("PINBALL_UPDATER") == "1":
+            threading.Thread(target=_watch, args=(self,), daemon=True).start()
 
     def add(self, kind, name, detail=""):
         self.count += 1
@@ -155,8 +161,7 @@ def layout(field, game):
     return {"game": game, "title": "The %s: virtual playfield" % game.title(), "rows": rows, "switches": switches,
             "trough": list(range(1, len(trough) + 1)), "door": door["keys"] if door else "",
             "door_switch": door["name"] if door else "", "keys": board,
-            # an installed copy (tools/install/update.ps1) can update itself; a git checkout is updated with git
-            "updater": os.environ.get("PINBALL_UPDATER") == "1", "version": os.environ.get("PINBALL_VERSION", "")}
+            "version": version()}
 
 
 def balls(field):
@@ -179,7 +184,57 @@ def state(field, since):
             "values": log.players.get(log.player, {}), "machine": log.machine,
             "on": sorted(name for name, on in field.switches.items() if on), "note": field.note,
             "connected": log.send is not None, "ball": line if log.send else "balls -   waiting for the game",
-            "dots": flags, "drain": in_play > 0, "notes": list(log.notes)}
+            "dots": flags, "drain": in_play > 0, "notes": list(log.notes), "update": log.newer}
+
+
+def version():
+    """What is running, short: an installed copy's commit (tools/install/update.ps1 says), or this checkout's."""
+    sha = os.environ.get("PINBALL_VERSION", "")
+    if not sha:
+        try:
+            sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=pathlib.Path(__file__).parent, capture_output=True, text=True,
+                                 timeout=5, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            sha = ""
+    return sha[:7]
+
+
+def _ask(url, key=""):
+    head = {"User-Agent": "pinball-dev-console", "Accept": "application/vnd.github+json"}
+    if key:
+        head["Authorization"] = "Bearer " + key
+    with urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=10) as reply:
+        return json.loads(reply.read().decode("utf-8"))
+
+
+def _watch(log, every=300):
+    """In an installed copy: ask GitHub now and then whether the game or its clips and sounds have moved on.
+
+    The page shows its Update button only while log.newer says so. Any failure (no network, no key) is
+    simply no news. The private media repo is read with the key the starter saved.
+    """
+    have = os.environ.get("PINBALL_VERSION", "")
+    repo, media = os.environ.get("PINBALL_REPO", ""), os.environ.get("PINBALL_MEDIA", "")
+    state = pathlib.Path(os.environ.get("PINBALL_STATE", "."))
+    while True:
+        label = why = ""
+        try:
+            latest = _ask("https://api.github.com/repos/%s/commits/main" % repo)
+            if repo and have and latest["sha"] != have:
+                label = "Update to " + latest["sha"][:7]
+                why = "Newer game: " + latest["commit"]["message"].splitlines()[0]
+        except Exception:               # noqa: no news
+            pass
+        try:
+            key = (state / "media-key").read_text().strip()
+            mine = (state / "media-tree").read_text().strip() if (state / "media-tree").is_file() else ""
+            if media and key and _ask("https://api.github.com/repos/%s/git/trees/main" % media, key)["sha"] != mine:
+                label = label or "Update clips and sounds"
+                why = (why + ". " if why else "") + "New clips or sounds"
+        except Exception:               # noqa: no news
+            pass
+        log.newer = {"label": label, "why": why + ". Closes the game, downloads it and starts again."} if label else None
+        time.sleep(every)
 
 
 def _launch(field, game_keys):
@@ -292,6 +347,8 @@ input.sel { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); b
 .pf-rig { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--rig-c); color: #111; font: 600 12px var(--cond); letter-spacing: .02em; white-space: nowrap; }
 
 /* frame */
+.pf-head { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 3px 10px 3px 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.pf-head .name { font: 600 14px var(--cond); letter-spacing: .04em; text-transform: uppercase; } .pf-head .txt { font: 12px var(--mono); color: var(--ink-2); } .pf-head .sp { flex: 1 1 0; }
 .pf-body { flex: 1 1 auto; display: flex; min-height: 0; }
 .pf-main { flex: 0 0 auto; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .pf-status { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px 4px 12px; border-top: 1px solid var(--line); background: var(--bg-2); }
@@ -356,6 +413,12 @@ table { border-collapse: collapse; width: 100%; } td { padding: 2px 10px 2px 0; 
 td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var(--accent-soft); }
 </style></head><body>
 <div id="app">
+ <div class="pf-head">
+  <span class="name" id="name">dev console</span>
+  <span class="txt" id="version"></span>
+  <span class="sp"></span>
+  <button class="btn sm primary" id="update" hidden>Update</button>
+ </div>
  <div class="pf-body">
   <div class="pf-main">
    <div class="pf-stagewrap"><div class="pf-stage"><canvas id="pf" width="540" height="1080"></canvas></div></div>
@@ -363,8 +426,6 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
     <span class="pf-rig" id="rig">waiting for the game</span>
     <span class="txt" id="note"></span>
     <span class="sp"></span>
-    <span class="txt" id="version"></span>
-    <button class="btn sm" id="update" hidden title="Closes the game, downloads the newest version with its newest clips and sounds, and starts it again.">Update</button>
     <button class="btn sm danger" id="stop" title="End the game, the display and this window">Stop</button>
    </div>
   </div>
@@ -525,6 +586,8 @@ async function tick() {
   if (s.count !== undefined) {
     if (s.count < seen) seen = 0;
     document.documentElement.style.setProperty("--rig-c", s.connected ? "#4fb3d9" : "#8b9196");
+    $("update").hidden = !s.update;
+    if (s.update) { $("update").textContent = s.update.label; $("update").title = s.update.why; }
     $("rig").textContent = s.connected ? L.game + " · virtual hardware" : "waiting for the game";
     const score = s.values && s.values.score !== undefined ? "   score " + Number(s.values.score).toLocaleString() : "";
     $("note").textContent = (s.note || "") + score;
@@ -555,7 +618,7 @@ async function tick() {
   }
   setTimeout(tick, 200);
 }
-get("/layout").then(l => { L = l; document.title = l.title || "virtual playfield"; $("update").hidden = !l.updater;
+get("/layout").then(l => { L = l; document.title = l.title || "virtual playfield"; $("name").textContent = "The " + l.game + " dev console";
   $("version").textContent = l.version ? "version " + l.version : ""; build(); tick(); });
 </script></body></html>
 """

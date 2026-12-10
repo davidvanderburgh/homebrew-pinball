@@ -278,8 +278,11 @@ if ($NoLaunch) { Say "Ready."; exit 0 }
 
 Say "Starting the game. Close the game's window to end it."
 $env:GODOT = Join-Path $Root ("godot\" + $Godot.Exe)
-$env:PINBALL_UPDATER = "1"                       # the dev console shows its Update button
-$env:PINBALL_VERSION = (Read-State "sha").Substring(0, 7)
+$env:PINBALL_UPDATER = "1"                       # the dev console watches GitHub and shows Update when there is something newer
+$env:PINBALL_VERSION = Read-State "sha"
+$env:PINBALL_REPO = $Repo
+$env:PINBALL_MEDIA = $Media
+$env:PINBALL_STATE = $State
 Set-Location $App
 & (Join-Path $App ".venv\Scripts\python.exe") "tools\dev.py" $Game
 if ($LASTEXITCODE -ne 75) { break }              # 75: the console's Update button. Go round again.

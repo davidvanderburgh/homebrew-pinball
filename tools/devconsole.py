@@ -143,6 +143,9 @@ def starts(game):
               ["Multiballs", [[name(w["mode"]), w["mode"]] for w in settings.get("wizards") or []]]]
     if (settings.get("mystery") or {}).get("video"):
         groups.append(["Video mode", [["Rush Hour", "video"]]])
+    awards = (settings.get("mystery") or {}).get("awards") or []
+    if awards:
+        groups.append(["Mystery awards", [[a["name"].title(), "mystery:%d" % n] for n, a in enumerate(awards)]])
     return [g for g in groups if g[1]]
 
 

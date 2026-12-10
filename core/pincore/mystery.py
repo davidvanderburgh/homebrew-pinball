@@ -118,6 +118,7 @@ class Mystery:
         for by, event in mode._flippers.items():
             mode.add_mode_event_handler(event, self._video_move, by=by)
         self._forced = None
+        self._picked = None
         for kind in sorted({a["kind"] for a in self.awards}):          # for trying one out: post mystery_next_<kind>
             mode.add_mode_event_handler("mystery_next_" + kind, self._force, kind=kind)
         player = mode.player
@@ -172,9 +173,20 @@ class Mystery:
         self._forced = kind
         self._light()
 
+    def give(self, index):
+        """Give the award at this place in the list now, spin and all: the dev console's buttons."""
+        if self._waiting or not 0 <= index < len(self.awards):
+            return
+        self._picked = self.awards[index]
+        self.player["mystery_lit"] = 1
+        self._collect()
+
     def _draw(self):
         """One award by weight. One that cannot happen now (a super already running, a second video mode) is left out."""
         able = [a for a in self.awards if self._can(a)]
+        if self._picked is not None:                        # the dev console asked for this very one
+            award, self._picked = self._picked, None
+            return award
         if self._forced:
             wanted, self._forced = [a for a in self.awards if a["kind"] == self._forced], None
             if wanted:

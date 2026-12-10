@@ -1172,3 +1172,13 @@ class TestDevStart(EpisodeCase):
         self.post_event_with_params("dev_start", mode="video")
         self.advance_time_and_run(1)
         self.assertEqual(1, self.player["video_on"])
+
+    def test_a_mystery_award_can_be_given_by_its_place_in_the_list(self):
+        self.begin(1)
+        awards = self.machine.modes["base"].mystery.awards
+        which = next(n for n, a in enumerate(awards) if a["kind"] == "double")
+        self.post_event_with_params("dev_start", mode="mystery:%d" % which)
+        self.advance_time_and_run(1)
+        self.assertEqual("DOUBLE EVERYTHING", self.player["mystery_last"].split("|")[0])
+        self.advance_time_and_run(4)
+        self.assertEqual(2, self.player["score_x"])

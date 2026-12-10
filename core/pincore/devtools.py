@@ -4,8 +4,9 @@ machines/<game>/config/playfield_view.yaml lists DevCoils under custom_code, and
 only by tools/dev.py. A machine's own config never loads this, so nothing outside the console can fire a coil.
 
     dev_coil_pulse  coil=<name>     pulse that coil once, as a click on its square in the console asks
-    dev_start       mode=<name>     start that episode or multiball now, or `video` for the video mode. With no
-                                    game on, a game is started and its ball launched first.
+    dev_start       mode=<name>     start that episode or multiball now, `video` for the video mode, or
+                                    `mystery:<n>` for the mystery's nth award. With no game on, a game is
+                                    started and its ball launched first.
 """
 from mpf.core.custom_code import CustomCode
 
@@ -54,7 +55,10 @@ class DevStart(CustomCode):
         base = self.machine.modes["base"] if "base" in self.machine.modes else None
         if not base or not base.active or not self.machine.game:
             return
-        if mode == "video":
+        if mode.startswith("mystery:"):                     # one of the mystery's awards, by its place in the list
+            if hasattr(base, "mystery"):
+                base.mystery.give(int(mode.split(":")[1]))
+        elif mode == "video":
             if hasattr(base, "mystery") and base.player["video_on"] != 1:
                 base.mystery._video_start()
         elif mode in self.machine.modes and base._running() != mode:

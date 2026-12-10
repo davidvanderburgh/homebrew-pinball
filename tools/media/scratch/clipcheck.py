@@ -1,6 +1,6 @@
 import pathlib, subprocess, sys
 from PIL import Image, ImageDraw
-clips = pathlib.Path(r"C:\Users\david\Documents\development\homebrew-pinball\machines\jetsons\clips")
+clips = pathlib.Path(__file__).resolve().parents[3] / "machines" / "jetsons" / "clips"
 tmp = pathlib.Path(r"C:\tmp\jetsons-art\clipcheck"); tmp.mkdir(exist_ok=True)
 names = sorted(p.name for p in clips.iterdir() if p.is_dir() and (p / "episode.ogv").exists())
 rows = []

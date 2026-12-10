@@ -25,7 +25,18 @@ a machine touches the second file only.
 
 ## Set up
 
-Needs Python 3.13, git and Godot 4.7 (`winget install GodotEngine.GodotEngine`).
+The site has the wiring plan, the rules chart and these steps with pictures:
+https://davidvanderburgh.github.io/homebrew-pinball/
+
+On Windows, double-click `setup.cmd`. It installs Git, Python 3.13 and Godot
+with winget if they are missing, then MPF and the display add-on. Then
+double-click `dev.cmd` to play the Jetsons with its dev console.
+
+The cartoon clips and sounds are not in git. Without the `clips`, `thumbs` and
+`sounds` folders in `machines/jetsons` the TV screen stays dark and the game
+is silent. Everything else works.
+
+By hand (needs Python 3.13, git and Godot 4.7):
 
 ```
 py -3.13 -m venv .venv
@@ -37,8 +48,8 @@ py -3.13 -m venv .venv
 
 The last line opens the game's display and plays it on virtual hardware.
 Keys stand in for switches (`machines/jetsons/gmc.cfg`): 1 Start, Space
-Launch, Z and / flippers, the home row A to J for the seven shots, F1 to F3
-drain a ball into the trough, Esc quits.
+Launch, Left and Right flippers, Esc quits. The dev console (`dev.cmd`)
+lists the key for every other switch.
 
 To make or change a screen, open `machines/jetsons` in the Godot editor.
 Slides are in `slides/` there and in each mode's own `slides/` folder.

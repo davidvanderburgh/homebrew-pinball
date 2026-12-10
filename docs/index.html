@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Jetsons on FAST Pinball</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --night:#0d1a45; --panel:#13235c; --line:#2a3f86; --cream:#fff7d6; --soft:#b9c6e8; --orange:#ff9433; --teal:#2fb7ac; --aqua:#73e6eb; --gold:#ffdb4d; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { background:var(--night); color:var(--cream); font:17px/1.5 "Segoe UI", system-ui, sans-serif; margin:0; padding:28px 20px 60px; }
+main { max-width:1040px; margin:auto; }
+h1 { color:var(--orange); font-size:40px; line-height:1.1; margin:0 0 6px; text-wrap:balance; }
+h2 { color:var(--aqua); margin:44px 0 12px; border-bottom:2px solid var(--teal); padding-bottom:4px; }
+h3 { color:var(--gold); margin:0 0 4px; font-size:20px; }
+p { margin:8px 0; max-width:68ch; }
+a { color:var(--aqua); } a:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+.sub { color:var(--soft); margin-bottom:22px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
+a.card { display:block; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; color:var(--cream); text-decoration:none; }
+a.card:hover { border-color:var(--teal); }
+a.card span { color:var(--soft); font-size:15px; display:block; }
+ol.steps { list-style:none; counter-reset:step; padding:0; margin:14px 0; display:grid; gap:12px; }
+ol.steps li { counter-increment:step; background:var(--panel); border-radius:10px; padding:14px 18px 14px 62px; position:relative; }
+ol.steps li::before { content:counter(step); position:absolute; left:16px; top:14px; width:32px; height:32px; border-radius:50%; background:var(--teal); color:var(--night); font-weight:700; display:grid; place-items:center; }
+ol.steps p { margin:4px 0; }
+code, kbd { font:15px Consolas, "Cascadia Mono", monospace; background:#0a1436; border:1px solid var(--line); border-radius:5px; padding:1px 6px; color:var(--gold); }
+.btn { display:inline-block; background:var(--orange); color:var(--night); font-weight:700; padding:9px 16px; border-radius:20px; text-decoration:none; margin:6px 8px 2px 0; }
+.btn.alt { background:transparent; color:var(--aqua); border:2px solid var(--teal); }
+img { max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line); display:block; }
+figure { margin:16px 0; } figcaption { color:var(--soft); font-size:15px; margin-top:6px; }
+.wide { overflow-x:auto; }
+table { border-collapse:collapse; background:var(--panel); } td, th { border:1px solid var(--line); padding:7px 12px; text-align:left; }
+th { background:var(--teal); color:var(--night); }
+.note { border-left:4px solid var(--orange); background:var(--panel); padding:10px 16px; border-radius:0 10px 10px 0; margin:14px 0; }
+footer { margin-top:50px; color:var(--soft); font-size:15px; }
+</style></head><body><main>
+
+<h1>The Jetsons on FAST Pinball</h1>
+<div class="sub">A Spooky Pinball Jetsons moved from its original board to FAST boards, a PC and an LCD, with a new game written for it.</div>
+
+<div class="cards">
+  <a class="card" href="wiring/jetsons_wiring.html"><h3>Wiring plan</h3><span>Every FAST connector pin by pin, the harness changes, and what to buy.</span></a>
+  <a class="card" href="rules/jetsons_rules.html"><h3>Rules chart</h3><span>How the game plays and what every shot scores, written from the game's code.</span></a>
+  <a class="card" href="https://github.com/davidvanderburgh/homebrew-pinball"><h3>The code</h3><span>Everything on GitHub: the game, the tools and the notes on the machine.</span></a>
+</div>
+
+<h2>Play it on your PC</h2>
+<p>The whole game runs on a Windows PC with no pinball hardware. You get the game's screen in one window and a dev console in another, with a live drawing of the playfield and a key for every switch.</p>
+
+<ol class="steps">
+  <li><h3>Get the code</h3>
+    <p>Download the zip and unpack it somewhere easy, like <code>Documents\homebrew-pinball</code>.</p>
+    <a class="btn" href="https://github.com/davidvanderburgh/homebrew-pinball/archive/refs/heads/main.zip">Download the zip</a>
+    <p>If you use git, clone it instead so updates are one <code>git pull</code>: <code>git clone https://github.com/davidvanderburgh/homebrew-pinball.git</code></p></li>
+  <li><h3>Run setup.cmd</h3>
+    <p>Double-click <code>setup.cmd</code> in the folder. It installs Git, Python 3.13 and Godot with winget if they are missing, then the pinball framework. It takes a few minutes and says "Ready" when it is done.</p>
+    <p>If it asks you to open a new window and run it again, do that. Windows needs it after installing Git.</p></li>
+  <li><h3>Run dev.cmd</h3>
+    <p>Double-click <code>dev.cmd</code>. The game's screen and the dev console open. Close the game's screen to end it.</p></li>
+</ol>
+
+<div class="note"><b>The TV screen stays dark and the game is silent at first.</b> The cartoon clips, their pictures and the sounds are not on this site. Ask David for the <code>clips</code>, <code>thumbs</code> and <code>sounds</code> folders and put them in <code>machines\jetsons</code>. Everything else works without them.</div>
+
+<h3>Keys</h3>
+<p>These work in the game's window and in the dev console. The console lists every other switch with its key.</p>
+<div class="wide"><table>
+<tr><th>Key</th><th>What it does</th></tr>
+<tr><td><kbd>1</kbd></td><td>Start button</td></tr>
+<tr><td><kbd>Space</kbd></td><td>Launch button</td></tr>
+<tr><td><kbd>Left</kbd> and <kbd>Right</kbd></td><td>Flipper buttons</td></tr>
+<tr><td><kbd>5</kbd></td><td>Coin</td></tr>
+<tr><td><kbd>Enter</kbd> and <kbd>Bksp</kbd></td><td>Service buttons</td></tr>
+</table></div>
+
+<figure><img src="img/dev_console.jpg" alt="The dev console: a drawing of the playfield on the left, the list of switch keys in the middle and the game's events on the right." width="800" height="482">
+<figcaption>The dev console. Balls move on the playfield drawing as the game kicks them, and the right side shows every event as it happens.</figcaption></figure>
+
+<h2>Getting updates</h2>
+<p>The site and the code change as the game is built. With git, run <code>git pull</code> in the folder. With the zip, download it again and unpack it over the old folder. Run <code>setup.cmd</code> again only if the game stops starting after an update.</p>
+
+<h2>What is in the code</h2>
+<div class="wide"><table>
+<tr><th>Folder</th><th>What</th></tr>
+<tr><td><code>machines/jetsons</code></td><td>The game: its switches and coils, its modes, its screens and art.</td></tr>
+<tr><td><code>machines/jetsons/config/wiring_fast.yaml</code></td><td>Which board pin every switch, coil and light is on. Rewiring the machine changes this file only.</td></tr>
+<tr><td><code>core</code></td><td>The parts any game on this hardware shares.</td></tr>
+<tr><td><code>tools</code></td><td>The dev console and the programs that write the wiring plan and the rules chart.</td></tr>
+<tr><td><code>docs</code></td><td>This site, and the notes on the machine.</td></tr>
+</table></div>
+
+<footer>A home project for one machine. Not connected to Spooky Pinball, FAST Pinball or the owners of The Jetsons.</footer>
+</main></body></html>

@@ -25,7 +25,7 @@ def fetch():
         return dest
     work = ROOT / "build" / "_gmc"
     shutil.rmtree(work, ignore_errors=True)
-    subprocess.check_call(["git", "clone", "-q", "--depth", "1", "--branch", RELEASE, REPO, str(work)])
+    subprocess.check_call(["git", "-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", RELEASE, REPO, str(work)])
     shutil.rmtree(dest, ignore_errors=True)
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(work / "addons" / "mpf-gmc", dest)

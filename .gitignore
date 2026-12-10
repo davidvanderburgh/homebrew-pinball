@@ -18,3 +18,7 @@ machines/*/thumbs/
 
 # shortcuts hold this PC's paths
 *.lnk
+
+# these name where the source videos are on one PC
+/docs/research/media_inventory.*
+/tools/media/scratch/survey.py

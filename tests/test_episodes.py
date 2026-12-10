@@ -758,9 +758,9 @@ class TestMultiballs(EpisodeCase):
     def test_the_finale_follows_the_last_episode_of_all(self):
         every = [mode for modes, _ in CHARACTERS for mode in modes if mode != "hideseek"]
         self.reach(every + ["jetscreamer", "rivals", "orbitcity"], (6, 1))
+        self.advance_time_and_run(12)                     # the multiball serves its balls from the trough, one after another
         self.assertEqual("SEASON FINALE", self.player["episode_title"])
-        self.hit_switch_and_run("s_scoop", 8)
-        self.hit_switch_and_run("s_saucer", 20)           # the multiball serves its balls from the trough, one after another
+        self.assertEqual("CAST CALL", self.player["episode_stage_title"])    # nothing to lock first
         self.assertEqual(3, self.machine.game.balls_in_play)
         for shot in self.EVERY:
             self.assertGreaterEqual(self.scored(shot), 10000000)

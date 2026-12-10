@@ -11,6 +11,12 @@ modes:
   - attract
   - game
 
+# General lighting is on whenever the machine is: every light tagged gi, a warm white.
+# An episode tints it with its own colour while it runs (pincore.staged).
+light_player:
+  reset_complete:
+    gi: {color: ffe9c4}
+
 # What the HUD reads. An episode (pincore.staged) keeps these up to date.
 player_vars:
   episode_ready: {initial_value: 0}

@@ -31,7 +31,7 @@ class TugOfWar(Stage):
         lit = list(SIDES[side]) if side else [s for shots in SIDES.values() for s in shots]
         if run >= 3:
             lit.append("ramp")
-        self.light(*lit)
+        self.light(*lit, hot=("ramp",) if run >= 3 else ())      # the merger is the big one: it flashes, the sides are steady
         if side:
             goal = "%s'S SIDE: THE %s" % (side, "LEFT" if side == "SPACELY" else "RIGHT")
             if run >= 3:

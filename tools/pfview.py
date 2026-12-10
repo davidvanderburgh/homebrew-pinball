@@ -41,6 +41,7 @@ PAPER, GRID, GRID_MAJOR = (16, 16, 16), (22, 23, 25), (31, 33, 36)
 EDGE, INK, DIM, FAINT = (139, 145, 150), (233, 234, 231), (139, 145, 150), (70, 76, 83)
 CORAL, YELLOW, STEEL = (240, 112, 95), (126, 203, 255), (210, 214, 218)
 AMBER, FIRE, FILL, HOLE, KEY_DIM = (232, 163, 61), (236, 72, 200), (27, 30, 34), (6, 6, 6), (62, 104, 134)
+RING, MADE = (42, 140, 255), (0, 200, 83)      # a switch: a blue ring, with a green dot while it is made
 FAST, SLOW = 300.0, 170.0           # map units a second: a shot, and a ball rolling back to a flipper
 
 
@@ -100,6 +101,8 @@ class Field:
         self.shaking = 0            # until when the shaker motor runs
         self.log = devconsole.Log() # everything the game says, for the dev console
         self.static = self._static()
+        self._glows = {}            # pixel radius: the soft round mask a lit lamp's glow is pasted through
+        self._washed = (None, None) # the general lighting as it was last drawn, and the picture with it on
 
     # --- what the game says -------------------------------------------------------------------------------
     def light(self, name, state):
@@ -437,6 +440,40 @@ class Field:
         d.ellipse((px - 5 * S, py - 5 * S, px + 5 * S, py + 5 * S), fill=PAPER)
         d.ellipse((px - 2 * S, py - 2 * S, px + 2 * S, py + 2 * S), fill=STEEL)
 
+    def glow(self, im, at, r, color):
+        """Soft light round a point: full colour at the middle, nothing at r. Brighter lamps glow harder."""
+        size = int(self.u(r))
+        mask = self._glows.get(size)
+        if mask is None:
+            mask = Image.radial_gradient("L").resize((2 * size, 2 * size)).point(lambda v: max(0, 181 - v) * 170 // 181)      # the gradient is 181 at the middle of an edge
+            self._glows[size] = mask
+        level = max(color) / 255.0
+        if level < 0.98:
+            mask = mask.point(lambda v: int(v * level))
+        full = tuple(min(255, int(c / max(level, 0.01))) for c in color)       # the hue at full strength; the mask carries the level
+        x, y = self.xy(at)
+        im.paste(full, (int(x) - size, int(y) - size), mask)
+
+    def wash(self):
+        """The picture with the general lighting on: each side's colour, strongest at its edge of the playfield."""
+        lit = tuple((name, self.lights.get(name, (0, 0, 0))) for name, lamp in (self.map.get("lights") or {}).items()
+                    if lamp.get("wash"))
+        if self._washed[0] == lit:
+            return self._washed[1]
+        im = self.static.copy()
+        w, h = im.size
+        for name, color in lit:
+            if max(color) <= 20:
+                continue
+            left = self.map["lights"][name]["at"][0] < 50
+            level = max(color) / 255.0
+            row = [int(70 * level * max(0.0, 1 - (x if left else w - 1 - x) / (0.75 * w)) ** 1.3) for x in range(w)]
+            mask = Image.new("L", (w, 1))
+            mask.putdata(row)
+            im.paste(tuple(min(255, int(c / level)) for c in color), (0, 0), mask.resize((w, h)))
+        self._washed = (lit, im)
+        return im
+
     def lamp(self, d, name, lamp):
         """An insert: a name plate, an arrow toward its shot, a letter, or a round lamp with its name beside it."""
         at, label = lamp["at"], lamp.get("name", "")
@@ -444,8 +481,8 @@ class Field:
         lit = max(color) > 20
         dark, edge = (34, 38, 43), INK if lit else FAINT
         fill = color if lit else dark
-        if lit:                                        # the glow round a lit insert
-            self.circle(d, at, 5.0 if lamp.get("big") else 3.6, fill=tuple(PAPER[n] + (color[n] - PAPER[n]) // 4 for n in range(3)))
+        if lit and not lamp.get("wash"):               # the glow round a lit insert, in its own colour
+            self.glow(d._image, at, 9.0 if lamp.get("big") else 6.5, color)
         aim = (self.map.get("switches") or {}).get(lamp.get("aim") or "")
         if lamp.get("plate"):
             x, y = self.xy(at)
@@ -472,7 +509,7 @@ class Field:
 
     def draw(self):
         self.tick()
-        im = self.static.copy()
+        im = self.wash().copy()
         d = ImageDraw.Draw(im)
         m = self.map
         now = time.monotonic()
@@ -498,28 +535,18 @@ class Field:
                 d.rounded_rectangle((x - self.u(7), y - self.u(1.9), x + self.u(7), y + self.u(1.9)), self.u(1.9),
                                     fill=CORAL if on else FILL, outline=CORAL if on else FAINT, width=S)
                 d.text((x, y), mech.get("label", "SHAKER"), font=self.tiny, fill=PAPER if on else DIM, anchor="mm")
-        # switches: targets are bars, lanes are slots, a ball device shows its ball, the rest are diamonds
-        banks = [mech for mech in m.get("mechs", []) if mech["kind"] in ("bank", "standup")]
+        # switches, as the Spike 2 emulator's playfield draws them: a blue ring where the switch is, a green
+        # dot in it while it is made, and the ring bright for a moment when it has just been hit
         for name, spot in (m.get("switches") or {}).items():
-            at, by, on = spot["at"], spot.get("by"), hot(name)
-            x, y = self.xy(at)
-            if "target" in name or name == "s_extra_ball":
-                bank = min(banks, key=lambda b: math.hypot(b["at"][0] - at[0], b["at"][1] - at[1])) if banks else {}
-                self.bar(d, at, 4.4, bank.get("turn", 0), YELLOW if on else (42, 47, 53), INK if on else KEY_DIM, 1.5)
-            elif by == "drain":
-                self.circle(d, at, 1.9, fill=STEEL if self.switches.get(name, 0) else None, outline=STEEL if self.switches.get(name, 0) else FAINT, width=0.8)
-            elif spot.get("holds"):
-                if self.switches.get(name, 0):
-                    self.circle(d, at, 2.0, fill=STEEL, outline=PAPER)
-                elif on:                                           # just kicked out
-                    self.circle(d, at, 5.6, outline=FIRE, width=1.6)
-            elif by in ("fall", "pass", "lane", "bounce"):
-                if by != "bounce":
-                    w, h = self.u(0.75), self.u(2.2)
-                    d.rounded_rectangle((x - w, y - h, x + w, y + h), w, fill=YELLOW if on else PAPER, outline=INK if on else KEY_DIM, width=S)
-            else:
-                r = self.u(1.5)
-                d.polygon([(x, y - r), (x + r, y), (x, y + r), (x - r, y)], fill=YELLOW if on else PAPER, outline=INK if on else KEY_DIM)
+            at, made = spot["at"], self.switches.get(name, 0)
+            just = now - self.flash.get(name, 0) < 0.3
+            if spot.get("holds") and just and not made:                  # just kicked out
+                self.circle(d, at, 5.6, outline=FIRE, width=1.6)
+            self.circle(d, at, 1.6, fill=PAPER, outline=INK if just else RING, width=1.6)
+            if made or just:
+                self.circle(d, at, 0.8, fill=MADE)
+            if made and (spot.get("holds") or spot.get("by") in ("drain", "lane")):      # a ball sits on it
+                self.circle(d, (at[0] + 2.6, at[1] - 2.2), 1.5, fill=STEEL, outline=PAPER)
         for side, flip in m["flippers"].items():
             up = self.switches.get("s_flipper_" + side, 0) or now - self.flipped.get(side, 0) < 0.18
             self.flipper(d, flip, side, up)

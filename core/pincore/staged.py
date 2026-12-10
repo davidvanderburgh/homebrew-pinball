@@ -28,7 +28,7 @@ and posts `shot_<name>` when one is made. Nothing here names a switch.
 from mpf.core.mode import Mode
 
 from pincore.dice import dice
-from pincore.lamps import flash
+from pincore.lamps import flash, shade
 from pincore.shaker import listen as shaker_listen, shake
 from pincore.voice import fx, listen as voice_listen, say
 
@@ -38,6 +38,9 @@ BASE_MODE = "base"
 HUD = {"episode_on": 0, "episode_title": "", "episode_stage": 0, "episode_stages": 0,
        "episode_stage_title": "", "episode_goal": "", "episode_value": 0,
        "episode_time": -1, "episode_stat": "", "episode_lit": "", "locks_state": ""}
+
+
+BLINK = 220      # ms a flashing shot lamp is bright, then low
 
 
 class Stage:
@@ -66,8 +69,9 @@ class Stage:
         self.mode.next_stage()
 
     # what a stage may do
-    def light(self, *shots):
-        self.mode.light(shots)
+    def light(self, *shots, hot=()):
+        """Light these shots. They flash, unless some are worth more (`hot`): then those flash and the rest are steady."""
+        self.mode.light(shots, hot)
 
     def build(self, points):
         """Add to the episode's value, paid at the end. The moment is marked: a flash, and now and then a line."""
@@ -133,6 +137,8 @@ class StagedMode(Mode):
         self.stage = None
         self._left = 0
         self._lit = ()
+        self._hot = ()
+        self._bright = True
         # a drain ends the mode; the next ball picks the episode up again
         self.machine.events.add_handler("ball_started", self._resume)
 
@@ -191,6 +197,7 @@ class StagedMode(Mode):
             self.add_mode_event_handler("shot_" + name, self._shot, shot=name)
         if self.multiball:
             self.add_mode_event_handler("multiball_%s_ended" % self.multiball, self._one_ball_left)
+        self._wash(True)
         self.player["episode_on"] = 1
         self.player["episode_title"] = self.title
         self.player["episode_stages"] = len(self.stages)
@@ -276,22 +283,50 @@ class StagedMode(Mode):
         self.machine.events.post("episode_won", episode=self.name, award=int(award))
         self.stop()
 
-    def light(self, shots):
-        """Light these shots and no others."""
+    def light(self, shots, hot=()):
+        """Light these shots and no others, in this episode's colour.
+
+        A lit shot flashes. When some are worth more than the others (`hot`), those flash and the
+        rest are steady, so the eye goes to the big one.
+        """
+        self._lit = tuple(shots)
+        self._hot = tuple(name for name in hot if name in self._lit)
+        self._bright = True
+        self.delay.remove("shot_blink")
+        self._paint()
+        if self._lit:
+            self.delay.add(BLINK, self._blink, "shot_blink")
+        if self.player:
+            self.player["episode_lit"] = ",".join(shots)
+
+    def _blink(self):
+        self._bright = not self._bright
+        self._paint()
+        self.delay.add(BLINK, self._blink, "shot_blink")
+
+    def _paint(self):
+        low = shade(self.color, 0.12)
         for name, spec in self.shots.items():
             lamp = self.machine.lights.get(spec.get("light")) if spec.get("light") else None
             if not lamp:
                 continue
-            if name in shots:
-                lamp.color("white", key=self.name, priority=self.priority)
+            if name not in self._lit:
+                lamp.remove_from_stack_by_key(self.name)
+                continue
+            flashing = name in self._hot if self._hot else True
+            lamp.color(self.color if self._bright or not flashing else low, key=self.name, priority=self.priority)
+
+    def _wash(self, on):
+        """The general lighting takes a tint of the episode's colour while it runs."""
+        for lamp in self.machine.lights.items_tagged("gi"):
+            if on:
+                lamp.color(shade(self.color, 0.55, toward="ffe9c4"), key=self.name, priority=self.priority)
             else:
                 lamp.remove_from_stack_by_key(self.name)
-        self._lit = tuple(shots)
-        if self.player:
-            self.player["episode_lit"] = ",".join(shots)
 
     def mode_stop(self, **kwargs):
         self.light(())
+        self._wash(False)
         self.stage = None
         if self.state == "running":           # the ball drained mid-episode
             left = self.player[self._key("resumes")] or 0

@@ -175,7 +175,7 @@ lights:
   l_orbitty_j:            {at: [84.5, 78], name: J}
   l_extra_ball:           {at: [14.5, 127.5], name: EXTRA}
   # general lighting and flashers
-  l_gi_left:              {at: [3, 138], name: GI, big: true}
-  l_gi_right:             {at: [97, 138], name: GI, big: true}
+  l_gi_left:              {at: [3, 138], name: GI, big: true, wash: true}       # wash: it lights its side of the playfield
+  l_gi_right:             {at: [97, 138], name: GI, big: true, wash: true}
   l_flasher_ramp:         {at: [28, 40], name: FLASH, big: true}
   l_flasher_scoop:        {at: [26, 110], name: FLASH, big: true}

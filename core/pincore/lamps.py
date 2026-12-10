@@ -8,6 +8,12 @@ A flash sits on top of whatever the lamps were showing and comes off again.
 KEY = "pincore_flash"
 
 
+def shade(color, level, toward="000000"):
+    """A hex colour moved toward another: shade("ff6b5a", 0.12) is that red at 12%, on black."""
+    a, b = (tuple(int(c[n:n + 2], 16) for n in (0, 2, 4)) for c in (color, toward))
+    return "%02x%02x%02x" % tuple(round(b[n] + (a[n] - b[n]) * level) for n in range(3))
+
+
 def _lamps(machine, which):
     if isinstance(which, str):
         return list(machine.lights.items_tagged(which))

@@ -782,3 +782,42 @@ def _add(who, variant, mode):
 for _who, (_modes, _titles) in enumerate(CHARACTERS):
     for _variant, _mode in enumerate(_modes):
         _add(_who, _variant, _mode)
+
+
+class TestLighting(EpisodeCase):
+    """Lit shots flash in the episode's colour, and the general lighting is on."""
+
+    def lamp(self, name):
+        return tuple(self.machine.lights[name].get_color())[:3]
+
+    def test_general_lighting_is_on_and_takes_the_episodes_tint(self):
+        self.assertEqual((255, 233, 196), self.lamp("l_gi_left"))            # before any game
+        self.begin(0)
+        tinted = self.lamp("l_gi_left")
+        self.assertNotEqual((255, 233, 196), tinted)
+        self.assertEqual(tinted, self.lamp("l_gi_right"))
+
+    def test_a_lit_shot_flashes_in_the_episodes_colour(self):
+        mode = self.machine.modes[self.begin(0)]
+        shot = mode._lit[0]
+        light = mode.shots[shot]["light"]
+        full = tuple(int(mode.color[n:n + 2], 16) for n in (0, 2, 4))
+        seen = set()
+        for _ in range(12):
+            self.advance_time_and_run(0.11)
+            seen.add(self.lamp(light))
+        self.assertIn(full, seen)                       # bright in its colour ...
+        self.assertEqual(2, len(seen))                  # ... and low in between
+        self.assertNotIn((255, 255, 255), seen)
+
+    def test_with_a_bigger_shot_lit_only_that_one_flashes(self):
+        mode = self.machine.modes[self.begin(0)]
+        first, second = list(mode.shots)[:2]
+        mode.light((first, second), hot=(second,))
+        steady, flashing = set(), set()
+        for _ in range(12):
+            self.advance_time_and_run(0.11)
+            steady.add(self.lamp(mode.shots[first]["light"]))
+            flashing.add(self.lamp(mode.shots[second]["light"]))
+        self.assertEqual(1, len(steady))
+        self.assertEqual(2, len(flashing))

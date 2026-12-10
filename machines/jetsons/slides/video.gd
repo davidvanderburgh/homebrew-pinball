@@ -5,7 +5,7 @@ extends Control
 ##   shop    SHOPPING SPREE    Jane buys what goes by on the belt. Each flipper throws a dollar from its till.
 ##   shoot   TARGET PRACTICE   Elroy shoots the drones that pop up, left flipper left and right flipper right,
 ##                             and must not shoot his friends. A drone's value is shown on it, and falls fast.
-##   run     WALKIES           Astro on the treadmill. Either flipper jumps, twice for a double jump.
+##   run     STOP THIS CRAZY THING!   George on the treadmill. Either flipper jumps, twice for a double jump.
 ##
 ## The game (core/pincore/mystery.py) starts and ends one through the player value video_on, and says
 ## which with video_game. It counts the flippers (video_left, video_right) and keeps a lane (video_lane).
@@ -20,7 +20,7 @@ const CREAM := Color(1.0, 0.97, 0.84)
 const GOLD := Color(1.0, 0.86, 0.3)
 const NAVY := Color(0.03, 0.06, 0.2)
 const HOW := {"rush": "FLIPPERS: UP AND DOWN", "shop": "EACH FLIPPER THROWS A DOLLAR.  BUY EVERYTHING BUT THE BILLS!",
-			  "shoot": "LEFT FLIPPER LEFT, RIGHT FLIPPER RIGHT.  NOT YOUR FRIENDS!", "run": "EITHER FLIPPER JUMPS.  AGAIN IN THE AIR FOR A DOUBLE.  DUCK UNDER THE DRONES!"}
+			  "shoot": "LEFT FLIPPER LEFT, RIGHT FLIPPER RIGHT.  NOT YOUR FRIENDS!", "run": "EITHER FLIPPER JUMPS.  AGAIN IN THE AIR FOR A DOUBLE.  RUN UNDER THE DRONES!"}
 
 var running := false
 var _game := ""
@@ -631,18 +631,26 @@ func _shoot_won() -> bool:
 	return true
 
 
-# ---- WALKIES: Astro ---------------------------------------------------------------------------------------------
-## Astro on the treadmill, and it only gets faster. Either flipper jumps, and again in the air for a second,
-## higher jump. Three things come along the belt:
+# ---- STOP THIS CRAZY THING!: George on the treadmill ------------------------------------------------------------
+## The treadmill only gets faster. Either flipper jumps, and again in the air for a second, higher jump.
+## Three things come along the belt:
 ##   a hurdle or a robot vacuum   one jump clears it
 ##   a stack of two hurdles       only a double jump clears it
 ##   a drone, at jumping height   stay on the ground: jumping into it is a stumble
-## A bone is worth a star. Three stumbles and he is dog tired.
+## A bone is worth a star. Three stumbles and it is over.
 ##
-## Astro himself: the frames res://thumbs/sprites/astro_run_<n>.png (the show's own animation, cut out by
-## tools/media/sprites.py, private media) played as a run cycle. Without them, his face.
+## Who runs: the frames res://thumbs/sprites/<who>_run_<n>.png, with <who>_jump_0 and _1 (up, down) and
+## <who>_trip_0 where there are any (tools/media/sprites.py, private media). George if this copy has him,
+## else Astro, else Astro's face.
 const FLOOR := 470.0
 const GRAVITY := 2700.0
+
+func _frames(name: String) -> Array:
+	var found: Array = []
+	while ResourceLoader.exists("res://thumbs/sprites/%s_%d.png" % [name, found.size()]):
+		found.append(load("res://thumbs/sprites/%s_%d.png" % [name, found.size()]))
+	return found
+
 
 func _run_begin() -> void:
 	_block(Color(0.75, 0.2, 0.25), Rect2(0.0, FLOOR + 44.0, size.x, 26.0))          # the treadmill's belt
@@ -651,14 +659,24 @@ func _run_begin() -> void:
 	for n in range(9):                                      # marks on the belt, so it is seen to move
 		_state["marks"].append(_block(Color(1, 1, 1, 0.35), Rect2(n * 110.0, FLOOR + 52.0, 40.0, 8.0)))
 	_state["frames"] = []
-	var n := 0
-	while ResourceLoader.exists("res://thumbs/sprites/astro_run_%d.png" % n):
-		_state["frames"].append(load("res://thumbs/sprites/astro_run_%d.png" % n))
-		n += 1
+	_state["jump"] = []
+	_state["trip"] = null
+	for who in ["george", "astro"]:
+		_state["frames"] = _frames("%s_run" % who)
+		if not _state["frames"].is_empty():
+			_state["jump"] = _frames("%s_jump" % who)
+			var trip := _frames("%s_trip" % who)
+			_state["trip"] = trip[0] if not trip.is_empty() else null
+			break
 	if _state["frames"].is_empty():
 		_me = _face("astro", 120.0, Vector2(190.0, FLOOR - 20.0))
 	else:
-		_me = _picture("res://thumbs/sprites/astro_run_0.png", 170.0, Vector2(190.0, FLOOR - 45.0))
+		_me = _picture("res://art/burst.png", 192.0, Vector2(190.0, FLOOR - 56.0))
+		(_me as TextureRect).texture = _state["frames"][0]
+		(_me as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST      # drawn in big pixels: keep them sharp
+		_me.size = Vector2(192.0 * _state["frames"][0].get_width() / float(_state["frames"][0].get_height()), 192.0)
+		_me.pivot_offset = _me.size / 2.0
+	_state["hurt"] = 0.0
 	_state["tall"] = _me.size.y
 	_state["high"] = 0.0                                    # how far off the ground
 	_state["rise"] = 0.0                                    # and how fast he is going up
@@ -685,9 +703,15 @@ func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: boo
 	var tall := float(_state["tall"])
 	_me.position.y = FLOOR + 40.0 - tall - high
 	var frames: Array = _state["frames"]
-	if not frames.is_empty():                               # the run cycle, quicker as the belt is; legs tucked in the air
-		(_me as TextureRect).texture = frames[int(_time * lerpf(12.0, 20.0, pace)) % frames.size()] if high <= 0.0 else frames[0]
-		_me.rotation = clampf(-float(_state["rise"]) * 0.0003, -0.25, 0.25) if high > 0.0 else 0.0
+	_state["hurt"] = maxf(0.0, float(_state["hurt"]) - delta)
+	if not frames.is_empty():                               # the run cycle, quicker as the belt is; a jump has its own pictures
+		var jump: Array = _state["jump"]
+		var shown: Texture2D = frames[int(_time * lerpf(11.0, 18.0, pace)) % frames.size()]
+		if float(_state["hurt"]) > 0.0 and _state["trip"] != null:
+			shown = _state["trip"]
+		elif high > 0.0 and not jump.is_empty():
+			shown = jump[0] if float(_state["rise"]) > 0.0 or jump.size() < 2 else jump[1]
+		(_me as TextureRect).texture = shown
 	else:
 		_me.position.y += sin(_time * 22.0) * 4.0 if high <= 0.0 else 0.0
 	_next -= delta
@@ -724,6 +748,7 @@ func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: boo
 			_star(node.position)
 		else:
 			_strike("OOF!")
+			_state["hurt"] = 0.4
 			for other in _things:                           # the other half of a stack is knocked over with it: one stumble, not two
 				if other["kind"] == "block" and absf(other["node"].position.x - node.position.x) < 60.0:
 					other["kind"] = "down"
@@ -731,7 +756,7 @@ func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: boo
 		_gone(n)
 	_count.text = "%s   %s" % [_commas(_score), "X".repeat(_strikes)]
 	if _strikes >= 3:
-		_finish(false, "DOG TIRED!")
+		_finish(false, "HELP! JANE!")
 
 
 func _run_won() -> bool:

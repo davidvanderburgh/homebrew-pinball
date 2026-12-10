@@ -112,7 +112,7 @@ mode_settings:
         - {id: rush, name: RUSH HOUR, who: george}
         - {id: shop, music: music_video_shop, name: SHOPPING SPREE, who: jane}
         - {id: shoot, music: music_video_shoot, name: TARGET PRACTICE, who: elroy}
-        - {id: run, music: music_video_run, name: WALKIES, who: astro}
+        - {id: run, music: music_video_run, name: STOP THIS CRAZY THING!, who: astro}
     awards:
       - {kind: video, weight: 4, name: VIDEO MODE, line: PUT THE BALL DOWN AND PICK UP THE FLIPPERS}
       - {kind: letter, weight: 4, name: A FREE LETTER, line: GEORGE WILL NEVER NOTICE}

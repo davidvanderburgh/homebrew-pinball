@@ -196,7 +196,7 @@ def main(game):
             ("Target Practice", "Left flipper shoots the left porthole, right the right. Each drone shows its value, "
              "which starts at 1,000,000 and falls fast until it is shot. Shooting a friend, or letting a drone get away, "
              "is a strike. Three strikes ends it."),
-            ("Walkies", "Astro on the treadmill: either flipper jumps, and again in the air for a double jump. One jump "
+            ("Stop This Crazy Thing!", "George on the treadmill: either flipper jumps, and again in the air for a double jump. One jump "
              "clears a hurdle or a robot vacuum, a stack of two needs the double, and the drones are to be run under. "
              "Three stumbles ends it."),
             ("Each star or bone", money(settings["mystery"]["video"]["star"])),

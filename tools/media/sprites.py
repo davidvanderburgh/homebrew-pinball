@@ -12,6 +12,15 @@ machines/<game>/sprites.yaml says where each one is:
       where: [40, 150, 260, 330]      # left, top, right, bottom: the character's body is somewhere in here
       tall: 220                       # the height the frames are saved at
 
+Or, from a sprite sheet someone has already drawn (machines/<game>/thumbs/sheets/<sheet>.png, private too):
+
+    george_run:
+      sheet: george
+      cells: [[93, 1, 109, 49], ...]  # left, top, right, bottom of each frame, in order
+      clear: [[147, 187, 236], [27, 89, 153]]     # the sheet's background colours
+      wide: 40                        # every frame is centred on a canvas this wide, standing on its bottom edge
+      times: 4                        # and made this many times bigger, pixel for pixel
+
 The character is found by colour: everything joined up that is its colour, the white of its head or one of
 its `also` colours, and the dark outline right by those. `keep` and `drop` are boxes of the picture that
 bound it and that hold something else of its colour. It only
@@ -97,10 +106,28 @@ def cut(picture, spec):
     return shape
 
 
+def from_sheet(folder, out, name, spec):
+    """Frames cut from a drawn sprite sheet: its background made clear, each on the same canvas, made bigger."""
+    sheet = Image.open(folder / "thumbs" / "sheets" / (spec["sheet"] + ".png")).convert("RGBA")
+    clear = [tuple(c) for c in spec.get("clear") or []]
+    times = int(spec.get("times", 4))
+    tall = max(c[3] - c[1] for c in spec["cells"])
+    wide = int(spec.get("wide") or max(c[2] - c[0] for c in spec["cells"]))
+    for old in out.glob(name + "_*.png"):
+        old.unlink()
+    for n, cell in enumerate(spec["cells"]):
+        frame = sheet.crop(tuple(cell))
+        frame.putdata([(0, 0, 0, 0) if p[:3] in clear else p for p in frame.getdata()])
+        canvas = Image.new("RGBA", (wide, tall), (0, 0, 0, 0))
+        canvas.paste(frame, ((wide - frame.width) // 2, tall - frame.height))
+        canvas.resize((wide * times, tall * times), Image.NEAREST).save(out / ("%s_%d.png" % (name, n)))
+    return len(spec["cells"])
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("game")
-    parser.add_argument("--show", required=True)
+    parser.add_argument("--show", help="the folder of videos: needed only for what is cut from the show")
     parser.add_argument("names", nargs="*")
     args = parser.parse_args(argv)
     folder = ROOT / "machines" / args.game
@@ -108,6 +135,9 @@ def main(argv):
     out.mkdir(parents=True, exist_ok=True)
     for name, spec in YAML(typ="safe").load((folder / "sprites.yaml").read_text(encoding="utf-8")).items():
         if args.names and name not in args.names:
+            continue
+        if spec.get("sheet"):
+            print("%s: %d frames" % (name, from_sheet(folder, out, name, spec)))
             continue
         part, start, long = spec["from"]
         videos = [p for p in pathlib.Path(args.show).rglob("*") if part in p.name and p.suffix.lower() in (".mp4", ".mkv", ".avi")]

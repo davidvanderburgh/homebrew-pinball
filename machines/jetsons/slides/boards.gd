@@ -43,6 +43,7 @@ var _busy: Tween = null
 var _page: Control              # everything a page is made of: this is what folds away and opens
 var _static: ColorRect          # television static, behind the page: what the set shows between pictures
 var _beam: ColorRect            # the white-hot line a picture is while it is folded
+var _showing := ""              # which part of attract is up: brand, guide, scores, trophies
 
 const STATIC := """
 shader_type canvas_item;
@@ -237,28 +238,50 @@ func _champions(title: String, modes: Dictionary) -> void:
 		_pages.append([title, rows])
 
 
-## Put a page up, the way a television changes picture. What is showing shrinks to a bright line and then a
-## dot, with static behind it; the new page is laid out; and it comes on like a tube warming up: a dot, a line
-## across the middle, then the whole screen. (The same picture-coming-on as the game cards in PAD's app.)
+## Put a page up. Between the parts of attract (the makers, the guide, the scores, the trophies) the television
+## changes picture: what is showing shrinks to a bright line and a dot with static behind it, and the new page
+## comes on like a tube warming up, a dot, a line across the middle, then the whole screen. It is over in under
+## half a second. Between two pages of the same part there is no static: the new page is simply there. (The same picture-coming-on as the game cards in PAD's app.)
 const LINE := Vector2(1.0, 0.008)       # a picture folded to a line
 const DOT := Vector2(0.04, 0.008)       # and to a dot
 
 func _show(page: Array) -> void:
 	if _busy and _busy.is_valid():
 		_busy.kill()
+	var area := _area(page)
+	var same: bool = visible and area == _showing
+	_showing = area
 	_busy = create_tween()
+	if same:                                                # the next page of the same thing: no static, just a blink
+		_fold(Vector2.ONE, 0.0)
+		_build(page)
+		_beam.color.a = 0.28
+		_busy.tween_property(_beam, "color:a", 0.0, 0.16)
+		return
 	if not visible:                                         # over the show's opening: the set cuts to static first
 		visible = true
 		modulate.a = 1.0
 		_fold(DOT, 1.0)
-		_busy.tween_interval(0.14)
+		_busy.tween_interval(0.05)
 	else:
-		_busy.tween_method(_fold_to.bind(_page.scale, LINE), 0.0, 1.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_busy.tween_method(_fold_to.bind(LINE, DOT), 0.0, 1.0, 0.09)
-		_busy.tween_interval(0.12)                          # a moment of static
+		_busy.tween_method(_fold_to.bind(_page.scale, LINE), 0.0, 1.0, 0.07).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_busy.tween_method(_fold_to.bind(LINE, DOT), 0.0, 1.0, 0.05)
+		_busy.tween_interval(0.05)                          # a blink of static
 	_busy.tween_callback(_build.bind(page))
-	_busy.tween_method(_fold_to.bind(DOT, LINE), 0.0, 1.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_busy.tween_method(_fold_to.bind(LINE, Vector2.ONE), 0.0, 1.0, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_busy.tween_method(_fold_to.bind(DOT, LINE), 0.0, 1.0, 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_busy.tween_method(_fold_to.bind(LINE, Vector2.ONE), 0.0, 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Which part of attract a page belongs to. Static only comes up between parts, never between two pages of one.
+func _area(page: Array) -> String:
+	if page.size() == 2 and typeof(page[1]) == TYPE_STRING:
+		return "brand"
+	var title := str(page[0])
+	if title in ["How to play", "The episodes", "The multiballs", "Worth knowing"]:
+		return "guide"
+	if title.ends_with("champions"):
+		return "scores"
+	return "trophies"
 
 
 ## The picture at one size: the page and, over it, the white beam it is while it is small.
@@ -280,11 +303,12 @@ func _off() -> void:
 	if _busy and _busy.is_valid():
 		_busy.kill()
 	_busy = create_tween()
-	_busy.tween_method(_fold_to.bind(_page.scale, LINE), 0.0, 1.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_busy.tween_method(_fold_to.bind(LINE, DOT), 0.0, 1.0, 0.09)
+	_showing = ""
+	_busy.tween_method(_fold_to.bind(_page.scale, LINE), 0.0, 1.0, 0.07).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_busy.tween_method(_fold_to.bind(LINE, DOT), 0.0, 1.0, 0.05)
 	_busy.tween_callback(func() -> void: _fold(Vector2.ZERO, 0.0))
-	_busy.tween_interval(0.16)
-	_busy.tween_property(self, "modulate:a", 0.0, 0.18)
+	_busy.tween_interval(0.05)
+	_busy.tween_property(self, "modulate:a", 0.0, 0.1)
 	_busy.tween_callback(hide)
 
 

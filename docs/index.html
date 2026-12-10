@@ -29,8 +29,17 @@ figure { margin:16px 0; } figcaption { color:var(--soft); font-size:15px; margin
 table { border-collapse:collapse; background:var(--panel); } td, th { border:1px solid var(--line); padding:7px 12px; text-align:left; }
 th { background:var(--teal); color:var(--night); }
 .note { border-left:4px solid var(--orange); background:var(--panel); padding:10px 16px; border-radius:0 10px 10px 0; margin:14px 0; }
+.sign { position:relative; width:min(420px, 100%); aspect-ratio:850/612; margin:0 auto 18px; }
+.sign img { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; }
+.sign .hang { position:absolute; inset:0; transform-origin:48.94% 34.15%; }
+.sign i { position:absolute; left:48.5%; top:31%; width:5px; height:5px; border-radius:50%; background:#fffadb; pointer-events:none; }
 footer { margin-top:50px; color:var(--soft); font-size:15px; }
 </style></head><body><main>
+
+<div class="sign" id="sign" role="img" aria-label="BaD Pinball: so bad it's good. A neon sign whose letter a hangs loose and flickers.">
+  <img src="img/bad_logo.png" alt="" width="850" height="612">
+  <div class="hang"><img src="img/bad_logo_a_off.png" alt="" width="850" height="612"><img class="lit" src="img/bad_logo_a.png" alt="" width="850" height="612"></div>
+</div>
 
 <h1>The Jetsons on FAST Pinball</h1>
 <div class="sub">A Spooky Pinball Jetsons moved from its original board to FAST boards, a PC and an LCD, with a new game written for it.</div>
@@ -89,4 +98,40 @@ footer { margin-top:50px; color:var(--soft); font-size:15px; }
 </table></div>
 
 <footer>A home project for one machine. Not connected to Spooky Pinball, FAST Pinball or the owners of The Jetsons.</footer>
+<script>
+// The sign's loose letter: it stutters, goes out and comes back, as on the game's own screen.
+(function () {
+  var sign = document.getElementById("sign");
+  if (!sign || !sign.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var hang = sign.querySelector(".hang"), lit = sign.querySelector(".lit");
+  var steps = [[1, 1.5], [0, 0.07], [1, 0.09], [0, 0.06], [0.45, 0.06], [1, 0.9], [0, 0.52], [0.45, 0.07],
+               [0, 0.11], [1, 0.08], [0, 0.09], [1, 2.1], [0.45, 0.06], [0, 0.85], [1, 0.06], [0, 0.06]];
+  var at = 0, was = 1, push = -4;
+  function sparks() {
+    for (var n = 0; n < 16; n++) {
+      var dot = document.createElement("i"), turn = (Math.random() - 0.5) * 2.8, far = 25 + Math.random() * 80;
+      var x = Math.sin(turn) * far, y = -Math.cos(turn) * far;
+      sign.appendChild(dot);
+      dot.animate([{ transform: "translate(0, 0)", background: "#fffadb", opacity: 1 },
+                   { transform: "translate(" + x * 0.7 + "px, " + y + "px)", background: "#ffc74d", opacity: 1, offset: 0.4 },
+                   { transform: "translate(" + x + "px, " + (y + 150) + "px)", background: "#ff594d", opacity: 0 }],
+                  { duration: 700, easing: "ease-in" }).onfinish = dot.remove.bind(dot);
+    }
+  }
+  function next() {
+    var step = steps[at];
+    at = (at + 1) % steps.length;
+    lit.style.opacity = step[0];
+    if ((step[0] > 0.5) !== (was > 0.5)) {           // it went out or came back: sparks, and a jolt the other way
+      push = -push;
+      sparks();
+      hang.animate([0, push, -push * 0.6, push * 0.32, -push * 0.14, 0].map(function (deg) {
+        return { transform: "rotate(" + deg + "deg)", easing: "ease-in-out" }; }), { duration: 970 });
+    }
+    was = step[0];
+    setTimeout(next, step[1] * 1000);
+  }
+  next();
+})();
+</script>
 </main></body></html>

@@ -21,6 +21,7 @@ $ProgressPreference = "SilentlyContinue"        # the progress bar makes downloa
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $Repo = "davidvanderburgh/homebrew-pinball"
+$Media = "davidvanderburgh/homebrew-pinball-media"      # private: the clips and sounds
 $Game = "jetsons"
 # Pinned downloads: the exact file, checked against its SHA-256 before it is used.
 $Uv = @{ Url = "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-pc-windows-msvc.zip"
@@ -163,29 +164,84 @@ function Install-Addon {
     if ($LASTEXITCODE -ne 0) { throw "Could not fetch the display add-on." }
 }
 
-function Install-Media {
-    # The cartoon clips and sounds are sent privately as jetsons-media.zip. Left in Downloads or in
-    # this folder, the newest one is unpacked into the game once.
-    $dest = Join-Path $App "machines\$Game"
-    $places = @($Root)
-    try { $places += (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path } catch { }
-    $zip = $places | Where-Object { $_ -and (Test-Path $_) } |
-        ForEach-Object { Get-ChildItem $_ -Filter "jetsons-media*.zip" -File -ErrorAction SilentlyContinue } |
-        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-    if ($zip) {
-        $stamp = "{0}|{1}|{2}" -f $zip.Name, $zip.Length, $zip.LastWriteTimeUtc.Ticks
-        if ((Read-State "media") -ne $stamp) {
-            Say ("Unpacking the clips and sounds from " + $zip.FullName + "...")
-            Expand-Zip $zip.FullName $dest
-            Write-State "media" $stamp
+function Sync-Media {
+    # The cartoon clips and sounds are not public. They sit in a private GitHub repo, and a read-only
+    # key David sends lets this PC read it. One request lists every file with its checksum, and only
+    # the files that changed are downloaded.
+    $keyPath = Join-Path $State "media-key"
+    $have = Test-Path (Join-Path $App "machines\$Game\clips")
+    $key = Read-State "media-key"
+    if (-not $key) {
+        if ($NoLaunch) { return }
+        Say ""
+        if (-not $have) { Say "No clips or sounds yet: the TV screen stays dark and the game is silent." }
+        Say "Paste the media key David sent and press Enter. Or just press Enter to go on without it."
+        $key = (Read-Host "Media key").Trim()
+        if (-not $key) { return }
+        Write-State "media-key" $key
+    }
+    $headers = @{ Authorization = "Bearer $key"; "User-Agent" = "jetsons-updater"; "X-GitHub-Api-Version" = "2022-11-28" }
+    try {
+        $tree = Invoke-RestMethod -Uri "https://api.github.com/repos/$Media/git/trees/main?recursive=1" -Headers $headers -TimeoutSec 20
+    } catch {
+        $code = 0
+        if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
+        if ($code -eq 401 -or $code -eq 403 -or $code -eq 404) {
+            Remove-Item $keyPath -Force -ErrorAction SilentlyContinue
+            Say "The media key was not accepted. Ask David for a new one. The next start asks for it again."
+        } else {
+            Say "Could not check for new clips and sounds. Using the ones already here."
+        }
+        return
+    }
+    if ($tree.sha -eq (Read-State "media-tree")) { return }
+
+    $listPath = Join-Path $State "media-files.txt"         # one line a file: checksum, tab, path
+    $got = @{}
+    if (Test-Path $listPath) {
+        foreach ($line in (Get-Content $listPath -Encoding UTF8)) {
+            $part = $line.Split("`t", 2)
+            if ($part.Count -eq 2) { $got[$part[1]] = $part[0] }
         }
     }
-    if (-not (Test-Path (Join-Path $dest "clips"))) {
-        Say ""
-        Say "No clips or sounds yet: the TV screen stays dark and the game is silent."
-        Say "Download jetsons-media.zip from the link David sent and leave it in your Downloads folder."
-        Say "The next start unpacks it."
-        Say ""
+    $base = Join-Path $App "machines"
+    $files = @($tree.tree | Where-Object { $_.type -eq "blob" -and $_.path.StartsWith("$Game/") })
+    $todo = @($files | Where-Object { $got[$_.path] -ne $_.sha -or -not (Test-Path (Join-Path $base $_.path)) })
+    $done = $true
+    try {
+        if ($todo.Count) {
+            $mb = [math]::Ceiling((($todo | Measure-Object size -Sum).Sum) / 1MB)
+            Say ("Downloading new clips and sounds: {0} files, {1} MB..." -f $todo.Count, $mb)
+        }
+        $n = 0
+        $raw = $headers.Clone()
+        $raw["Accept"] = "application/vnd.github.raw"
+        foreach ($f in $todo) {
+            $n++
+            $dest = Join-Path $base $f.path
+            New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+            Invoke-WebRequest -Uri "https://api.github.com/repos/$Media/git/blobs/$($f.sha)" -Headers $raw -OutFile "$dest.part" -UseBasicParsing
+            Move-Item "$dest.part" $dest -Force
+            $got[$f.path] = $f.sha
+            if ($n % 25 -eq 0) { Say ("  {0} of {1}" -f $n, $todo.Count) }
+        }
+        $now = @{}
+        foreach ($f in $files) { $now[$f.path] = $true }
+        foreach ($path in @($got.Keys)) {
+            if (-not $now.ContainsKey($path)) {               # David took it out
+                Remove-Item (Join-Path $base $path) -Force -ErrorAction SilentlyContinue
+                $got.Remove($path)
+            }
+        }
+    } catch {
+        $done = $false
+        Say "The download of clips and sounds stopped part way. The next start carries on."
+    } finally {
+        Set-Content -Path $listPath -Encoding UTF8 -Value @($got.Keys | Sort-Object | ForEach-Object { $got[$_] + "`t" + $_ })
+    }
+    if ($done) {
+        Write-State "media-tree" $tree.sha
+        if ($todo.Count) { Say "Clips and sounds are up to date." }
     }
 }
 
@@ -206,7 +262,7 @@ try {
     Install-Tools
     Install-Python
     Install-Addon
-    Install-Media
+    Sync-Media
     Import-Art
 } catch {
     Say ""

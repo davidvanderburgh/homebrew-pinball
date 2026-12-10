@@ -32,9 +32,14 @@ On Windows, double-click `setup.cmd`. It installs Git, Python 3.13 and Godot
 with winget if they are missing, then MPF and the display add-on. Then
 double-click `dev.cmd` to play the Jetsons with its dev console.
 
-The cartoon clips and sounds are not in git. Without the `clips`, `thumbs` and
-`sounds` folders in `machines/jetsons` the TV screen stays dark and the game
-is silent. Everything else works.
+The cartoon clips and sounds are not in this repo. They are in a private one
+that `publish-media.cmd` fills and the installed game syncs from at every
+start, with a read-only key. Without them the TV screen stays dark and the
+game is silent. Everything else works.
+
+The installer for people who only play is on the site. It is built by
+`tools/install/build.cmd`, and an installed copy updates itself to the newest
+commit on `main` at every start.
 
 By hand (needs Python 3.13, git and Godot 4.7):
 

@@ -18,6 +18,7 @@ const CLIP := 9.0          # seconds of the opening between boards
 const PAGE := 7.0          # seconds a page is up
 const LOGO := "res://art/bad_logo.png"
 const LOGO_LIT := "res://art/bad_logo_a.png"       # the same picture with only its loose letter alight
+const LOGO_SPARK := Vector2(412.0, 190.0)          # where in that picture the sparks come from (make_logo_neon.py prints the letter's place)
 const SPLIT := {"The episodes": [0.24, 23], "The multiballs": [0.44, 21], "Worth knowing": [0.4, 21]}      # a two-column page's left share and type size
 const PER_PAGE := 6
 const ROW := 62.0
@@ -253,10 +254,39 @@ func _logo() -> void:
 		lit.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		lit.size = logo.size
 		logo.add_child(lit)
+		# sparks from the loose letter, thrown each time it goes out or comes back
+		var picture: Vector2 = logo.texture.get_size()
+		var fit: float = minf(logo.size.x / picture.x, logo.size.y / picture.y)
+		var sparks := CPUParticles2D.new()
+		sparks.position = (logo.size - picture * fit) / 2.0 + LOGO_SPARK * fit
+		sparks.emitting = false
+		sparks.one_shot = true
+		sparks.explosiveness = 0.95
+		sparks.amount = 26
+		sparks.lifetime = 0.7
+		sparks.direction = Vector2(0, -1)
+		sparks.spread = 80.0
+		sparks.initial_velocity_min = 90.0
+		sparks.initial_velocity_max = 380.0
+		sparks.gravity = Vector2(0, 780)
+		sparks.scale_amount_min = 3.0
+		sparks.scale_amount_max = 7.0
+		sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		sparks.emission_sphere_radius = 34.0 * fit
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1.0, 0.98, 0.85, 1.0))        # white hot, then gold, then gone
+		fade.add_point(0.4, Color(1.0, 0.78, 0.3, 1.0))
+		fade.set_color(2, Color(1.0, 0.35, 0.3, 0.0))
+		sparks.color_ramp = fade
+		logo.add_child(sparks)
 		var flicker := lit.create_tween().set_loops()
+		var was := 1.0
 		for step in [[1.0, 1.5], [0.0, 0.07], [1.0, 0.09], [0.0, 0.06], [0.45, 0.06], [1.0, 0.9], [0.0, 0.52], [0.45, 0.07],
 				[0.0, 0.11], [1.0, 0.08], [0.0, 0.09], [1.0, 2.1], [0.45, 0.06], [0.0, 0.85], [1.0, 0.06], [0.0, 0.06]]:
 			flicker.tween_property(lit, "modulate:a", float(step[0]), 0.015)
+			if (float(step[0]) > 0.5) != (was > 0.5):
+				flicker.tween_callback(sparks.restart)
+			was = float(step[0])
 			flicker.tween_interval(float(step[1]))
 	var come := create_tween().set_parallel(true)
 	come.tween_property(logo, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

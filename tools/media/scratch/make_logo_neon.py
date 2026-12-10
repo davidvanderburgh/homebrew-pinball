@@ -57,7 +57,7 @@ tube(sign, "B", ROUND, 330, (300, 230), PINK)
 tube(sign, "a", ROUND, 330, A_AT, PINK, lit=False, turn=A_TURN)
 tube(sign, "D", ROUND, 330, (780, 230), PINK)
 tube(sign, "PINBALL", DIN, 118, (550, 500), CYAN, gap=36)
-tube(sign, "SO BaD IT'S GOOD", DIN, 58, (550, 660), GOLD, gap=10, wide=3)
+tube(sign, "SO BaD IT'S GOOD", DIN, 44, (550, 606), GOLD, gap=9, wide=2)
 letter = Image.new("RGBA", SIZE, (0, 0, 0, 0))
 tube(letter, "a", ROUND, 330, A_AT, PINK, turn=A_TURN)
 
@@ -68,15 +68,50 @@ sign.crop(box).save(ART + "bad_logo.png")
 letter.crop(box).save(ART + "bad_logo_a.png")
 print("logo", sign.crop(box).size)
 
-# the preview: on, a stutter, on, out for a while, back
+print("the a is at", (A_AT[0] - box[0], A_AT[1] - box[1]), "in the cropped picture")
+
+# The preview, as the display plays it: the "a" stutters, goes out and comes back, and throws sparks each time it
+# changes. STEPS is the same list boards.gd has: how bright, then for how long.
+import random
+import subprocess
+import tempfile
+STEPS = [[1.0, 1.5], [0.0, 0.07], [1.0, 0.09], [0.0, 0.06], [0.45, 0.06], [1.0, 0.9], [0.0, 0.52], [0.45, 0.07],
+         [0.0, 0.11], [1.0, 0.08], [0.0, 0.09], [1.0, 2.1], [0.45, 0.06], [0.0, 0.85], [1.0, 0.06], [0.0, 0.06]]
+FPS = 30
 back = Image.new("RGBA", SIZE, (16, 17, 24, 255))
 off = Image.alpha_composite(back, sign).crop(box).convert("RGB")
 on = Image.alpha_composite(Image.alpha_composite(back, sign), letter).crop(box).convert("RGB")
-half = Image.blend(off, on, 0.45)
-frames, times = [], []
-for picture, ms in ((on, 1500), (off, 70), (on, 90), (off, 60), (half, 60), (on, 900), (off, 520), (half, 70), (off, 110), (on, 80),
-                    (off, 90), (on, 2100), (half, 60), (off, 850), (on, 60), (off, 60)):
-    frames.append(picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS))
-    times.append(ms)
-frames[0].save(OUT + "bad_logo.gif", save_all=True, append_images=frames[1:], duration=times, loop=0)
+ax, ay = A_AT[0] - box[0], A_AT[1] - box[1] - 40
+rng = random.Random(3)
+sparks, frames, level, clock, at, until = [], [], 1.0, 0.0, 0, STEPS[0][1]
+total = sum(s[1] for s in STEPS)
+for n in range(int(total * FPS)):
+    clock = n / FPS
+    while clock >= until and at + 1 < len(STEPS):
+        at += 1
+        until += STEPS[at][1]
+        if (STEPS[at][0] > 0.5) != (level > 0.5):           # it went out or came on: a burst
+            for _ in range(rng.randint(10, 18)):
+                sparks.append([ax + rng.uniform(-50, 50), ay + rng.uniform(-40, 60), rng.uniform(-340, 340), rng.uniform(-520, -60), rng.uniform(0.35, 0.8), 0.0])
+        level = STEPS[at][0]
+    picture = Image.blend(off, on, level)
+    draw = ImageDraw.Draw(picture)
+    for s in sparks:
+        s[5] += 1.0 / FPS
+        s[3] += 1300.0 / FPS                                # they fall
+        s[0] += s[2] / FPS
+        s[1] += s[3] / FPS
+        left = 1.0 - s[5] / s[4]
+        if left > 0:
+            color = (255, int(180 + 60 * left), int(90 + 150 * left * left))
+            draw.line([(s[0], s[1]), (s[0] - s[2] * 0.035, s[1] - s[3] * 0.035)], fill=color, width=4 if left > 0.5 else 2)
+    sparks = [s for s in sparks if s[5] < s[4]]
+    frames.append(picture)
+small = [f.resize((f.width // 2, f.height // 2), Image.LANCZOS) for f in frames]
+small[0].save(OUT + "bad_logo.gif", save_all=True, append_images=small[1:], duration=int(1000 / FPS), loop=0)
+with tempfile.TemporaryDirectory() as tmp:                  # and a video, which plays anywhere
+    for n, f in enumerate(frames * 2):
+        f.save("%s/%04d.png" % (tmp, n))
+    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-r", str(FPS), "-i", tmp + "/%04d.png", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                           "-pix_fmt", "yuv420p", OUT + "bad_logo.mp4"])
 on.save(OUT + "bad_logo_on.png")

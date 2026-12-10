@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 MPF="*res://addons/mpf-gmc/mpf_gmc.gd"
 Director="*res://addons/pincore/director.gd"
+Sound="*res://addons/pincore/sound.gd"
 
 [display]
 

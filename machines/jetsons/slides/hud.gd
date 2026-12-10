@@ -11,6 +11,7 @@ extends MPFSlide
 ## button or a lock pops and throws a ring, points float up from what earned them, a loss shakes.
 ## It reads MPF ten times a second.
 
+const Traffic := preload("res://slides/traffic.gd")
 const NAVY := Color(0.05, 0.1, 0.27)
 const CREAM := Color(1.0, 0.97, 0.84)
 const TEAL := Color(0.45, 0.9, 0.92)
@@ -52,10 +53,6 @@ var _super_rows: Array = []     # the supers in the left panel: {row, name, wort
 var _times_label: Label = null  # "EPISODE PAYS 1.3X" under the GEORGE buttons
 var _fx := {}                   # panel name: its flash, glint, heading tab and lamps (see _dress)
 var _accent := TEAL             # the running episode's colour, or teal between episodes
-var _traffic: Control = null    # the cars in the sky
-var _cars: Array = []
-var _car_art: Array = []
-var _next_car := 0.0
 var _together: Label = null     # "DOUBLE RIP  3X" under them
 var _times := 100               # the episode's multiplier, in percent, when last looked
 var _card_tween: Tween
@@ -64,7 +61,7 @@ var _card_tween: Tween
 func _ready() -> void:
 	_panel()
 	_dress()
-	_traffic_setup()
+	Traffic.new().start($View, [[0.0, 54.0, 0.55], [244.0, 262.0, 0.15], [508.0, 528.0, 0.15], [786.0, 806.0, 0.15]], 22.0, 58.0)       # where sky shows between the panels
 	$View/TV/Clip.show_clip(["idle"])
 	$View/TV/Card.visible = false
 	$View/TV/Menu.visible = false
@@ -75,7 +72,6 @@ func _process(delta: float) -> void:
 	_time += delta
 	_dt = delta
 	_dress_tick(delta)
-	_traffic_tick(delta)
 	_since += delta
 	if _worth_to >= 0:                               # the episode value rolls up to what it is worth now
 		_worth = _roll(_worth, float(_worth_to), delta)
@@ -784,84 +780,6 @@ func _dress_tick(delta: float) -> void:
 		if fx["tab"]:
 			fx["tab"].color = fx["tab"].color.lerp(_accent, min(1.0, delta * 4.0))
 		k += 1
-
-
-## The traffic in the sky behind everything: cars of several kinds, near and far, fast and slow, both ways.
-## A near one is large, quick and sharp; a far one small, slow and hazy. Now and then one tears across.
-const BANDS := [[0.0, 54.0, 0.55], [244.0, 262.0, 0.15], [508.0, 528.0, 0.15], [786.0, 806.0, 0.15]]   # where sky shows: top, bottom, share
-
-func _traffic_setup() -> void:
-	for old in ["Car1", "Car2", "Car3"]:                  # the scene's three: replaced by these
-		if $View.has_node(old):
-			$View.get_node(old).visible = false
-			$View.get_node(old).set_process(false)
-	_traffic = Control.new()
-	_traffic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	$View.add_child(_traffic)
-	$View.move_child(_traffic, $View/Sky.get_index() + 1)
-	for file in ["car_family", "car_sport", "car_bus", "car_scooter", "car_red", "car"]:       # the last has nobody in it: only if it is all there is
-		if file == "car" and not _car_art.is_empty():
-			break
-		var path := "res://art/%s.png" % file
-		if ResourceLoader.exists(path):
-			_car_art.append(load(path))
-	for n in range(5):                                    # a sky already busy when the game opens
-		_car(true)
-
-
-func _car(anywhere: bool = false) -> void:
-	if _car_art.is_empty():
-		return
-	var art: Texture2D = _car_art[randi() % _car_art.size()]
-	var depth := randf_range(0.3, 1.0)                    # 1 is nearest
-	var pick := randf()
-	var band: Array = BANDS[0]
-	for each in BANDS:
-		pick -= float(each[2])
-		if pick <= 0.0:
-			band = each
-			break
-	var tall := lerpf(22.0, 58.0, depth)
-	var wide := tall * art.get_width() / float(art.get_height())
-	var way := 1.0 if randf() < 0.58 else -1.0
-	var speed := lerpf(70.0, 330.0, depth) * randf_range(0.7, 1.5)
-	if randf() < 0.1:                                     # in a hurry
-		speed = randf_range(820.0, 1300.0)
-	var car := TextureRect.new()
-	car.texture = art
-	car.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	car.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	car.size = Vector2(wide, tall)
-	car.flip_h = way < 0.0                                # the pictures fly to the right
-	car.modulate = Color(1, 1, 1, 1).lerp(Color(0.74, 0.86, 0.96, 0.8), 1.0 - depth)
-	var y := randf_range(float(band[0]), float(band[1])) - tall * 0.5
-	var x := randf_range(0.0, 1920.0) if anywhere else (-wide - 20.0 if way > 0.0 else 1940.0)
-	car.position = Vector2(x, y)
-	_traffic.add_child(car)
-	var before := 0                                       # far ones are drawn first
-	for other in _cars:
-		if float(other["depth"]) < depth:
-			before += 1
-	_traffic.move_child(car, before)
-	_cars.insert(before, {"node": car, "way": way, "speed": speed, "depth": depth, "y": y,
-						  "bob": randf_range(1.0, 4.0) * depth, "rate": randf_range(0.8, 2.2), "phase": randf() * TAU})
-
-
-func _traffic_tick(delta: float) -> void:
-	if _traffic == null:
-		return
-	_next_car -= delta
-	if _next_car <= 0.0 and _cars.size() < 11:
-		_car()
-		_next_car = randf_range(0.35, 1.8)
-	for n in range(_cars.size() - 1, -1, -1):
-		var car: Dictionary = _cars[n]
-		var node: TextureRect = car["node"]
-		node.position.x += float(car["speed"]) * float(car["way"]) * delta
-		node.position.y = float(car["y"]) + sin(_time * float(car["rate"]) + float(car["phase"])) * float(car["bob"])
-		if node.position.x > 1980.0 or node.position.x < -node.size.x - 60.0:
-			node.queue_free()
-			_cars.remove_at(n)
 
 
 ## The supers, in the left panel: what has been hit of what it takes, as a bar filling; a running one in gold,

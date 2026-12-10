@@ -187,7 +187,7 @@ class Volume(Screen):
 
     def level(self):
         value = self.machine.variables.get_machine_var("master_volume")
-        return int(round(float(value) * 100)) if isinstance(value, (int, float)) else 50
+        return int(round(float(value) * 100)) if isinstance(value, (int, float)) else 100       # never set: full, as the display plays it
 
     def key(self, key):
         if key in ("left", "right"):

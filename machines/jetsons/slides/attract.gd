@@ -13,6 +13,7 @@ func _ready() -> void:
 	$View/TV/Intro.visible = false
 	$View/TV/Initials.visible = false
 	$View/TV/Clip.show_clip(["attract", "idle"])
+	preload("res://slides/traffic.gd").new().start($View, [[20.0, 760.0, 1.0]], 30.0, 96.0)       # the whole sky shows here, and nearer
 	if _game_display == null:
 		ResourceLoader.load_threaded_request("res://slides/base.tscn")
 

@@ -329,6 +329,11 @@ def act(field, what, query):
                 _rip(field, name)
         elif name in field.ripping:
             field.ripping[name]["held"] = False
+    elif what == "volume":                  # the display plays at this level (core/addons/pincore/sound.gd), kept over a restart
+        level = max(0, min(100, int(float(name or 100))))
+        log.send("set_machine_var", name="master_volume", value=level / 100.0, persist=True)
+    elif what == "mute":
+        log.send("set_machine_var", name="pincore_mute", value=1 if name == "1" else 0, persist=True)
     elif what == "coil":                    # a click on its square: pincore.devtools pulses it
         if name in field.coil_names:
             log.send("trigger", name="dev_coil_pulse", coil=name)
@@ -394,6 +399,12 @@ input.sel { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); b
 .pf-status { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px 4px 12px; border-top: 1px solid var(--line); background: var(--bg-2); }
 .pf-status > * { flex-shrink: 0; }
 .pf-status .sp { flex: 1 1 0; }
+.pf-status .volgrp { display: inline-flex; align-items: center; gap: 6px; }
+.pf-status .lab { font-size: 12px; color: var(--ink-2); }
+.pf-status .vol { width: 96px; accent-color: var(--accent); }
+.pf-status .pct { width: 34px; font-size: 11px; color: var(--ink-2); text-align: right; }
+.pf-status .mute { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.pf-status .mute input { accent-color: var(--accent); margin: 0; }
 .pf-status .txt { font: 12px var(--mono); color: var(--ink-2); white-space: pre; }
 .pf-stagewrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; padding: 8px; }
 .pf-stage { position: relative; height: 100%; flex: 0 0 auto; background: var(--field); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0,0,0,.4); overflow: hidden; }
@@ -473,6 +484,8 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
     <span class="pf-rig" id="rig">waiting for the game</span>
     <span class="txt" id="note"></span>
     <span class="sp"></span>
+    <span class="volgrp" title="How loud the game's display plays. Kept for next time."><span class="lab">Volume</span><input class="vol" id="vol" type="range" min="0" max="100" step="1" value="100"><span class="pct" id="pct">100%</span>
+     <label class="mute"><input type="checkbox" id="mute"><span>Mute</span></label></span>
     <button class="btn sm danger" id="stop" title="End the game, the display and this window">Stop</button>
    </div>
   </div>
@@ -643,6 +656,14 @@ addEventListener("keyup", e => release(e.code));
 addEventListener("blur", () => { for (const code of Object.keys(held)) release(code); });
 
 // ---- the log's controls ---------------------------------------------------------
+// volume and mute, as on the Spike 2 emulator's playfield: the slider sends as it moves, at most ten times a second
+let sliding = false, volSent = 0, volTimer = null;
+const sendVol = () => { volTimer = null; volSent = Date.now(); api("volume", $("vol").value); };
+$("vol").addEventListener("pointerdown", () => { sliding = true; });
+$("vol").addEventListener("input", () => { $("pct").textContent = $("vol").value + "%";
+  if (!volTimer) volTimer = setTimeout(sendVol, Math.max(0, 100 - (Date.now() - volSent))); });
+$("vol").addEventListener("change", () => { sliding = false; $("vol").blur(); });
+$("mute").addEventListener("change", () => { api("mute", $("mute").checked ? "1" : "0"); $("mute").blur(); });
 $("stop").onclick = () => { if (confirm("Stop the game, its display and this window?")) api("stop").then(() => window.close()); };
 $("send").onclick = () => { const v = $("post").value.trim(); if (v) api("event", v); };
 $("post").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
@@ -662,6 +683,11 @@ async function tick() {
   if (s.count !== undefined) {
     if (s.count < seen) seen = 0;
     document.documentElement.style.setProperty("--rig-c", s.connected ? "#4fb3d9" : "#8b9196");
+    if (!sliding && Date.now() - volSent > 600 && s.machine) {          // what the game says it is, unless it is being dragged
+      const level = s.machine.master_volume === undefined ? 100 : Math.round(Number(s.machine.master_volume) * 100);
+      if (String(level) !== $("vol").value) { $("vol").value = String(level); $("pct").textContent = level + "%"; }
+      $("mute").checked = Number(s.machine.pincore_mute || 0) === 1;
+    }
     $("update").hidden = !s.update;
     if (s.update) { $("update").textContent = s.update.label; $("update").title = s.update.why; }
     $("rig").textContent = s.connected ? L.game + " · virtual hardware" : "waiting for the game";

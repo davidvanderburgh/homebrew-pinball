@@ -18,6 +18,8 @@ import zipfile
 
 from ruamel.yaml import YAML
 
+import synth
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Callouts must be heard over everything: speech is the loudest, effects well under it, music under both,
 # and while a callout plays the music is turned down as well (DUCK).
@@ -43,7 +45,11 @@ def seconds_of(path):
 
 def cut(bus, spec, out, args, tmp):
     cmd = ["ffmpeg", "-v", "error", "-y"]
-    if "stock" in spec:
+    if "made" in spec:                          # made from scratch (tools/media/synth.py)
+        src = pathlib.Path(tmp) / "made.wav"
+        length = synth.make(spec["made"], src)
+        cmd += ["-i", str(src)]
+    elif "stock" in spec:
         if not args.stock:
             raise SystemExit("%s needs --stock" % out.stem)
         with zipfile.ZipFile(args.stock) as z:

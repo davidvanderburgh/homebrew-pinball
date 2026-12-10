@@ -244,6 +244,30 @@ def _launch(field, game_keys):
     return (game_keys.get("SPACE") or [""])[0] or next((n for n in field.switches if "launch" in n), "")
 
 
+RIP_GAP, RIP_SLOW, RIP_STOP = 0.05, 1.18, 0.42      # seconds a turn at full speed; how much longer each turn is once let go; the last turn
+
+
+def _rip(field, name):
+    """One turn of a spinner the console is spinning, and the next one booked.
+
+    Held, it turns at full speed. Let go, each turn takes a little longer than the last until it stops,
+    as a real spinner winds down.
+    """
+    spin, log = field.ripping.get(name), field.log
+    if not spin or log.send is None:
+        field.ripping.pop(name, None)
+        return
+    gap = spin["gap"]
+    log.send("switch", name=name, state=1)
+    field.loop.call_later(gap / 2, lambda: log.send and log.send("switch", name=name, state=0))
+    if not spin["held"]:
+        spin["gap"] = gap * RIP_SLOW
+        if spin["gap"] > RIP_STOP:
+            field.loop.call_later(gap, field.ripping.pop, name, None)
+            return
+    field.loop.call_later(gap, _rip, field, name)
+
+
 def act(field, what, query):
     """Something the page asked for. Returns a short answer."""
     log = field.log
@@ -297,6 +321,14 @@ def act(field, what, query):
                 elif spot.get("by") == "lane" or spot.get("holds"):
                     log.send("switch", name=n, state=0)
             log.notes.append("every ball back in the trough")
+    elif what == "rip":                     # right button held on a spinner: spin it; let go and it winds down
+        if (query.get("state") or ["on"])[0] == "on":
+            spinning = name in field.ripping
+            field.ripping[name] = {"held": True, "gap": RIP_GAP}
+            if not spinning:
+                _rip(field, name)
+        elif name in field.ripping:
+            field.ripping[name]["held"] = False
     elif what == "coil":                    # a click on its square: pincore.devtools pulses it
         if name in field.coil_names:
             log.send("trigger", name="dev_coil_pulse", coil=name)
@@ -544,13 +576,17 @@ function nearest(e, among) {
   for (const s of among || L.switches) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < gap) { gap = d; best = s; } }
   return best;
 }
-$("pf").addEventListener("pointerdown", e => { if (e.button !== 0) return; const s = nearest(e);
+const spins = s => /spinner/.test(s.name);
+$("pf").addEventListener("contextmenu", e => e.preventDefault());
+$("pf").addEventListener("pointerdown", e => { const s = nearest(e);
+  if (e.button === 2) { if (s && spins(s)) holdWith($("pf"), e, () => api("rip", s.name, "&state=on"), () => api("rip", s.name, "&state=off")); return; }
+  if (e.button !== 0) return;
   if (!s) { const c = nearest(e, L.coils || []); if (c) api("coil", c.name); return; }
   if (stays(s)) sw(s.name, "on"); else holdWith($("pf"), e, () => sw(s.name, "on"), () => sw(s.name, "off")); });
 $("pf").addEventListener("pointermove", e => { const s = nearest(e), c = s ? null : nearest(e, L.coils || []), tip = $("tip");
   $("pf").style.cursor = s || c ? "pointer" : "default";
   if (!s && !c) { tip.hidden = true; return; }
-  tip.textContent = s ? s.label + "\n" + s.name + (s.keys ? "   key " + s.keys : "") : c.label + "\n" + c.name + "   coil: click to fire";
+  tip.textContent = s ? s.label + "\n" + s.name + (s.keys ? "   key " + s.keys : "") + (spins(s) ? "\nright-click and hold to rip it" : "") : c.label + "\n" + c.name + "   coil: click to fire";
   tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + "px"; tip.style.top = (e.clientY + 16) + "px"; });
 $("pf").addEventListener("pointerleave", () => { $("tip").hidden = true; });
 

@@ -821,3 +821,21 @@ class TestLighting(EpisodeCase):
             flashing.add(self.lamp(mode.shots[second]["light"]))
         self.assertEqual(1, len(steady))
         self.assertEqual(2, len(flashing))
+
+
+class TestSpinnerSound(EpisodeCase):
+    """Each turn of a spinner plays the next step up; a rest starts the climb again."""
+
+    def test_a_rip_climbs_and_a_rest_starts_it_again(self):
+        self.begin(0)
+        played = []
+        for n in range(1, 13):
+            self.machine.events.add_handler("play_spin_%d" % n, lambda n=n, **kwargs: played.append(n))
+        for _ in range(14):
+            self.hit_and_release_switch("s_spinner_left")
+            self.advance_time_and_run(0.05)
+        self.assertEqual(list(range(1, 13)) + [12, 12], played)          # up the twelve, then it stays on top
+        self.advance_time_and_run(1.5)
+        self.hit_and_release_switch("s_spinner_right")
+        self.advance_time_and_run(0.05)
+        self.assertEqual(1, played[-1])

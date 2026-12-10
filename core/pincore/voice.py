@@ -8,9 +8,11 @@ A game's sounds.yaml names its sounds; names ending _1, _2 ... are a group
                                 a passing remark waits for quiet, one that must be heard
                                 queues behind whatever is playing, and none is cut off
     fx(machine, "hit")          an effect: one of the group, straight away
+    climb(machine, "spin")      the group in order, one step up each time and staying on the top one,
+                                starting again at the bottom after a second's rest: a spinner rip
 
 go through each group like a shuffled deck, so nothing repeats until all of it
-has played. From config, post the events `say` or `fx` with `group`.
+has played. From config, post the events `say`, `fx` or `climb` with `group`.
 With no such group, nothing happens.
 """
 import os
@@ -81,6 +83,21 @@ def fx(machine, group):
     return _draw(machine, group)
 
 
+def climb(machine, group, rest=1.0):
+    """The next step up of `group` (its sounds in number order), or the first again after `rest` seconds of quiet."""
+    names = _groups(machine).get(group)
+    if not names:
+        return None
+    ladder = sorted(names, key=lambda name: int(name.rsplit("_", 1)[-1]) if name.rsplit("_", 1)[-1].isdigit() else 0)
+    state = machine.__dict__.setdefault("_pincore_sound_climbs", {})
+    now = machine.clock.get_time()
+    at, last = state.get(group, (-1, -99.0))
+    at = 0 if now - last > rest else min(at + 1, len(ladder) - 1)
+    state[group] = (at, now)
+    machine.events.post("play_" + ladder[at])
+    return ladder[at]
+
+
 def listen(machine):
     """Have the events `say` and `fx` (with `group`) do the same. Called once by a game's first mode."""
     if getattr(machine, "_pincore_voice_listening", False):
@@ -88,3 +105,4 @@ def listen(machine):
     machine._pincore_voice_listening = True
     machine.events.add_handler("say", lambda group="", gap=GAP, must=False, **kwargs: say(machine, group, float(gap), bool(must)))
     machine.events.add_handler("fx", lambda group="", **kwargs: fx(machine, group))
+    machine.events.add_handler("climb", lambda group="", rest=1.0, **kwargs: climb(machine, group, float(rest)))

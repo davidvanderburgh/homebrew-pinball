@@ -42,6 +42,7 @@ EDGE, INK, DIM, FAINT = (139, 145, 150), (233, 234, 231), (139, 145, 150), (70, 
 CORAL, YELLOW, STEEL = (240, 112, 95), (126, 203, 255), (210, 214, 218)
 AMBER, FIRE, FILL, HOLE, KEY_DIM = (232, 163, 61), (236, 72, 200), (27, 30, 34), (6, 6, 6), (62, 104, 134)
 COIL, COIL_HOT, COIL_EDGE = (255, 64, 64), (255, 0, 192), (255, 128, 255)      # a coil: a red square, magenta while it fires
+RIP = (255, 149, 0)                 # a spinner being ripped from the console: its ring goes orange
 RING, MADE = (42, 140, 255), (0, 200, 83)      # a switch: a blue ring, with a green dot while it is made
 FAST, SLOW = 300.0, 170.0           # map units a second: a shot, and a ball rolling back to a flipper
 
@@ -118,6 +119,7 @@ class Field:
             if spec.get("eject_coil"):
                 self.coil_event["balldevice_%s_ball_eject_attempt" % name] = spec["eject_coil"]
         self.fired = {}             # coil: when it last fired
+        self.ripping = {}           # a spinner the console is spinning: {"held": bool, "gap": seconds a turn}
         self._glows = {}            # pixel radius: the soft round mask a lit lamp's glow is pasted through
         self._washed = (None, None) # the general lighting as it was last drawn, and the picture with it on
 
@@ -572,7 +574,7 @@ class Field:
             just = now - self.flash.get(name, 0) < 0.3
             if spot.get("holds") and just and not made:                  # just kicked out
                 self.circle(d, at, 5.6, outline=FIRE, width=1.6)
-            self.circle(d, at, 1.6, fill=PAPER, outline=INK if just else RING, width=1.6)
+            self.circle(d, at, 1.6, fill=PAPER, outline=RIP if name in self.ripping else INK if just else RING, width=2.2 if name in self.ripping else 1.6)
             if made or just:
                 self.circle(d, at, 0.8, fill=MADE)
             if made and (spot.get("holds") or spot.get("by") in ("drain", "lane")):      # a ball sits on it

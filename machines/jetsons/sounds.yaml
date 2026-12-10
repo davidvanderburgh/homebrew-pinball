@@ -1,7 +1,8 @@
 # The game's music, effects and callouts. tools/media/sounds.py cuts them into machines/jetsons/sounds/<bus>/
 # and writes config/sounds_auto.yaml, so posting play_<name> plays any of them.
 # A sound comes from the stock game's code archive (stock: a path inside the zip) or from the show
-# (show: [part of the video's file name, start second, end second]).
+# (show: [part of the video's file name, start second, end second]), or is made from scratch
+# (made: [kind, step, steps], tools/media/synth.py).
 #
 # Names ending _1, _2 ... are a group: the game asks for "hit" or "george" and gets a different one each time
 # (core/pincore/voice.py). docs/research/stock_sounds.csv lists every stock sound.
@@ -38,7 +39,20 @@ effects:
   pop_3:              {stock: SFX/_FP/PO2.wav}
   sling_1:            {stock: SFX/_FS/SPL.wav}
   sling_2:            {stock: SFX/_FS/SPR.wav}
-  spin_1:             {stock: SFX/_FS/SPI.wav}
+  # a spinner turn, made from scratch (tools/media/synth.py): twelve rising steps, played in order as a rip
+  # goes on (the event `climb`), so a long rip climbs two octaves
+  spin_1:            {made: [spin, 1, 12]}
+  spin_2:            {made: [spin, 2, 12]}
+  spin_3:            {made: [spin, 3, 12]}
+  spin_4:            {made: [spin, 4, 12]}
+  spin_5:            {made: [spin, 5, 12]}
+  spin_6:            {made: [spin, 6, 12]}
+  spin_7:            {made: [spin, 7, 12]}
+  spin_8:            {made: [spin, 8, 12]}
+  spin_9:            {made: [spin, 9, 12]}
+  spin_10:           {made: [spin, 10, 12]}
+  spin_11:           {made: [spin, 11, 12]}
+  spin_12:           {made: [spin, 12, 12]}
   scoop_1:            {stock: SFX/_FS/SC0.wav}
   scoop_2:            {stock: SFX/_FS/SC1.wav}
   stage_1:            {stock: SFX/_FR/RUN.wav}

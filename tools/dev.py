@@ -112,7 +112,8 @@ def main(argv):
             if p.poll() is None:
                 p.terminate()
         override.unlink(missing_ok=True)
-    return 0
+    # the console's Update button: it ended with 75, and the installed copy's starter (tools/install/update.ps1) starts over
+    return 75 if running and running[0].poll() == 75 else 0
 
 
 if __name__ == "__main__":

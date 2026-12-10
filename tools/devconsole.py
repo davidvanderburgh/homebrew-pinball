@@ -25,6 +25,7 @@ the game's own autolauncher does that when its button is pressed.
 import collections
 import configparser
 import json
+import os
 import pathlib
 import time
 
@@ -52,6 +53,7 @@ class Log:
         self.machine = {}
         self.send = None            # set while the game is connected: send(command, **params)
         self.stop = False           # the page's Stop button was pressed
+        self.update = False         # ... its Update button: end, and the installed copy's starter updates and starts again
 
     def add(self, kind, name, detail=""):
         self.count += 1
@@ -152,7 +154,9 @@ def layout(field, game):
     door = next((r for r in rows if "door" in r["name"]), None)
     return {"game": game, "title": "The %s: virtual playfield" % game.title(), "rows": rows, "switches": switches,
             "trough": list(range(1, len(trough) + 1)), "door": door["keys"] if door else "",
-            "door_switch": door["name"] if door else "", "keys": board}
+            "door_switch": door["name"] if door else "", "keys": board,
+            # an installed copy (tools/install/update.ps1) can update itself; a git checkout is updated with git
+            "updater": os.environ.get("PINBALL_UPDATER") == "1", "version": os.environ.get("PINBALL_VERSION", "")}
 
 
 def balls(field):
@@ -188,6 +192,9 @@ def act(field, what, query):
     log = field.log
     if what == "stop":
         log.stop = True
+        return {"ok": True}
+    if what == "update":
+        log.update = log.stop = True
         return {"ok": True}
     if log.send is None:
         log.notes.append("the game is not connected yet")
@@ -356,6 +363,8 @@ td.v { color: var(--ink); word-break: break-all; } tr.fresh td { background: var
     <span class="pf-rig" id="rig">waiting for the game</span>
     <span class="txt" id="note"></span>
     <span class="sp"></span>
+    <span class="txt" id="version"></span>
+    <button class="btn sm" id="update" hidden title="Closes the game, downloads the newest version with its newest clips and sounds, and starts it again.">Update</button>
     <button class="btn sm danger" id="stop" title="End the game, the display and this window">Stop</button>
    </div>
   </div>
@@ -500,6 +509,7 @@ addEventListener("blur", () => { for (const code of Object.keys(held)) release(c
 $("stop").onclick = () => { if (confirm("Stop the game, its display and this window?")) api("stop").then(() => window.close()); };
 $("send").onclick = () => { const v = $("post").value.trim(); if (v) api("event", v); };
 $("post").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
+$("update").onclick = () => { if (confirm("Close the game, get the newest version and start it again?")) api("update").then(() => window.close()); };
 $("clear").onclick = () => { $("log").innerHTML = ""; };
 $("filter").oninput = () => { const f = $("filter").value.toLowerCase(); document.querySelectorAll("#log .line").forEach(l => l.style.display = !f || l.textContent.toLowerCase().includes(f) ? "" : "none"); };
 for (const id of ["quiet", "follow"]) $(id).addEventListener("change", () => $(id).blur());      // never keep the keyboard: a focused box would eat the space bar
@@ -545,6 +555,7 @@ async function tick() {
   }
   setTimeout(tick, 200);
 }
-get("/layout").then(l => { L = l; document.title = l.title || "virtual playfield"; build(); tick(); });
+get("/layout").then(l => { L = l; document.title = l.title || "virtual playfield"; $("update").hidden = !l.updater;
+  $("version").textContent = l.version ? "version " + l.version : ""; build(); tick(); });
 </script></body></html>
 """

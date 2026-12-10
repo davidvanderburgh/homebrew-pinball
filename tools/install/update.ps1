@@ -257,6 +257,7 @@ function Import-Art {
         -RedirectStandardOutput (Join-Path $Tmp "import.out") -RedirectStandardError (Join-Path $Tmp "import.err")
 }
 
+while ($true) {
 try {
     $changed = Update-Code
     Install-Tools
@@ -277,6 +278,13 @@ if ($NoLaunch) { Say "Ready."; exit 0 }
 
 Say "Starting the game. Close the game's window to end it."
 $env:GODOT = Join-Path $Root ("godot\" + $Godot.Exe)
+$env:PINBALL_UPDATER = "1"                       # the dev console shows its Update button
+$env:PINBALL_VERSION = (Read-State "sha").Substring(0, 7)
 Set-Location $App
 & (Join-Path $App ".venv\Scripts\python.exe") "tools\dev.py" $Game
+if ($LASTEXITCODE -ne 75) { break }              # 75: the console's Update button. Go round again.
+Set-Location $Root
+Say ""
+Say "Updating..."
+}
 exit 0

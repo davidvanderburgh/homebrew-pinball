@@ -691,7 +691,7 @@ async def run(args):
                 field.over, quiet = False, 0
         await asyncio.sleep(max(0.001, 1 / FPS - (time.monotonic() - began)))
     if not out:
-        return
+        return 75 if field.log.update else 0          # 75: the Update button, see tools/dev.py
     frames = sorted((out / "pf").glob("*.jpg"), key=lambda f: int(f.stem))
     if frames:
         listing = out / "pf" / "frames.txt"
@@ -716,6 +716,6 @@ if __name__ == "__main__":
         field.draw().save(args.still)
         sys.exit(0)
     try:
-        asyncio.run(run(args))
+        sys.exit(asyncio.run(run(args)) or 0)
     except KeyboardInterrupt:
         sys.exit(0)

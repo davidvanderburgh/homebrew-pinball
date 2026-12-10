@@ -275,7 +275,7 @@ func _read() -> void:
 			_card("EVERY ONE IS WORTH", began[0], began[1])
 	_supers = supers
 	_tilt(p)
-	_strip(str(p.get("supers", "")))
+	_strip(str(p.get("supers", "")), str(p.get("super_together", "")))
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
@@ -543,7 +543,7 @@ func _tilt(p: Dictionary) -> void:
 
 ## The supers, along the bottom of the television: a running one in gold with its clock, the others as how
 ## many of that thing have been hit of how many it takes. Made here, so the scene needs no new node.
-func _strip(state: String) -> void:
+func _strip(state: String, together: String) -> void:
 	if _strip_text == null:
 		var tv: Control = $View/TV
 		var clip: Control = $View/TV/Clip
@@ -570,6 +570,8 @@ func _strip(state: String) -> void:
 			parts.append("[color=#ffd84d]%s  10X  0:%02d[/color]" % [f[0], int(f[4])])
 		else:
 			parts.append("[color=#b9c6e8]%s  %d/%d[/color]" % [f[1], int(f[2]), int(f[3])])
+	if together != "":                                               # both spinners going: say what it is worth
+		parts.append("[color=#ff9433]%s[/color]" % together)
 	_strip_text.get_parent().visible = parts.size() > 0
 	var words := "[center]%s[/center]" % "      ".join(parts)
 	if words != _strip_words:

@@ -10,6 +10,10 @@ A game's base mode lists them in mode_settings:
         - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500,
            events: [s_spinner_left_active, s_spinner_right_active]}
 
+      together:          things that pay more while more than one of them is going at once
+        - {name: DOUBLE RIP, times: 3, worth: 500, window: 0.35, super: spinners,
+           events: {left: s_spinner_left_active, right: s_spinner_right_active}}
+
 `worth` is the plain score of one hit, which the game's own scoring still pays; a running super adds the
 rest on top. Hits count toward the next super only while that super is not running. What is counted, what is
 needed and a running super's clock belong to the player and carry over from ball to ball.
@@ -18,8 +22,12 @@ Player values, for the display:
     supers          NAME|THINGS|made|need|seconds left;...   one entry a super, in the list's order
     super_count     how many supers this player has started
     super_last      NAME|what it does, of the newest one
+    super_together  "NAME  3X" while things are paying more together, or ""
+A running super multiplies what `together` adds, so a double rip in Super Spinners is worth thirty times a turn.
+The clocks wait while a ball is in the shooter lane or the pop bumpers (pincore.hold).
 Events: super_started and super_ended, with `id` and `name`.
 """
+from pincore.hold import held
 from pincore.lamps import flash
 from pincore.shaker import shake
 from pincore.voice import fx, say
@@ -38,6 +46,13 @@ class Supers:
                 mode.add_mode_event_handler(event, self._hit, entry=entry)
             if not self._get(entry, "need"):
                 self._set(entry, "need", int(entry["need"]))
+        self.together = list(settings.get("together") or [])
+        self._turned = {}                     # (which together, part): when it last went
+        for n, entry in enumerate(self.together):
+            for part, event in entry["events"].items():
+                mode.add_mode_event_handler(event, self._part, n=n, part=part)
+        mode.player["super_together"] = ""
+        held(mode.machine)
         self._show()
         if any(self._get(entry, "left") for entry in self.list):         # one was running when the last ball ended
             mode.delay.reset(name="supers_tick", ms=1000, callback=self._tick)
@@ -58,6 +73,23 @@ class Supers:
             self._start(entry)
         self._show()
 
+    def _part(self, n, part, **kwargs):
+        """One of the things that pay more together (two spinners) went. If another has gone just now, this one pays more."""
+        entry, now = self.together[n], self.mode.machine.clock.get_time()
+        self._turned[(n, part)] = now
+        window = float(entry.get("window", 0.35))
+        if sum(1 for (which, _), at in self._turned.items() if which == n and now - at <= window) < 2:
+            return
+        times = int(entry.get("times", 3))
+        riding = next((s for s in self.list if s["id"] == entry.get("super")), None)      # the super of the same things
+        boost = self.times if riding and self._get(riding, "left") > 0 else 1
+        self.mode.player["score"] += int(entry["worth"]) * (times - 1) * boost
+        self.mode.player["super_together"] = "%s  %dX" % (entry["name"], times)
+        self.mode.delay.reset(name="supers_together", ms=600, callback=self._apart)
+
+    def _apart(self):
+        self.mode.player["super_together"] = ""
+
     def _start(self, entry):
         machine, player = self.mode.machine, self.mode.player
         self._set(entry, "made", 0)
@@ -73,6 +105,9 @@ class Supers:
         machine.events.post("super_started", id=entry["id"], name=entry["name"])
 
     def _tick(self):
+        if held(self.mode.machine):           # a ball in the shooter lane or the pop bumpers: the clocks wait
+            self.mode.delay.reset(name="supers_tick", ms=1000, callback=self._tick)
+            return
         running = False
         for entry in self.list:
             left = self._get(entry, "left")

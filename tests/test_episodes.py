@@ -949,3 +949,62 @@ class TestTilt(EpisodeCase):
         self.assertEqual(2, self.player.ball)
         self.assertEqual(0, self.player["tilted"])
         self.assertGreater(max(self.lamp("l_gi_left")), 100)
+
+
+class TestDoubleRipAndWaitingClocks(EpisodeCase):
+
+    def test_both_spinners_at_once_pay_three_times_a_turn(self):
+        self.begin(0)
+        before = self.player["score"]
+        self.tap("s_spinner_left", 0.05)
+        self.assertEqual(500, self.player["score"] - before)          # one alone: its plain score
+        before = self.player["score"]
+        self.tap("s_spinner_right", 0.05)
+        self.assertEqual(1500, self.player["score"] - before)         # the other joins: three times
+        self.assertEqual("DOUBLE RIP  3X", self.player["super_together"])
+        self.advance_time_and_run(1)
+        self.assertEqual("", self.player["super_together"])
+        before = self.player["score"]
+        self.tap("s_spinner_left", 0.05)
+        self.assertEqual(500, self.player["score"] - before)
+
+    def test_a_double_rip_in_super_spinners_pays_thirty_times(self):
+        self.begin(0)
+        for _ in range(40):
+            self.tap("s_spinner_left", 0.6)                            # slowly, one spinner: never a double rip
+        self.assertGreater(int(self.player["supers"].split(";")[0].split("|")[4]), 0)
+        self.tap("s_spinner_left", 0.05)
+        before = self.player["score"]
+        self.tap("s_spinner_right", 0.05)
+        self.assertEqual(15000, self.player["score"] - before)
+
+    def left(self, name):
+        return {f[0]: int(f[4]) for f in (e.split("|") for e in self.player["supers"].split(";"))}[name]
+
+    def test_clocks_wait_for_the_pop_bumpers(self):
+        self.begin(0)
+        for _ in range(12):
+            self.tap("s_target_g1", 0.02)
+        self.advance_time_and_run(3)
+        start = self.left("SUPER TARGETS")
+        for _ in range(8):                                             # four seconds of a ball in the pop bumpers
+            self.tap("s_pop_left", 0.5)
+        self.assertGreaterEqual(self.left("SUPER TARGETS"), start - 1)
+        self.advance_time_and_run(6)                                   # it is out: the clock runs again
+        self.assertLessEqual(self.left("SUPER TARGETS"), start - 3)
+
+    def test_clocks_wait_for_a_ball_in_the_shooter_lane(self):
+        self.begin(0)
+        for _ in range(12):
+            self.tap("s_target_g1", 0.02)
+        self.advance_time_and_run(3)
+        self.drain()
+        self.advance_time_and_run(10)                                  # ball 2 is in the shooter lane
+        self.assertEqual(2, self.player.ball)
+        start = self.left("SUPER TARGETS")
+        self.assertGreater(start, 10)
+        self.advance_time_and_run(6)
+        self.assertEqual(start, self.left("SUPER TARGETS"))            # it waits to be launched: the clock waits too
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(8)
+        self.assertLess(self.left("SUPER TARGETS"), start - 3)

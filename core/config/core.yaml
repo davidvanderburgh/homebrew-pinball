@@ -43,6 +43,7 @@ player_vars:
   locks_note: {initial_value: '', value_type: str}        # what the next multiball still needs (pincore.picker)
   supers: {initial_value: '', value_type: str}            # NAME|THINGS|made|need|seconds left;... (pincore.supers)
   super_count: {initial_value: 0}
+  super_together: {initial_value: '', value_type: str}    # "NAME  3X" while things pay more together
   super_last: {initial_value: '', value_type: str}        # NAME|what it does, of the newest one
   tilted: {initial_value: 0}                              # 1 from a tilt until the next ball starts (pincore.tilt)
   intro_on: {initial_value: 0}                            # 1 while a player's intro plays (pincore.picker)

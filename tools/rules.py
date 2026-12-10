@@ -148,6 +148,8 @@ def main(game):
         most_x=bonus["most_x"], first=after[0],
         super_times=settings["supers"]["times"], super_seconds=settings["supers"]["seconds"],
         super_grow=("%g times" % settings["supers"]["grow"]),
+        together=" ".join("<b>%s:</b> with both spinners going at once, each turn is worth %d times as much, and %d times in the super." % (
+            e["name"].title(), e["times"], e["times"] * settings["supers"]["times"]) for e in settings["supers"].get("together", [])),
         super_rows=rows([("%s: %d %s" % (s["name"].title(), s["need"], s["things"].lower()),
                           "%s each, from %s" % (money(s["worth"] * settings["supers"]["times"]), money(s["worth"])))
                          for s in settings["supers"]["list"]]),
@@ -203,6 +205,8 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <div><h2>Supers</h2>
 <p>These run beside everything else, episodes and multiballs included. Hit enough of one kind of thing and each one is worth <b>%(super_times)s times as much for %(super_seconds)s seconds</b>. The count carries over from ball to ball, and the bottom of the television shows it.</p>
 <table>%(super_rows)s</table>
+<p>%(together)s</p>
+<p>The clocks of the supers and of every episode stage <b>wait while a ball is in the shooter lane, and for two seconds after each pop bumper hit</b>.</p>
 <p>While a super runs, its hits do not count toward the next one. Each time one is won, the next of that kind takes %(super_grow)s as many.</p></div>
 <div><h2>Tilt</h2>
 <ul>

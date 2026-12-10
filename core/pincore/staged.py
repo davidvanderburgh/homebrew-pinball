@@ -28,6 +28,7 @@ and posts `shot_<name>` when one is made. Nothing here names a switch.
 from mpf.core.mode import Mode
 
 from pincore.dice import dice
+from pincore.hold import held
 from pincore.lamps import flash, shade
 from pincore.shaker import listen as shaker_listen, shake
 from pincore.voice import fx, listen as voice_listen, say
@@ -227,6 +228,7 @@ class StagedMode(Mode):
         self.player["episode_time"] = self._left if self._left else -1
         self.light(())
         self.stage.start()
+        held(self.machine)                    # from now on it knows when a pop bumper was last hit
         if self._left:
             self.delay.add(1000, self._tick, "stage_clock")
         shake(self.machine, 0.3)                    # a new stage: a short rumble, a sound, a flash in its colour
@@ -237,6 +239,9 @@ class StagedMode(Mode):
                                  turn=type(self.stage).__name__)
 
     def _tick(self):
+        if held(self.machine):                # a ball in the shooter lane or the pop bumpers: the clock waits
+            self.delay.add(1000, self._tick, "stage_clock")
+            return
         self._left -= 1
         self.player["episode_time"] = self._left
         if self._left > 0:

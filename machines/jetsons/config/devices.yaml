@@ -30,7 +30,7 @@ switches:
   s_trough_2:         {label: Trough 2}                                 # stock m 34
   s_trough_3:         {label: Trough 3}                                 # stock m 35
   s_trough_jam:       {label: Trough jam opto}                          # stock cab 11
-  s_shooter_lane:     {label: Shooter lane}                             # stock m 32
+  s_shooter_lane:     {label: Shooter lane, tags: timer_hold}         # timer_hold: no clock runs while a ball waits here                             # stock m 32
 
   # flippers
   s_flipper_left_eos:   {label: Left flipper end of stroke}             # stock m 13
@@ -65,9 +65,9 @@ switches:
   s_lane_left:        {label: Left top lane, tags: playfield_active}    # stock m 4
   s_lane_middle:      {label: Middle top lane, tags: playfield_active}  # stock m 3
   s_lane_right:       {label: Right top lane, tags: playfield_active}   # stock m 2
-  s_pop_left:         {label: Left pop bumper}  # stock m 20
-  s_pop_right:        {label: Right pop bumper}  # stock m 21
-  s_pop_lower:        {label: Lower pop bumper}  # stock m 19
+  s_pop_left:         {label: Left pop bumper, tags: timer_grace}  # stock m 20
+  s_pop_right:        {label: Right pop bumper, tags: timer_grace}  # stock m 21
+  s_pop_lower:        {label: Lower pop bumper, tags: timer_grace}  # stock m 19
 
   # NEW: not on Spooky's chart. CHECK ON THE MACHINE whether the ramp and the
   # two spinners have switches of their own. The new game wants all three.

@@ -67,6 +67,19 @@ mode_settings:
     target: s_extra_ball_active
     light: l_extra_ball
     again: l_jet_again
+  # Supers (core/pincore/supers.py): they run beside everything else. Enough of one kind of thing and each is
+  # worth ten times as much for half a minute. `worth` is its plain score below (variable_player).
+  supers:
+    times: 10
+    seconds: 30
+    grow: 1.5
+    list:
+      - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500,
+         events: [s_spinner_left_active, s_spinner_right_active]}
+      - {id: pops, name: SUPER POPS, things: POPS, need: 30, worth: 1000,
+         events: [s_pop_left_active, s_pop_right_active, s_pop_lower_active]}
+      - {id: targets, name: SUPER TARGETS, things: TARGETS, need: 12, worth: 1000,
+         events: [s_target_g1_active, s_target_e1_active, s_target_o_active, s_target_r_active, s_target_g2_active, s_target_e2_active]}
   # Skill shots (core/pincore/skill.py), on at once as the ball is launched: the lit top lane (the flippers
   # move it), the ramp first for the super, the captive ball first for the secret one.
   skill:
@@ -144,11 +157,11 @@ event_player:
   shot_scoop:
     fx: {group: scoop}
   s_pop_left_active:
-    fx: {group: pop}
+    climb: {group: pop, rest: 0.8}
   s_pop_right_active:
-    fx: {group: pop}
+    climb: {group: pop, rest: 0.8}
   s_pop_lower_active:
-    fx: {group: pop}
+    climb: {group: pop, rest: 0.8}
   s_sling_left_active:
     fx: {group: sling}
   s_sling_right_active:

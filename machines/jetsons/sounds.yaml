@@ -34,9 +34,18 @@ effects:
   hit_6:              {stock: SFX/_FG/G02.wav}
   hit_7:              {stock: SFX/_FG/G03.wav}
   hit_8:              {stock: SFX/_FG/GT0.wav}
-  pop_1:              {stock: SFX/_FP/PO0.wav}
-  pop_2:              {stock: SFX/_FP/PO1.wav}
-  pop_3:              {stock: SFX/_FP/PO2.wav}
+  # a pop bumper, made from scratch (tools/media/synth.py): ten rising steps, played in order while the ball
+  # keeps bouncing between them (the event `climb`). The stock game's were SFX/_FP/PO0, PO1 and PO2.
+  pop_1:             {made: [pop, 1, 10]}
+  pop_2:             {made: [pop, 2, 10]}
+  pop_3:             {made: [pop, 3, 10]}
+  pop_4:             {made: [pop, 4, 10]}
+  pop_5:             {made: [pop, 5, 10]}
+  pop_6:             {made: [pop, 6, 10]}
+  pop_7:             {made: [pop, 7, 10]}
+  pop_8:             {made: [pop, 8, 10]}
+  pop_9:             {made: [pop, 9, 10]}
+  pop_10:            {made: [pop, 10, 10]}
   sling_1:            {stock: SFX/_FS/SPL.wav}
   sling_2:            {stock: SFX/_FS/SPR.wav}
   # a spinner turn, made from scratch (tools/media/synth.py): twelve rising steps, played in order as a rip
@@ -68,6 +77,9 @@ effects:
   duo_11:            {made: [duo, 11, 12]}
   duo_12:            {made: [duo, 12, 12]}
   stack_1:            {made: [stack, 1, 1]}
+  # the tilt bob (core/pincore/tilt.py), made from scratch: two blunt buzzes for a warning, a wind-down for the tilt
+  warn_1:             {made: [warn, 1, 1]}
+  tilt_1:             {made: [tilt, 1, 1]}
   scoop_1:            {stock: SFX/_FS/SC0.wav}
   scoop_2:            {stock: SFX/_FS/SC1.wav}
   stage_1:            {stock: SFX/_FR/RUN.wav}

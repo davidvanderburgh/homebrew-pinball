@@ -5,6 +5,11 @@ sounds.yaml asks for one with `made: [kind, step, steps]`, and tools/media/sound
     spin    one turn of a spinner: a hard little click, a bright bell-metal ring and a soft thump under it.
             `step` of `steps` sets the pitch, up a pentatonic scale over two octaves, so a long rip climbs
             (core/pincore/voice.py climb plays them in order); the last few steps gain a shimmer on top.
+    pop     a pop bumper: a deep thump that drops, a hard knock on top, and a short round note that sets the
+            pitch. Ten rising steps for a ball that keeps bouncing between them.
+    warn    a tilt warning: two blunt low buzzes, close together. Not musical on purpose.
+    tilt    the tilt itself: everything winds down, a harsh tone falling from 420 Hz to nothing over a second
+            and a half, shuddering as it goes.
     duo     what joins each turn while two spinners are going at once: the same step a fifth higher, two
             voices a hair apart so it beats and glitters, and longer. With the spin under it, it is a chord.
     stack   the moment the second spinner joins: six quick bells running up the scale over a rising rush of air.
@@ -58,6 +63,55 @@ def _write(out, path):
     return len(out) / RATE
 
 
+def pop(step, steps, path):
+    rng = random.Random(100 + step)
+    semis = SCALE[(step - 1) % 5] + 12 * ((step - 1) // 5)
+    f0 = 196.0 * 2 ** (semis / 12.0)                        # two octaves under the spinner: a pop bumper has weight
+    count = int(RATE * 0.20)
+    out, last, thump, note = [], 0.0, 0.0, 0.0
+    for n in range(count):
+        t = n / RATE
+        thump += 2 * math.pi * (70.0 + 150.0 * math.exp(-t * 45)) / RATE         # 220 Hz falling to 70: the solenoid's kick
+        note += 2 * math.pi * f0 * (1.0 + 0.10 * math.exp(-t * 40)) / RATE        # the note, bent down into place: "bop"
+        value = 0.95 * math.exp(-t * 26) * math.sin(thump)
+        wave_ = math.sin(note) + 0.35 * math.sin(2 * note) + 0.18 * math.sin(3 * note)
+        value += 0.75 * math.exp(-t * 20) * wave_
+        noise = rng.uniform(-1, 1)
+        value += 0.55 * math.exp(-t * 500) * (noise - last)                       # the knock of the ring on the cap
+        last = noise
+        value *= min(1.0, n / 30.0) * min(1.0, (count - n) / 600.0)
+        out.append(value)
+    return _write(out, path)
+
+
+def warn(step, steps, path):
+    count = int(RATE * 0.46)
+    out = []
+    for n in range(count):
+        t = n / RATE
+        on = t < 0.17 or 0.25 <= t < 0.44                   # buzz, gap, buzz
+        edge = min(1.0, (t if t < 0.17 else t - 0.25) / 0.006, ((0.17 - t) if t < 0.17 else (0.44 - t)) / 0.012)
+        square = sum(math.sin(2 * math.pi * 98.0 * k * t) / k for k in (1, 3, 5, 7, 9))      # a buzzer, not a note
+        out.append(square * (0.75 + 0.25 * math.sin(2 * math.pi * 31 * t)) * max(0.0, edge) if on else 0.0)
+    return _write(out, path)
+
+
+def tilt(step, steps, path):
+    rng = random.Random(13)
+    count = int(RATE * 1.5)
+    out, phase, low = [], 0.0, 0.0
+    for n in range(count):
+        t = n / RATE
+        freq = 420.0 * math.exp(-t * 2.4) + 28.0            # falling all the way down
+        phase += 2 * math.pi * freq / RATE
+        saw = sum(math.sin(k * phase) / k for k in (1, 2, 3, 4, 5, 6))
+        low = low * 0.96 + rng.uniform(-1, 1) * 0.04
+        value = saw * (0.7 + 0.3 * math.sin(2 * math.pi * (14.0 - 7.0 * t) * t)) + 1.6 * low * math.exp(-t * 3)
+        value *= min(1.0, n / 60.0) * (1.0 - t / 1.5) ** 0.6
+        out.append(value)
+    return _write(out, path)
+
+
 def duo(step, steps, path):
     semis = SCALE[(step - 1) % 5] + 12 * ((step - 1) // 5)
     f0 = 740.0 * 2 ** ((semis + 7) / 12.0)                  # a fifth over the spin's own note
@@ -95,7 +149,7 @@ def stack(step, steps, path):
     return _write(out, path)
 
 
-MADE = {"spin": spin, "duo": duo, "stack": stack}
+MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt}
 
 
 def make(spec, path):

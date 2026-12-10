@@ -69,6 +69,8 @@ from pincore.players import listen as players_listen
 from pincore.records import listen as records_listen
 from pincore.shaker import listen as shaker_listen, shake
 from pincore.skill import Skill
+from pincore.supers import Supers
+from pincore.tilt import listen as tilt_listen
 from pincore.voice import fx, listen as voice_listen, say
 
 KEY = "pincore_picker"
@@ -92,6 +94,7 @@ class Picker(Mode):
         players_listen(self.machine, self.settings.get("trophies"))
         self.machine.events.add_handler("ball_ending", self._share_out, priority=-100)     # after the modes have stopped
         shaker_listen(self.machine)
+        tilt_listen(self.machine)
         voice_listen(self.machine)
 
     # ---- what the game said ----
@@ -175,6 +178,8 @@ class Picker(Mode):
             self._share_in()
         if self.settings.get("skill"):
             self.skill = Skill(self, self.settings["skill"], self._flippers)
+        if self.settings.get("supers"):
+            self.supers = Supers(self, self.settings["supers"])
         self.add_mode_event_handler(self._flippers[1], self._step, by=1)
         self.add_mode_event_handler(self._flippers[-1], self._step, by=-1)
         self.add_mode_event_handler(choose.get("start", "s_launch_active"), self._chosen)

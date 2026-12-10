@@ -10,6 +10,7 @@ mpf:
 modes:
   - attract
   - game
+  - tilt        # MPF's own: three warnings on the tilt bob in one ball end it. pincore.tilt is what it sounds and looks like
 
 # General lighting is on whenever the machine is: every light tagged gi, a warm white.
 # An episode tints it with its own colour while it runs (pincore.staged).
@@ -40,6 +41,10 @@ player_vars:
   trophy_last: {initial_value: '', value_type: str}       # NAME|text of the last trophy won
   locks_state: {initial_value: '', value_type: str}       # shot:1,shot:0 while balls are being locked (pincore.stages)
   locks_note: {initial_value: '', value_type: str}        # what the next multiball still needs (pincore.picker)
+  supers: {initial_value: '', value_type: str}            # NAME|THINGS|made|need|seconds left;... (pincore.supers)
+  super_count: {initial_value: 0}
+  super_last: {initial_value: '', value_type: str}        # NAME|what it does, of the newest one
+  tilted: {initial_value: 0}                              # 1 from a tilt until the next ball starts (pincore.tilt)
   intro_on: {initial_value: 0}                            # 1 while a player's intro plays (pincore.picker)
   challenge: {initial_value: 0}                           # 1 in a challenge game (pincore.challenge)
   coop: {initial_value: 0}                                # 1 in a co-op game (pincore.picker)

@@ -9,6 +9,14 @@
 idle:
   - [S01E01, 13.8, 56.3]
 
+# the tilt bob. A warning: George running on the factory's conveyor belt in the 1990 film (no titles over it).
+# A tilt: George going round the treadmill, from the series' end credits. Every frame of that scene has
+# credits over it; this stretch has only the show's own title.
+tilt_warning:
+  - [Jetsons.Movie.1990, 2662.0, 2665.6]
+tilt:
+  - [S01E01, 1530.0, 1536.3]
+
 the_space_car/test_drive:
   - [S01E01, 14.6, 18.4]
   - [S01E01, 23.0, 27.9]

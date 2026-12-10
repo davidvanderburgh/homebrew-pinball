@@ -45,6 +45,11 @@ var _fly: Tween
 const PIECES := {"George": Vector2(-1, 0), "Now": Vector2(1, 0), "Goal": Vector2(1, 0), "Worth": Vector2(1, 0), "Bar": Vector2(0, 1)}   # and the side each flies in from
 var _trophies := ""     # "player:trophies won this game" when last looked
 var _skills := ""       # "player:skill shots made" when last looked
+var _supers := ""       # "player:supers started" when last looked
+var _warned := ""       # "player:tilt warnings" when last looked
+var _tilted := false    # the television is showing TILT
+var _strip_text: RichTextLabel = null      # the supers along the bottom of the television
+var _strip_words := ""
 var _card_tween: Tween
 
 
@@ -263,6 +268,14 @@ func _read() -> void:
 		if won_one.size() == 2:
 			_card("TROPHY WON", won_one[0], won_one[1].to_upper())
 	_trophies = trophies
+	var supers := "%d:%d" % [_up, int(p.get("super_count", 0))]                # a super started: say so
+	if _supers != "" and supers != _supers and supers.get_slice(":", 0) == _supers.get_slice(":", 0):
+		var began := str(p.get("super_last", "")).split("|")
+		if began.size() == 2:
+			_card("EVERY ONE IS WORTH", began[0], began[1])
+	_supers = supers
+	_tilt(p)
+	_strip(str(p.get("supers", "")))
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
@@ -496,6 +509,72 @@ func _menu(p: Dictionary) -> void:
 	if choosing:
 		$View/TV/Menu.show_menu(str(p.get("episode_menu", "")), int(p.get("episode_pick", 0)), int(p.get("episode_variant", 0)))
 		$View/TV/Menu.lock(int(p.get("episode_locked", 0)) == 1)
+
+
+## The tilt bob. A warning takes the television for a moment: its clip, and how many are left. A tilt keeps
+## it, with TILT across the picture, until the next ball.
+func _tilt(p: Dictionary) -> void:
+	var tilted := int(p.get("tilted", 0)) == 1
+	var warned := "%d:%d" % [_up, int(p.get("tilt_warnings", 0))]
+	var card: Control = $View/TV/Card
+	if tilted and not _tilted:
+		if _card_tween:
+			_card_tween.kill()
+		$View/TV/Clip.interrupt(["tilt", "tilt_warning"], -1.0)
+		card.get_node("Top").text = "NO BONUS FOR THIS BALL"
+		card.get_node("Big").text = "TILT"
+		card.get_node("Big").add_theme_font_size_override("font_size", 150)
+		card.get_node("Bottom").text = ""
+		card.visible = true
+		card.modulate.a = 1.0
+		_shake($View/TV)
+	elif _tilted and not tilted:
+		$View/TV/Clip.release()
+		card.visible = false
+	elif not tilted and _warned != "" and warned != _warned and warned.get_slice(":", 0) == _warned.get_slice(":", 0) \
+			and int(p.get("tilt_warnings", 0)) > 0:
+		var left := 3 - int(p.get("tilt_warnings", 0))
+		$View/TV/Clip.interrupt(["tilt_warning"], CARD_SECONDS + 0.4)
+		_card("EASY!", "WARNING", "ONE MORE AND IT TILTS" if left <= 1 else "%d MORE AND IT TILTS" % left)
+		_shake($View/TV)
+	_tilted = tilted
+	_warned = warned
+
+
+## The supers, along the bottom of the television: a running one in gold with its clock, the others as how
+## many of that thing have been hit of how many it takes. Made here, so the scene needs no new node.
+func _strip(state: String) -> void:
+	if _strip_text == null:
+		var tv: Control = $View/TV
+		var clip: Control = $View/TV/Clip
+		var back := ColorRect.new()
+		back.color = Color(0.03, 0.07, 0.2, 0.72)
+		back.position = Vector2(clip.position.x, clip.position.y + clip.size.y - 44.0)
+		back.size = Vector2(clip.size.x, 44.0)
+		tv.add_child(back)
+		tv.move_child(back, clip.get_index() + 1)                # over the picture, under every card and menu
+		_strip_text = RichTextLabel.new()
+		_strip_text.bbcode_enabled = true
+		_strip_text.scroll_active = false
+		_strip_text.add_theme_font_override("normal_font", $View/TV/Card/Top.get_theme_font("font"))
+		_strip_text.add_theme_font_size_override("normal_font_size", 24)
+		_strip_text.position = Vector2(0.0, 7.0)
+		_strip_text.size = back.size
+		back.add_child(_strip_text)
+	var parts: Array[String] = []
+	for entry in state.split(";", false):
+		var f := entry.split("|")
+		if f.size() != 5:
+			continue
+		if int(f[4]) > 0:
+			parts.append("[color=#ffd84d]%s  10X  0:%02d[/color]" % [f[0], int(f[4])])
+		else:
+			parts.append("[color=#b9c6e8]%s  %d/%d[/color]" % [f[1], int(f[2]), int(f[3])])
+	_strip_text.get_parent().visible = parts.size() > 0
+	var words := "[center]%s[/center]" % "      ".join(parts)
+	if words != _strip_words:
+		_strip_words = words
+		_strip_text.text = words
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.

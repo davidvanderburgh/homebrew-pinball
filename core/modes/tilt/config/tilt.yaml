@@ -1,0 +1,11 @@
+#config_version=6
+
+# Laid over MPF's own tilt mode. MPF's shows a slide of its own for a warning and a tilt, which takes the
+# whole display; the game's display shows them itself (pincore.tilt and the HUD), so those are turned off.
+slide_player:
+  tilt_warning_1:
+    tilt: {action: remove}
+  tilt_warning_2:
+    tilt: {action: remove}
+  tilt:
+    tilt: {action: remove}

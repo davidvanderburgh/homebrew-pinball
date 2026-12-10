@@ -146,6 +146,11 @@ def main(game):
         bonus=rows([(i["label"].title() + (" (whole game)" if i.get("keep") else " (this ball)"), money(i["each"]) + " each")
                     for i in bonus["items"]]),
         most_x=bonus["most_x"], first=after[0],
+        super_times=settings["supers"]["times"], super_seconds=settings["supers"]["seconds"],
+        super_grow=("%g times" % settings["supers"]["grow"]),
+        super_rows=rows([("%s: %d %s" % (s["name"].title(), s["need"], s["things"].lower()),
+                          "%s each, from %s" % (money(s["worth"] * settings["supers"]["times"]), money(s["worth"])))
+                         for s in settings["supers"]["list"]]),
         extra_at=" and ".join(str(n) for n in settings["extra_ball"]["at"]),
         trophies=rows([(t["name"].title(), t["text"]) for t in settings.get("trophies", [])]))
     out = ROOT / "docs" / "rules" / (game + "_rules.html")
@@ -195,6 +200,15 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <div><h2>Skill shots</h2>
 <p>All on at once for %(skill_seconds)s seconds as the ball is launched. Only the first shot counts.</p>
 <table>%(skill_rows)s</table></div>
+<div><h2>Supers</h2>
+<p>These run beside everything else, episodes and multiballs included. Hit enough of one kind of thing and each one is worth <b>%(super_times)s times as much for %(super_seconds)s seconds</b>. The count carries over from ball to ball, and the bottom of the television shows it.</p>
+<table>%(super_rows)s</table>
+<p>While a super runs, its hits do not count toward the next one. Each time one is won, the next of that kind takes %(super_grow)s as many.</p></div>
+<div><h2>Tilt</h2>
+<ul>
+<li>Two warnings a ball: a buzz, the television says so, and every lamp drops low for a moment.</li>
+<li>The third tilts: the flippers die, the lamps go out, and the ball earns no bonus.</li>
+</ul></div>
 </div>
 
 <h2>The fourteen episodes</h2>

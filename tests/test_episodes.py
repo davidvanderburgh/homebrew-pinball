@@ -861,3 +861,91 @@ class TestSpinnerSound(EpisodeCase):
         self.hit_and_release_switch("s_spinner_left")
         self.advance_time_and_run(0.05)
         self.assertEqual([], heard)
+
+
+class TestSupers(EpisodeCase):
+    """Enough spinner turns, pop bumper hits or targets and each is worth ten times as much for a while."""
+
+    def supers(self):
+        return {f[0]: tuple(int(v) for v in f[2:]) for f in (e.split("|") for e in self.player["supers"].split(";"))}
+
+    def test_enough_pops_start_super_pops_and_each_then_pays_ten_times(self):
+        self.begin(0)
+        self.assertEqual((0, 30, 0), self.supers()["SUPER POPS"])
+        for _ in range(29):
+            self.tap("s_pop_left", 0.02)
+        self.assertEqual((29, 30, 0), self.supers()["SUPER POPS"])
+        before = self.player["score"]
+        self.tap("s_pop_right", 0.02)                              # the thirtieth starts it, at its plain score
+        self.assertEqual(1000, self.player["score"] - before)
+        made, need, left = self.supers()["SUPER POPS"]
+        self.assertEqual((0, 45), (made, need))                    # the next one takes half as many again
+        self.assertGreater(left, 27)
+        self.assertEqual("SUPER POPS|10X FOR 30 SECONDS", self.player["super_last"])
+        before = self.player["score"]
+        self.tap("s_pop_lower", 0.02)
+        self.assertEqual(10000, self.player["score"] - before)
+        self.assertEqual(0, self.supers()["SUPER POPS"][0])        # hits do not count toward the next while it runs
+        before = self.player["score"]
+        self.tap("s_spinner_left", 0.02)                           # the others are not super
+        self.assertEqual(500, self.player["score"] - before)
+
+    def test_a_super_ends_when_its_clock_runs_out(self):
+        self.begin(0)
+        for _ in range(12):
+            self.tap("s_target_g1", 0.02)
+        self.assertGreater(self.supers()["SUPER TARGETS"][2], 0)
+        self.advance_time_and_run(31)
+        self.assertEqual(0, self.supers()["SUPER TARGETS"][2])
+        before = self.player["score"]
+        self.tap("s_target_g1", 0.02)
+        self.assertEqual(1000, self.player["score"] - before)
+        self.assertEqual(1, self.supers()["SUPER TARGETS"][0])
+
+    def test_pop_bumper_sounds_climb(self):
+        self.begin(0)
+        played = []
+        for n in range(1, 11):
+            self.machine.events.add_handler("play_pop_%d" % n, lambda n=n, **kwargs: played.append(n))
+        for _ in range(4):
+            self.tap("s_pop_left", 0.1)
+        self.advance_time_and_run(1.2)
+        self.tap("s_pop_right", 0.1)
+        self.assertEqual([1, 2, 3, 4, 1], played)
+
+
+class TestTilt(EpisodeCase):
+    """A warning makes a sound and drops the lamps for a moment; the third tilts: lamps out until the ball is over."""
+
+    def lamp(self, name):
+        return tuple(self.machine.lights[name].get_color())[:3]
+
+    def test_a_warning_buzzes_and_ducks_the_lights_then_they_come_back(self):
+        self.begin(0)
+        heard = []
+        self.machine.events.add_handler("play_warn_1", lambda **kwargs: heard.append("warn"))
+        before = self.lamp("l_gi_left")
+        self.tap("s_tilt", 0.2)
+        self.assertEqual(["warn"], heard)
+        self.assertEqual(1, self.player["tilt_warnings"])
+        self.assertLess(max(self.lamp("l_gi_left")), 60)             # low ...
+        self.advance_time_and_run(2)
+        self.assertEqual(before, self.lamp("l_gi_left"))             # ... and back
+        self.assertEqual(0, self.player["tilted"])
+
+    def test_the_third_warning_tilts_and_the_lights_stay_out_until_the_next_ball(self):
+        self.begin(0)
+        heard = []
+        self.machine.events.add_handler("play_tilt_1", lambda **kwargs: heard.append("tilt"))
+        for _ in range(3):
+            self.tap("s_tilt", 1)
+        self.assertEqual(["tilt"], heard)
+        self.assertEqual(1, self.player["tilted"])
+        self.assertTrue(self.machine.game.tilted)
+        self.advance_time_and_run(3)
+        self.assertEqual((0, 0, 0), self.lamp("l_gi_left"))
+        self.drain()
+        self.advance_time_and_run(12)
+        self.assertEqual(2, self.player.ball)
+        self.assertEqual(0, self.player["tilted"])
+        self.assertGreater(max(self.lamp("l_gi_left")), 100)

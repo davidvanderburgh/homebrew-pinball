@@ -31,9 +31,11 @@ mode_settings:
     # the last one: once every episode of every character has been won
     - {after: all, mode: finale}
   choose: {next: s_flipper_right_active, back: s_flipper_left_active, start: s_launch_active, lock_after: 30}
-  # G-E-O-R-G-E on the six targets adds this to the running episode's value
-  boost_event: george_complete
-  boost: 2000000
+  # G-E-O-R-G-E: each of the six targets lit adds a tenth to what the running episode pays, 1.1X to 1.6X.
+  # They go out when the episode ends.
+  multiplier:
+    step: 10
+    events: [s_target_g1_active, s_target_e1_active, s_target_o_active, s_target_r_active, s_target_g2_active, s_target_e2_active]
   # Trophies a saved player can win (core/pincore/players.py). Each once per player.
   trophies:
     - {id: pilot, name: PILOT EPISODE, text: Win an episode, event: episode_won}
@@ -184,7 +186,7 @@ event_player:
   episode_won: play_music_main
   episode_lost: play_music_main
 
-# G-E-O-R-G-E: all six targets light an episode at the scoop
+# G-E-O-R-G-E: all six targets, once an episode
 accruals:
   george:
     events:
@@ -195,8 +197,9 @@ accruals:
       - s_target_g2_active
       - s_target_e2_active
     events_when_complete: george_complete
-    reset_on_complete: true
+    reset_on_complete: false
     disable_on_complete: false
+    reset_events: episode_multiplier_reset
   lanes:
     events:
       - s_lane_left_active
@@ -216,6 +219,7 @@ variable_player:
   s_target_e2_active: {george_6: {int: 1, action: set}, score: 1000, bonus_targets: 1}
   george_complete:
     score: 250000
+  episode_multiplier_reset:
     george_1: {int: 0, action: set}
     george_2: {int: 0, action: set}
     george_3: {int: 0, action: set}
@@ -251,7 +255,7 @@ light_player:
   s_target_r_active:  {l_target_r: "on"}
   s_target_g2_active: {l_target_g2: "on"}
   s_target_e2_active: {l_target_e2: "on"}
-  george_complete:
+  episode_multiplier_reset:
     l_target_g1: "off"
     l_target_e1: "off"
     l_target_o: "off"

@@ -39,6 +39,9 @@ and uses this class as its code. Then, for each player:
     one of each character), and with every episode won the `after: all`
     wizard starts: the finale. After it everything can be won again;
   - the boost_event adds `boost` to the running episode's value;
+  - `multiplier: {events: [...], step: 10}`: each different one of those events adds `step` percent to what the
+    running episode pays (player value episode_x: 100, 110 ...). An episode ending puts it back to 100 and
+    posts episode_multiplier_reset, for the game to put its lamps out;
   - EXTRA BALL: `extra_ball: {at: [2, 6], target: <event>, light: <lamp>, again: <lamp>}` lights the
     extra ball target when the player has won that many episodes; hitting it while lit gives an extra
     ball (the `again` lamp is on while one is owed). Player values extra_lit and extra_count;
@@ -190,6 +193,11 @@ class Picker(Mode):
             self.add_mode_event_handler("episode_won", self._extra_due, priority=-20)
             self.add_mode_event_handler(extra["target"], self._extra_hit)
         self.add_mode_event_handler("episode_started", self._paint_soon, priority=-10)
+        for n, event in enumerate((self.settings.get("multiplier") or {}).get("events", [])):
+            self.add_mode_event_handler(event, self._letter, letter=n)
+        if self.settings.get("multiplier"):
+            self.add_mode_event_handler("episode_won", self._letters_off)
+            self.add_mode_event_handler("episode_lost", self._letters_off)
         if self.settings.get("boost_event"):
             self.add_mode_event_handler(self.settings["boost_event"], self._boost)
         self.player["episode_menu"] = ";".join(
@@ -436,6 +444,21 @@ class Picker(Mode):
                 return "%s IS NEXT" % title
             return "LIGHT %d MORE CHARACTER%s FOR %s" % (after - lit, "" if after - lit == 1 else "S", title)
         return ""
+
+    def _letter(self, letter, **kwargs):
+        """One of the multiplier's targets: each different one adds a step to what the running episode pays."""
+        made = list(self.player["episode_x_made"] or [])
+        if letter in made:
+            return
+        made.append(letter)
+        self.player["episode_x_made"] = made
+        self.player["episode_x"] = 100 + int((self.settings["multiplier"].get("step", 10))) * len(made)
+
+    def _letters_off(self, **kwargs):
+        """An episode is over: the multiplier goes back to 1X for the next one."""
+        self.player["episode_x_made"] = []
+        self.player["episode_x"] = 100
+        self.machine.events.post("episode_multiplier_reset")
 
     def _boost(self, **kwargs):
         running = self._running()

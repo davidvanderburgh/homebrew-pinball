@@ -84,6 +84,7 @@ class Stage:
     def jackpot(self, points, big=False):
         """Score now and count it in the episode's total: a multiball's jackpot, or a super (`big`)."""
         mode, machine = self.mode, self.mode.machine
+        points = int(points) * (mode.player["episode_x"] or 100) // 100          # the episode's multiplier (pincore.picker)
         mode.player["score"] += int(points)
         mode.value += int(points)
         fx(machine, "jackpot" if big else "lit")
@@ -268,14 +269,14 @@ class StagedMode(Mode):
             self.win()
 
     def win(self, award=0):
-        """The episode is won; `award` is scored now, kept between `least` and `most`.
+        """The episode is won; `award` is scored now, kept between `least` and `most`, then times the multiplier.
 
         A multiball has paid its jackpots already: nothing is added, and its total is what it reports.
         """
         if self.multiball:
             award = self.value
         else:
-            award = max(self.least, min(self.most, int(award)))
+            award = max(self.least, min(self.most, int(award))) * (self.player["episode_x"] or 100) // 100
             self.player["score"] += award
         self.state = "won"
         self.player["episodes_won"] = (self.player["episodes_won"] or 0) + 1

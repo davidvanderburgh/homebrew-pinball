@@ -137,7 +137,8 @@ def main(game):
         game=game.title(),
         flow="<span class=arrow>&rarr;</span>".join("<span class=step>%s</span>" % html.escape(s) for s in flow),
         lock=settings["choose"].get("lock_after", 30),
-        boost=money(settings["boost"]),
+        x_step="a tenth" if settings["multiplier"]["step"] == 10 else "%d%%" % settings["multiplier"]["step"],
+        x_most="%g" % (1 + settings["multiplier"]["step"] * len(settings["multiplier"]["events"]) / 100.0),
         skill_lane=money(skill["lane_award"]), skill_seconds=skill["seconds"],
         skill_rows=rows([("The lit top lane (the flippers move it)", "%s, +0.5M for each one made, and bonus +1X" % money(skill["lane_award"]))]
                         + [("The %s before anything else" % SHOTS.get(s, s), "%s: %s" % (v[0].title(), money(v[1])))
@@ -197,7 +198,7 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <li><b>Flippers</b> step through all the episodes. <b>Launch</b> starts the one showing.</li>
 <li><b>Both flippers together</b> lock the choice in without launching. Both again lets go. %(lock)s seconds untouched locks it too.</li>
 <li><b>Always in an episode.</b> When one ends, the next character not yet lit starts by itself three seconds later, with one of that character's two episodes drawn at random.</li>
-<li><b>Spell GEORGE</b> on the six targets: +%(boost)s to the running episode's value.</li>
+<li><b>The GEORGE targets multiply the episode.</b> Each of the six lit adds %(x_step)s to what the running episode pays, jackpots included: 1.1X for one, up to %(x_most)sX for all six. They go out when the episode ends.</li>
 </ul></div>
 <div><h2>Skill shots</h2>
 <p>All on at once for %(skill_seconds)s seconds as the ball is launched. Only the first shot counts.</p>

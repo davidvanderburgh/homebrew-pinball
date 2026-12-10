@@ -48,12 +48,14 @@ var _skills := ""       # "player:skill shots made" when last looked
 var _supers := ""       # "player:supers started" when last looked
 var _warned := ""       # "player:tilt warnings" when last looked
 var _tilted := false    # the television is showing TILT
-var _strip_text: RichTextLabel = null      # the supers along the bottom of the television
-var _strip_words := ""
+var _super_rows: Array = []     # the supers in the left panel: {row, name, worth, fill, most, on}
+var _together: Label = null     # "DOUBLE RIP  3X" under them
+var _times := 100               # the episode's multiplier, in percent, when last looked
 var _card_tween: Tween
 
 
 func _ready() -> void:
+	_panel()
 	$View/TV/Clip.show_clip(["idle"])
 	$View/TV/Card.visible = false
 	$View/TV/Menu.visible = false
@@ -238,7 +240,7 @@ func _read() -> void:
 			_pop(button, 1.5, 0.6)
 			_ring(button, CREAM)
 		_george[n - 1] = lit
-	if _spelled >= 5 and spelled == 0:               # all six: the row does a wave and the boost floats up
+	if _spelled == 5 and spelled == 6:               # all six: the row does a wave
 		for n in range(1, 7):
 			var each: Control = $View/George/Buttons.get_node("B%d" % n)
 			each.pivot_offset = each.size / 2.0
@@ -246,9 +248,12 @@ func _read() -> void:
 			wave.tween_interval(0.07 * n)
 			wave.tween_property(each, "scale", Vector2.ONE * 1.45, 0.12).set_trans(Tween.TRANS_SINE)
 			wave.tween_property(each, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-		_float("BOOST!  +2,000,000", $View/George/Buttons, Color(1.0, 0.58, 0.2), 46)
 	_spelled = spelled
-	var hint := "SPELL GEORGE: +2,000,000 TO THE EPISODE"
+	var times := int(p.get("episode_x", 100))        # what the lit letters make the running episode pay
+	var hint := "EPISODE PAYS  %.1fX" % (times / 100.0) if times > 100 else "EACH LETTER: EPISODE PAYS +0.1X"
+	if times > _times:
+		_float("%.1fX" % (times / 100.0), $View/George/Hint, Color(1.0, 0.58, 0.2), 44)
+	_times = times
 
 	# skill shots: on for a few seconds after the launch
 	if int(p.get("skill_on", 0)) == 1:
@@ -541,42 +546,98 @@ func _tilt(p: Dictionary) -> void:
 	_warned = warned
 
 
-## The supers, along the bottom of the television: a running one in gold with its clock, the others as how
-## many of that thing have been hit of how many it takes. Made here, so the scene needs no new node.
-func _strip(state: String, together: String) -> void:
-	if _strip_text == null:
-		var tv: Control = $View/TV
-		var clip: Control = $View/TV/Clip
+## The left panel as it is used now: the six GEORGE buttons in one small row with the episode's multiplier
+## under them, then a row for each super. Laid out here over the scene's own nodes.
+func _panel() -> void:
+	var buttons: Control = $View/George/Buttons
+	buttons.scale = Vector2(0.5, 0.5)                     # six in a row where three were
+	buttons.position.y = 132.0
+	for n in range(1, 7):
+		buttons.get_node("B%d" % n).position = Vector2(130.0 * (n - 1), 0.0)
+	var hint: Label = $View/George/Hint
+	hint.position.y = 208.0
+	hint.size.y = 56.0
+	var font := hint.get_theme_font("font")
+	var head := Label.new()
+	head.text = "SUPERS"
+	head.add_theme_font_override("font", font)
+	head.add_theme_font_size_override("font_size", 21)
+	head.add_theme_color_override("font_color", TEAL)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.position = Vector2(49.0, 272.0)
+	head.size = Vector2(390.0, 28.0)
+	$View/George.add_child(head)
+	for n in range(3):
+		var row := Control.new()
+		row.position = Vector2(49.0, 312.0 + 46.0 * n)
+		row.size = Vector2(390.0, 40.0)
+		var title := Label.new()
+		title.add_theme_font_override("font", font)
+		title.add_theme_font_size_override("font_size", 20)
+		title.size = Vector2(390.0, 24.0)
+		var worth := Label.new()
+		worth.add_theme_font_override("font", font)
+		worth.add_theme_font_size_override("font_size", 20)
+		worth.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		worth.size = Vector2(390.0, 24.0)
 		var back := ColorRect.new()
-		back.color = Color(0.03, 0.07, 0.2, 0.72)
-		back.position = Vector2(clip.position.x, clip.position.y + clip.size.y - 44.0)
-		back.size = Vector2(clip.size.x, 44.0)
-		tv.add_child(back)
-		tv.move_child(back, clip.get_index() + 1)                # over the picture, under every card and menu
-		_strip_text = RichTextLabel.new()
-		_strip_text.bbcode_enabled = true
-		_strip_text.scroll_active = false
-		_strip_text.add_theme_font_override("normal_font", $View/TV/Card/Top.get_theme_font("font"))
-		_strip_text.add_theme_font_size_override("normal_font_size", 24)
-		_strip_text.position = Vector2(0.0, 7.0)
-		_strip_text.size = back.size
-		back.add_child(_strip_text)
-	var parts: Array[String] = []
-	for entry in state.split(";", false):
-		var f := entry.split("|")
+		back.color = Color(0.12, 0.18, 0.4)
+		back.position = Vector2(0.0, 28.0)
+		back.size = Vector2(390.0, 8.0)
+		var fill := ColorRect.new()
+		fill.position = back.position
+		fill.size = Vector2(0.0, 8.0)
+		row.add_child(title)
+		row.add_child(worth)
+		row.add_child(back)
+		row.add_child(fill)
+		$View/George.add_child(row)
+		_super_rows.append({"row": row, "name": title, "worth": worth, "fill": fill, "most": 1, "on": false})
+	_together = Label.new()
+	_together.add_theme_font_override("font", font)
+	_together.add_theme_font_size_override("font_size", 22)
+	_together.add_theme_color_override("font_color", Color(1.0, 0.58, 0.2))
+	_together.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_together.position = Vector2(49.0, 452.0)
+	_together.size = Vector2(390.0, 28.0)
+	$View/George.add_child(_together)
+
+
+## The supers, in the left panel: what has been hit of what it takes, as a bar filling; a running one in gold,
+## its bar running down with its clock. Under them, what both spinners going at once is worth.
+func _strip(state: String, together: String) -> void:
+	var entries := state.split(";", false)
+	for n in range(_super_rows.size()):
+		var row: Dictionary = _super_rows[n]
+		var f := entries[n].split("|") if n < entries.size() else PackedStringArray()
+		row["row"].visible = f.size() == 5
 		if f.size() != 5:
 			continue
-		if int(f[4]) > 0:
-			parts.append("[color=#ffd84d]%s  10X  0:%02d[/color]" % [f[0], int(f[4])])
+		var left := int(f[4])
+		var running := left > 0
+		if running:
+			row["most"] = max(int(row["most"]), left)
+			row["name"].text = "%s  10X" % f[0]
+			row["worth"].text = "0:%02d" % left
+			row["fill"].size.x = 390.0 * left / float(row["most"])
 		else:
-			parts.append("[color=#b9c6e8]%s  %d/%d[/color]" % [f[1], int(f[2]), int(f[3])])
-	if together != "":                                               # both spinners going: say what it is worth
-		parts.append("[color=#ff9433]%s[/color]" % together)
-	_strip_text.get_parent().visible = parts.size() > 0
-	var words := "[center]%s[/center]" % "      ".join(parts)
-	if words != _strip_words:
-		_strip_words = words
-		_strip_text.text = words
+			row["most"] = 1
+			row["name"].text = f[1]
+			row["worth"].text = "%d / %d" % [int(f[2]), int(f[3])]
+			row["fill"].size.x = 390.0 * clampf(int(f[2]) / float(max(1, int(f[3]))), 0.0, 1.0)
+		var color := GLASS_UP if running else CREAM
+		row["name"].add_theme_color_override("font_color", color)
+		row["worth"].add_theme_color_override("font_color", color if running else DIM_TEXT)
+		row["fill"].color = GLASS_UP if running else TEAL
+		if running and not row["on"]:                    # it has just started: the row jumps
+			row["row"].pivot_offset = row["row"].size / 2.0
+			_pop(row["row"], 1.12, 0.6)
+		row["on"] = running
+	if together != _together.text:
+		_together.text = together
+		if together != "":
+			_together.pivot_offset = _together.size / 2.0
+			_pop(_together, 1.25, 0.4)
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.

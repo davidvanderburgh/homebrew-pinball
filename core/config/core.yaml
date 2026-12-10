@@ -32,6 +32,7 @@ player_vars:
   episode_locked: {initial_value: 0}                      # 1 once the choice is locked in (both flippers, or the timer)
   episode_menu: {initial_value: '', value_type: str}      # WHO:TITLE/TITLE;WHO:... for that screen
   episode_stage: {initial_value: 0}
+  episode_x: {initial_value: 100}                         # percent the running episode pays: 100, 110 ... (pincore.picker)
   skill_on: {initial_value: 0}                            # skill shots (pincore.skill)
   skill_last: {initial_value: '', value_type: str}        # NAME|points of the last one made
   profile: {initial_value: '', value_type: str}           # the saved player's name, or '' for a guest (pincore.players)

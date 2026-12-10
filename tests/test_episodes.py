@@ -188,12 +188,25 @@ class TestAlwaysInAnEpisode(EpisodeCase):
         self.assertEqual(1, self.player["episode_on"])
         self.assertIn(self.player["episode_title"], CHARACTERS[2][1])        # Judy, either of her two
 
-    def test_spelling_george_adds_two_million_to_the_running_episode(self):
-        self.begin(0)
-        value = self.player["episode_value"]
-        for target in GEORGE:
+    def test_each_george_target_adds_a_tenth_to_what_the_episode_pays(self):
+        mode = self.begin(1)
+        self.assertEqual(100, self.player["episode_x"])
+        self.tap(GEORGE[0], 0.2)
+        self.tap(GEORGE[0], 0.2)                          # the same one again adds nothing
+        self.assertEqual(110, self.player["episode_x"])
+        for target in GEORGE[1:]:
             self.tap(target, 0.2)
-        self.assertEqual(value + 2000000, self.player["episode_value"])
+        self.assertEqual(160, self.player["episode_x"])
+        self.assertEqual(1, self.player["george_6"])      # all six stay lit for the rest of the episode
+        won = []
+        self.machine.events.add_handler("episode_won", lambda award=0, **kwargs: won.append(award))
+        before = self.player["score"]
+        self.play_out(mode)
+        least = self.machine.modes[mode].least
+        self.assertGreaterEqual(won[0], least * 160 // 100)
+        self.assertGreaterEqual(self.player["score"] - before, least * 160 // 100)
+        self.assertEqual(100, self.player["episode_x"])   # and the next episode starts again at 1X
+        self.assertEqual(0, self.player["george_1"])
 
 
 class TestBonus(EpisodeCase):

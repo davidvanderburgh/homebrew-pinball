@@ -15,3 +15,7 @@ bcp:
       type: mpf.core.bcp.bcp_socket_client.BCPClientSocket
       required: false
       exit_on_close: false
+
+# A click on a coil's square in the dev console fires it (pincore.devtools).
+custom_code:
+  - pincore.devtools.DevCoils

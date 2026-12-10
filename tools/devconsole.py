@@ -297,6 +297,11 @@ def act(field, what, query):
                 elif spot.get("by") == "lane" or spot.get("holds"):
                     log.send("switch", name=n, state=0)
             log.notes.append("every ball back in the trough")
+    elif what == "coil":                    # a click on its square: pincore.devtools pulses it
+        if name in field.coil_names:
+            log.send("trigger", name="dev_coil_pulse", coil=name)
+            field.fired[name] = time.monotonic()
+            log.add("sent", name, "coil fired from the console")
     elif what == "door":
         door = (query.get("name") or [""])[0]
         if door:
@@ -539,12 +544,13 @@ function nearest(e, among) {
   for (const s of among || L.switches) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < gap) { gap = d; best = s; } }
   return best;
 }
-$("pf").addEventListener("pointerdown", e => { if (e.button !== 0) return; const s = nearest(e); if (!s) return;
+$("pf").addEventListener("pointerdown", e => { if (e.button !== 0) return; const s = nearest(e);
+  if (!s) { const c = nearest(e, L.coils || []); if (c) api("coil", c.name); return; }
   if (stays(s)) sw(s.name, "on"); else holdWith($("pf"), e, () => sw(s.name, "on"), () => sw(s.name, "off")); });
 $("pf").addEventListener("pointermove", e => { const s = nearest(e), c = s ? null : nearest(e, L.coils || []), tip = $("tip");
-  $("pf").style.cursor = s ? "pointer" : "default";
+  $("pf").style.cursor = s || c ? "pointer" : "default";
   if (!s && !c) { tip.hidden = true; return; }
-  tip.textContent = s ? s.label + "\n" + s.name + (s.keys ? "   key " + s.keys : "") : c.label + "\n" + c.name + "   coil";
+  tip.textContent = s ? s.label + "\n" + s.name + (s.keys ? "   key " + s.keys : "") : c.label + "\n" + c.name + "   coil: click to fire";
   tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + "px"; tip.style.top = (e.clientY + 16) + "px"; });
 $("pf").addEventListener("pointerleave", () => { $("tip").hidden = true; });
 

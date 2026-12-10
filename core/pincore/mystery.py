@@ -35,8 +35,12 @@ the awards and lands on one, drawn by weight. Then the award happens.
          shake (seconds, points)         the shaker, and a little something
          video                           the video mode
 
-VIDEO MODE. The display plays it and says how it went; this keeps the score and lets the ball go.
-  player value video_on is 1 while it runs, video_lane is where the player's car is (0 top), moved by the flippers.
+VIDEO MODES. The display plays them and says how it went; this keeps the score and lets the ball go.
+  `video: {games: [{id, name, for: [who, ...]}, ...]}`: the game for the running episode's character is played,
+  or any of them when there is none. video_try_<id> starts one for trying out.
+  player values: video_on is 1 while one runs, video_game and video_name say which; video_lane (0 top) moves
+  with the flippers, and video_left and video_right count every press.
+  The display also posts video_points (points=N) for what a game's own things are worth.
   The display posts video_star (one collected), video_crash, and video_done (success=1 for getting through).
   It has its own music (`video: {music: music_video}`) and effects (the groups video_star, video_move,
   video_crash, video_win); the running episode's music comes back afterwards.
@@ -114,6 +118,10 @@ class Mystery:
         mode.add_mode_event_handler("player_score", self._scored)
         mode.add_mode_event_handler("video_star", self._video_star)
         mode.add_mode_event_handler("video_done", self._video_done)
+        mode.add_mode_event_handler("video_points", self._video_points)
+        self._video_paid = 0
+        for game in (settings.get("video") or {}).get("games") or []:          # for trying one out: post video_try_<id>
+            mode.add_mode_event_handler("video_try_" + game["id"], self._video_start, game=game["id"])
         mode.add_mode_event_handler("video_crash", lambda **kwargs: fx(mode.machine, "video_crash"))
         for by, event in mode._flippers.items():
             mode.add_mode_event_handler(event, self._video_move, by=by)
@@ -157,12 +165,14 @@ class Mystery:
     def _collect(self, **kwargs):
         if self.player["mystery_lit"] != 1 or self._waiting or not self.awards:
             return
+        if self._picked is None and self.mode.claims(self.settings["shot"]):      # this shot starts a multiball now: the mystery stays lit
+            return
         machine = self.mode.machine
         self.player["mystery_lit"] = 0
         award = self._draw()
         names = [a["name"] for a in self.awards if a is not award]
         dice(machine).shuffle(names)
-        self.player["mystery_reel"] = ";".join(names[:9])
+        self.player["mystery_reel"] = ";".join(names[:12])
         self.player["mystery_last"] = "%s|%s" % (award["name"], award.get("line", ""))
         self.player["mystery_count"] = (self.player["mystery_count"] or 0) + 1
         fx(machine, "stage")
@@ -289,29 +299,58 @@ class Mystery:
                 return
         self.mode.delay.reset(name="mystery_x", ms=1000, callback=self._x_tick)
 
-    # ---- the video mode ----
-    def _video_start(self):
+    # ---- the video modes ----
+    def _video_game(self, wanted=None):
+        """Which video mode: the one asked for, else the one for the running episode's character, else any."""
+        games = (self.settings.get("video") or {}).get("games") or [{"id": "rush", "name": "VIDEO MODE"}]
+        if wanted:
+            return next((g for g in games if g["id"] == wanted), games[0])
+        running = self.mode._running()
+        who = next((e["who"] for e in self.mode.episodes if running in e["modes"]), None)
+        mine = [g for g in games if who in (g.get("for") or [])]
+        return mine[0] if mine else games[dice(self.mode.machine).randrange(len(games))]
+
+    def _video_start(self, game=None, **kwargs):
         video = self.settings.get("video") or {}
-        self.player["video_lane"] = 1
-        self.player["video_stars"] = 0
-        self.player["video_on"] = 1
+        chosen = self._video_game(game)
+        player = self.player
+        player["video_game"] = chosen["id"]
+        player["video_name"] = chosen.get("name", "VIDEO MODE")
+        player["video_lane"] = 1
+        player["video_left"] = player["video_right"] = 0
+        player["video_stars"] = 0
+        self._video_paid = 0
+        player["video_on"] = 1
         self.mode.machine.events.post("play_" + str(video.get("music", "music_video")))
-        self.mode.machine.events.post("video_mode_started")
-        self.mode.delay.reset(name="mystery_video", ms=int(video.get("longest", 32)) * 1000, callback=self._video_done)
+        self.mode.machine.events.post("video_mode_started", game=chosen["id"])
+        self.mode.delay.reset(name="mystery_video", ms=int(video.get("longest", 34)) * 1000, callback=self._video_done)
 
     def _video_move(self, by, **kwargs):
-        if self.player["video_on"] == 1:
-            lanes = int((self.settings.get("video") or {}).get("lanes", 3))
-            was = self.player["video_lane"] or 0
-            self.player["video_lane"] = max(0, min(lanes - 1, was + by))
-            if self.player["video_lane"] != was:
-                fx(self.mode.machine, "video_move")
+        if self.player["video_on"] != 1:
+            return
+        side = "video_right" if by > 0 else "video_left"          # every press is counted: some games only want to know that
+        self.player[side] = (self.player[side] or 0) + 1
+        lanes = int((self.settings.get("video") or {}).get("lanes", 3))
+        was = self.player["video_lane"] or 0
+        self.player["video_lane"] = max(0, min(lanes - 1, was + by))
+        fx(self.mode.machine, "video_move")
 
     def _video_star(self, **kwargs):
         if self.player["video_on"] == 1:
             self.player["video_stars"] = (self.player["video_stars"] or 0) + 1
             fx(self.mode.machine, "video_star")
             self.player["score"] += int((self.settings.get("video") or {}).get("star", 250000))
+
+    def _video_points(self, points=0, **kwargs):
+        """The display says something in the game was worth this. It is believed, within reason."""
+        if self.player["video_on"] != 1:
+            return
+        video = self.settings.get("video") or {}
+        points = max(0, min(int(points or 0), int(video.get("most_each", 2000000)), int(video.get("most", 40000000)) - self._video_paid))
+        if points:
+            self._video_paid += points
+            self.player["score"] += points
+            fx(self.mode.machine, "video_star")
 
     def _video_done(self, success=0, **kwargs):
         if self.player["video_on"] != 1:

@@ -70,6 +70,10 @@ player_vars:
   alt_fx: {initial_value: 0}                              # 1: effects come from their _alt groups (pincore.voice)
   video_on: {initial_value: 0}                            # the video mode is being played
   video_lane: {initial_value: 1}
+  video_left: {initial_value: 0}                          # flipper presses during a video mode, counted
+  video_right: {initial_value: 0}
+  video_game: {initial_value: '', value_type: str}        # which video mode: its id
+  video_name: {initial_value: '', value_type: str}
   video_stars: {initial_value: 0}
   tilted: {initial_value: 0}                              # 1 from a tilt until the next ball starts (pincore.tilt)
   intro_on: {initial_value: 0}                            # 1 while a player's intro plays (pincore.picker)

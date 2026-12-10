@@ -55,6 +55,11 @@ var _mysteries := ""            # "player:mysteries collected" when last looked
 var _reel: PackedStringArray = []       # the names the mystery spins through
 var _reel_end: PackedStringArray = []   # and the award it lands on: name, line
 var _reel_at := -1.0            # seconds into the spin, or -1 when there is none
+var _slot: Control = null       # the slot machine's reel, over the television's picture
+var _slot_rows: Array = []      # the seven names on show
+var _slot_line: Label = null    # the award's own line, once it has landed
+var _strip_names: Array = []    # the whole strip for this spin
+var _landed := false
 var _video: Control = null      # the video mode, over the television's picture
 var _fx := {}                   # panel name: its flash, glint, heading tab and lamps (see _dress)
 var _accent := TEAL             # the running episode's colour, or teal between episodes
@@ -311,7 +316,7 @@ func _read() -> void:
 	if news == "" and int(p.get("score_x", 1)) > 1:
 		news = "%dX EVERYTHING  0:%02d" % [int(p.get("score_x", 1)), int(p.get("score_x_left", 0))]
 	if news == "" and int(p.get("mystery_lit", 0)) == 1:
-		news = "MYSTERY IS LIT: THE SCOOP"
+		news = "MYSTERY IS LIT: THE SAUCER"
 	_strip(str(p.get("supers", "")), news)
 	_mystery(p)
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
@@ -857,26 +862,118 @@ func _mystery(p: Dictionary) -> void:
 		_video.end()
 
 
-## The spin itself, every frame while it lasts: a name every tenth of a second, then the award.
+## The spin itself: a slot machine's reel over the television. Seven awards are on show at once, rolling
+## down past a gold window in the middle, fast and then slower, until the one drawn stops in the window.
+## Then its line appears under it.
+const SLOT_ROW := 78.0
+const SLOT_SPIN := 1.7          # seconds the reel turns (the game gives the award at 2.2, and its card comes up)
+const SLOT_SHOW := 0.6          # how long the reel stays once it has stopped: until that card
+
+func _slot_build() -> void:
+	var glass: Control = $View/TV/Clip
+	_slot = Control.new()
+	_slot.position = glass.position
+	_slot.size = glass.size
+	_slot.clip_contents = true
+	_slot.visible = false
+	$View/TV.add_child(_slot)
+	$View/TV.move_child(_slot, $View/TV/Card.get_index())
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.05, 0.18, 0.86)
+	dim.size = _slot.size
+	_slot.add_child(dim)
+	var font: Font = $View/TV/Card/Top.get_theme_font("font")
+	var head := Label.new()
+	head.text = "MYSTERY"
+	head.add_theme_font_override("font", font)
+	head.add_theme_font_size_override("font_size", 46)
+	head.add_theme_color_override("font_color", Color(0.69, 0.55, 1.0))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.position = Vector2(0.0, 14.0)
+	head.size = Vector2(_slot.size.x, 60.0)
+	_slot.add_child(head)
+	var window := Control.new()                       # the reel shows through this
+	window.position = Vector2(60.0, 84.0)
+	window.size = Vector2(_slot.size.x - 120.0, SLOT_ROW * 5.0)
+	window.clip_contents = true
+	_slot.add_child(window)
+	var back := ColorRect.new()
+	back.color = Color(0.02, 0.03, 0.12, 0.9)
+	back.size = window.size
+	window.add_child(back)
+	var pay := ColorRect.new()                        # the pay line: the middle row
+	pay.color = Color(1.0, 0.86, 0.3, 0.16)
+	pay.position = Vector2(0.0, SLOT_ROW * 2.0)
+	pay.size = Vector2(window.size.x, SLOT_ROW)
+	window.add_child(pay)
+	for n in range(7):
+		var row := Label.new()
+		row.add_theme_font_override("font", font)
+		row.add_theme_font_size_override("font_size", 40)
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.clip_text = true
+		row.size = Vector2(window.size.x, SLOT_ROW)
+		row.pivot_offset = row.size / 2.0
+		window.add_child(row)
+		_slot_rows.append(row)
+	for y in [SLOT_ROW * 2.0 - 3.0, SLOT_ROW * 3.0]:  # two gold bars frame the pay line
+		var bar := ColorRect.new()
+		bar.color = Color(1.0, 0.86, 0.3)
+		bar.position = Vector2(0.0, y)
+		bar.size = Vector2(window.size.x, 3.0)
+		window.add_child(bar)
+	_slot_line = Label.new()
+	_slot_line.add_theme_font_override("font", font)
+	_slot_line.add_theme_font_size_override("font_size", 28)
+	_slot_line.add_theme_color_override("font_color", CREAM)
+	_slot_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_slot_line.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_slot_line.position = Vector2(40.0, 84.0 + SLOT_ROW * 5.0 + 14.0)
+	_slot_line.size = Vector2(_slot.size.x - 80.0, 110.0)
+	_slot.add_child(_slot_line)
+
+
 func _reel_tick(delta: float) -> void:
 	if _reel_at < 0.0:
 		return
+	if _slot == null:
+		_slot_build()
+	if _reel_at == 0.0:                               # a new spin: the strip of names, ending on the award
+		_strip_names.clear()
+		for n in range(26):
+			_strip_names.append(_reel[n % _reel.size()] if _reel.size() > 0 else "")
+		_strip_names.append(_reel_end[0] if _reel_end.size() > 0 else "")
+		for n in range(3):                            # and what would have come next, under it
+			_strip_names.append(_reel[(n + 5) % _reel.size()] if _reel.size() > 0 else "")
+		_slot.visible = true
+		_slot.modulate.a = 1.0
+		_slot_line.text = ""
+		_landed = false
 	_reel_at += delta
-	var card: Control = $View/TV/Card
-	if _reel_at < 2.1 and _reel.size() > 0:
-		if _card_tween:
-			_card_tween.kill()
-		card.visible = true
-		card.modulate.a = 1.0
-		card.get_node("Top").text = "MYSTERY"
-		card.get_node("Big").text = _reel[int(_reel_at / 0.1) % _reel.size()]
-		card.get_node("Big").add_theme_font_size_override("font_size", _fit(card.get_node("Big"), 110, 60.0))
-		card.get_node("Bottom").text = ""
-		return
-	_reel_at = -1.0
-	if _reel_end.size() == 2:
-		_card("MYSTERY", _reel_end[0], _reel_end[1])
+	var stop := float(_strip_names.size() - 4)        # the award's place on the strip
+	var turn := clampf(_reel_at / SLOT_SPIN, 0.0, 1.0)
+	var at := stop * (1.0 - pow(1.0 - turn, 3.0))     # fast, then slower, then still
+	var first := int(floor(at))
+	for n in range(_slot_rows.size()):
+		var row: Label = _slot_rows[n]
+		var index := first + n - 3
+		row.text = _strip_names[index] if index >= 0 and index < _strip_names.size() else ""
+		var off := float(n - 3) - (at - float(first))  # rows from the pay line: 0 is on it
+		row.position.y = SLOT_ROW * (2.0 + off)
+		var near := clampf(1.0 - absf(off), 0.0, 1.0)
+		row.scale = Vector2.ONE * lerpf(0.72, 1.0, near)
+		row.add_theme_color_override("font_color", DIM_TEXT.lerp(GLASS_UP, near))
+	if turn >= 1.0 and not _landed:
+		_landed = true
+		_slot_line.text = _reel_end[1] if _reel_end.size() > 1 else ""
+		_pop(_slot_rows[3], 1.25, 0.6)
 		_shake($View/TV)
+	if _reel_at >= SLOT_SPIN + SLOT_SHOW:
+		_reel_at = -1.0
+		var out := create_tween()
+		out.tween_property(_slot, "modulate:a", 0.0, 0.25)
+		out.tween_callback(_slot.hide)
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.

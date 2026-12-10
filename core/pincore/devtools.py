@@ -58,9 +58,9 @@ class DevStart(CustomCode):
         if mode.startswith("mystery:"):                     # one of the mystery's awards, by its place in the list
             if hasattr(base, "mystery"):
                 base.mystery.give(int(mode.split(":")[1]))
-        elif mode == "video":
+        elif mode == "video" or mode.startswith("video:"):   # a video mode: any, or the one named
             if hasattr(base, "mystery") and base.player["video_on"] != 1:
-                base.mystery._video_start()
+                base.mystery._video_start(mode.split(":")[1] if ":" in mode else None)
         elif mode in self.machine.modes and base._running() != mode:
             base.player["%s_state" % mode] = ""             # as if it had never been played
             base._interrupt({"mode": mode})

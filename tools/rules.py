@@ -187,9 +187,17 @@ def main(game):
                          for s in settings["supers"]["list"]]),
         mystery_shot=SHOTS.get(settings["mystery"]["shot"], settings["mystery"]["shot"]),
         mystery_rows=rows([(a["name"].title(), does(a, settings)) for a in settings["mystery"]["awards"]]),
-        video_rows=rows([("Each star", money(settings["mystery"]["video"]["star"])),
-                         ("Getting through without a crash", money(settings["mystery"]["video"]["finish"])),
-                         ("Touching a car", "It ends there. The stars are kept.")]),
+        video_rows=rows([
+            ("Rush Hour (George)", "The flippers move George's car up and down three lanes of oncoming traffic. Stars in a row "
+             "are worth 2X, 3X, then 4X. Mr. Cogswell swerves into your lane. Touching a car ends it."),
+            ("Shopping Spree (Jane, Judy)", "Each flipper throws a grab up from its side at the two shelves going by. Hats, shoes "
+             "and gifts pay; grabbing the bill gets the card declined for a moment. Eight things is a win."),
+            ("Target Practice (Elroy, Orbitty)", "Left flipper shoots the left porthole, right the right. Drones pay more the "
+             "faster they are shot. Shooting a friend, or letting a drone get away, is a strike. Three strikes ends it."),
+            ("Walkies (Astro, Rosie)", "Astro on the treadmill: either flipper jumps the hurdles and the robot vacuums, and a "
+             "well-timed jump takes the bone above. Three stumbles ends it."),
+            ("Each star or bone", money(settings["mystery"]["video"]["star"])),
+            ("Winning one", money(settings["mystery"]["video"]["finish"]))]),
         extra_at=" and ".join(str(n) for n in settings["extra_ball"]["at"]),
         trophies=rows([(t["name"].title(), t["text"]) for t in settings.get("trophies", [])]))
     out = ROOT / "docs" / "rules" / (game + "_rules.html")
@@ -248,8 +256,8 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <div><h2>Mystery</h2>
 <p><b>J-A-N-E</b> on the four bottom lanes lights it. The flippers move the lit letters along, left and right, so a ball can be steered to a dark lane. Collect it at the <b>%(mystery_shot)s</b>: the ball waits there while the television spins, then one of these happens.</p>
 <table>%(mystery_rows)s</table></div>
-<div><h2>Video mode: Rush Hour</h2>
-<p>One of the mystery awards. The ball stays in the scoop while you fly through oncoming traffic for twenty seconds. The <b>flippers</b> move your car up and down between three lanes.</p>
+<div><h2>Video modes</h2>
+<p>One of the mystery awards. The ball stays in the %(mystery_shot)s while you play a game on the television for twenty-two seconds, with the <b>flippers</b>. There are four; the one for the running episode's character plays, or any of them when no episode is on. Each gets faster as it goes.</p>
 <table>%(video_rows)s</table></div>
 <div><h2>Tilt</h2>
 <ul>

@@ -1035,7 +1035,7 @@ class TestDoubleRipAndWaitingClocks(EpisodeCase):
 
 
 class TestLanesMysteryAndVideo(EpisodeCase):
-    """J-A-N-E on the bottom lanes lights the mystery at the scoop; one of its awards is the video mode."""
+    """J-A-N-E on the bottom lanes lights the mystery at the saucer; one of its awards is the video mode."""
 
     def only(self, **award):
         """Make the mystery give this award and no other."""
@@ -1065,29 +1065,29 @@ class TestLanesMysteryAndVideo(EpisodeCase):
         self.assertEqual("0,1,0,0", self.player["lanes_lit"])
         self.light()
 
-    def test_the_scoop_holds_the_ball_while_it_spins_then_gives_the_award(self):
+    def test_the_saucer_holds_the_ball_while_it_spins_then_gives_the_award(self):
         self.begin(1)
         self.light()
         self.only(kind="points", points=5000000)
         before = self.player["score"]
-        self.hit_switch_and_run("s_scoop", 1.5)
+        self.hit_switch_and_run("s_saucer", 1.5)
         self.assertEqual(0, self.player["mystery_lit"])
         self.assertEqual("TEST|", self.player["mystery_last"])
-        self.assertEqual(1, self.machine.ball_devices["bd_scoop"].balls)       # held while the television spins
+        self.assertEqual(1, self.machine.ball_devices["bd_saucer"].balls)       # held while the television spins
         self.assertLess(self.player["score"] - before, 5000000)
         self.advance_time_and_run(6)
         self.assertGreaterEqual(self.player["score"] - before, 5000000)
-        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)       # and let go
+        self.assertEqual(0, self.machine.ball_devices["bd_saucer"].balls)       # and let go
         self.assertEqual(1, self.machine.game.balls_in_play)
         before = self.player["score"]
-        self.hit_switch_and_run("s_scoop", 8)                                 # not lit any more: no second award
+        self.hit_switch_and_run("s_saucer", 8)                                 # not lit any more: no second award
         self.assertLess(self.player["score"] - before, 1000000)
 
     def test_double_everything_doubles_a_shot_until_its_clock_runs_out(self):
         self.begin(1)
         self.light()
         self.only(kind="double", seconds=30, times=2)
-        self.hit_switch_and_run("s_scoop", 8)
+        self.hit_switch_and_run("s_saucer", 8)
         self.assertEqual(2, self.player["score_x"])
         before = self.player["score"]
         self.tap("s_sling_left", 0.1)
@@ -1102,7 +1102,7 @@ class TestLanesMysteryAndVideo(EpisodeCase):
         self.begin(1)
         self.light()
         self.only(kind="sounds")
-        self.hit_switch_and_run("s_scoop", 8)
+        self.hit_switch_and_run("s_saucer", 8)
         heard = []
         for n in (1, 2, 3):
             self.machine.events.add_handler("play_pop_alt_%d" % n, lambda **kwargs: heard.append("alt"))
@@ -1114,12 +1114,14 @@ class TestLanesMysteryAndVideo(EpisodeCase):
         self.begin(1)
         self.light()
         self.only(kind="video")
-        self.hit_switch_and_run("s_scoop", 6)
+        self.hit_switch_and_run("s_saucer", 6)
         self.assertEqual(1, self.player["video_on"])
-        self.assertEqual(1, self.machine.ball_devices["bd_scoop"].balls)       # the ball waits in the scoop
+        self.assertEqual(1, self.machine.ball_devices["bd_saucer"].balls)       # the ball waits in the saucer
+        self.assertEqual("shop", self.player["video_game"])                    # Jane's episode is on: hers
         self.assertEqual(1, self.player["video_lane"])
         self.tap("s_flipper_left", 0.1)
         self.assertEqual(0, self.player["video_lane"])
+        self.assertEqual((1, 0), (self.player["video_left"], self.player["video_right"]))
         self.tap("s_flipper_left", 0.1)                                       # no further than the top
         self.assertEqual(0, self.player["video_lane"])
         self.tap("s_flipper_right", 0.1)
@@ -1129,21 +1131,38 @@ class TestLanesMysteryAndVideo(EpisodeCase):
         self.post_event("video_star")
         self.post_event("video_star")
         self.assertEqual(500000, self.player["score"] - before)
+        self.post_event_with_params("video_points", points=400000)
+        self.post_event_with_params("video_points", points=999999999)        # the display is believed only so far
+        self.assertEqual(500000 + 400000 + 2000000, self.player["score"] - before)
         self.post_event_with_params("video_done", success=1)
         self.advance_time_and_run(6)
         self.assertEqual(0, self.player["video_on"])
-        self.assertEqual(3500000, self.player["score"] - before)
-        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)
+        self.assertEqual(5900000, self.player["score"] - before)
+        self.assertEqual(0, self.machine.ball_devices["bd_saucer"].balls)
         self.assertEqual(1, self.machine.game.balls_in_play)
 
     def test_a_video_mode_nobody_finishes_ends_by_itself(self):
         self.begin(1)
         self.light()
         self.only(kind="video")
-        self.hit_switch_and_run("s_scoop", 6)
+        self.hit_switch_and_run("s_saucer", 6)
         self.advance_time_and_run(40)
         self.assertEqual(0, self.player["video_on"])
-        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)
+        self.assertEqual(0, self.machine.ball_devices["bd_saucer"].balls)
+
+
+class TestMysteryGivesWayToAMultiball(EpisodeCase):
+    def test_the_saucer_starts_the_multiball_and_the_mystery_stays_lit(self):
+        self.begin(1)
+        self.player["locks_made"] = 3
+        self.post_event("jane_complete")
+        self.advance_time_and_run(1)
+        self.assertEqual(1, self.player["mystery_lit"])
+        self.post_event("shot_saucer")
+        self.advance_time_and_run(4)
+        self.assertEqual(1, self.player["mystery_lit"])
+        self.assertEqual(0, self.player["mystery_count"])
+        self.assertEqual(0, self.player["locks_made"])
 
 
 class TestDevStart(EpisodeCase):
@@ -1169,9 +1188,10 @@ class TestDevStart(EpisodeCase):
         self.post_event_with_params("dev_start", mode="concert")
         self.advance_time_and_run(2)
         self.assertEqual("THE BIG CONCERT", self.player["episode_title"])
-        self.post_event_with_params("dev_start", mode="video")
+        self.post_event_with_params("dev_start", mode="video:shoot")
         self.advance_time_and_run(1)
         self.assertEqual(1, self.player["video_on"])
+        self.assertEqual("TARGET PRACTICE", self.player["video_name"])
 
     def test_a_mystery_award_can_be_given_by_its_place_in_the_list(self):
         self.begin(1)

@@ -387,6 +387,18 @@ class Picker(Mode):
         return (not self._state(wizard["mode"]) and running not in [w["mode"] for w in self.wizards]
                 and self.player["episode_choosing"] != 1 and self.player["intro_on"] != 1)
 
+    def claims(self, shot):
+        """Would this shot start a multiball right now? Then it is not free for anything else (the mystery waits)."""
+        for wizard in self.wizards:
+            if not self._locking(wizard):
+                continue
+            locks = wizard.get("locks")
+            if locks and locks["start"] == shot and (self.player["locks_made"] or 0) >= int(locks.get("need", 3)):
+                return True
+            if not locks and wizard.get("start") == shot and self._due(wizard):
+                return True
+        return False
+
     def _ball_lock(self, wizard, **kwargs):
         """The lock shot was made: one more ball is locked. The locks are virtual: the ball comes straight back."""
         need = int(wizard["locks"].get("need", 3))

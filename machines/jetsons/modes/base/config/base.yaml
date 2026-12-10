@@ -97,14 +97,24 @@ mode_settings:
     color: ff8ad1
     score: 3000
     complete: jane_complete
-  # The mystery, at the scoop as on the original. The ball is held there while the television spins.
+  # The mystery, at the saucer. The ball is held there while the television spins.
   mystery:
     lit_by: jane_complete
-    shot: scoop
-    light: l_scoop_arrow
-    video: {lanes: 3, star: 250000, finish: 3000000, longest: 32}
+    shot: saucer
+    light: l_saucer_arrow
+    # Four video modes. The one for the running episode's character plays; with none, any of them.
+    video:
+      lanes: 3
+      star: 250000
+      finish: 3000000
+      longest: 34
+      games:
+        - {id: rush, name: RUSH HOUR, who: george, for: [george]}
+        - {id: shop, name: SHOPPING SPREE, who: jane, for: [jane, judy]}
+        - {id: shoot, name: TARGET PRACTICE, who: elroy, for: [elroy, orbitty]}
+        - {id: run, name: WALKIES, who: astro, for: [astro, rosie]}
     awards:
-      - {kind: video, weight: 4, name: VIDEO MODE, line: RUSH HOUR OVER ORBIT CITY}
+      - {kind: video, weight: 4, name: VIDEO MODE, line: PUT THE BALL DOWN AND PICK UP THE FLIPPERS}
       - {kind: letter, weight: 4, name: A FREE LETTER, line: GEORGE WILL NEVER NOTICE}
       - {kind: points, weight: 3, points: 5000000, name: A SUSPICIOUSLY LARGE NUMBER, line: "DON'T ASK WHERE IT CAME FROM"}
       - {kind: double, weight: 3, seconds: 30, times: 2, name: DOUBLE EVERYTHING, line: FOR 30 SECONDS. NO REFUNDS}
@@ -242,10 +252,10 @@ accruals:
     reset_on_complete: true
     disable_on_complete: false
 
-# The mystery's ball waits in the scoop while the television spins, and through the video mode.
+# The mystery's ball waits in the saucer while the television spins, and through the video mode.
 ball_holds:
   bh_mystery:
-    hold_devices: bd_scoop
+    hold_devices: bd_saucer
     balls_to_hold: 1
     enable_events: mystery_lit
     disable_events: mystery_release

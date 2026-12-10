@@ -50,7 +50,7 @@ switches:
   s_captive_ball:     {label: Captive ball, tags: playfield_active}     # stock m 1
   s_orbit_left:       {label: Left orbit, tags: playfield_active}       # stock m 37
   s_elroy_loop:       {label: Elroy loop, tags: playfield_active}       # stock m 5
-  s_saucer:           {label: Right saucer}                             # stock m 6
+  s_saucer:           {label: Right saucer, tags: timer_hold}                             # stock m 6
   s_orbit_right:      {label: Right orbit, tags: playfield_active}      # stock m 0
 
   # targets

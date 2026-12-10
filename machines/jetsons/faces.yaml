@@ -1,0 +1,10 @@
+# Where each character's face is in an episode thumbnail, for the video modes (tools/media/faces.py):
+# who: [thumbnail, middle across, middle down, radius], all as parts of the thumbnail's WIDTH.
+george:   [push_the_button, 0.416, 0.288, 0.19]
+jane:     [driving_lesson, 0.570, 0.440, 0.125]
+judy:     [dear_diary, 0.455, 0.365, 0.23]
+elroy:    [repair_job, 0.595, 0.315, 0.20]
+astro:    [walkies, 0.596, 0.195, 0.135]
+rosie:    [the_day_off, 0.485, 0.300, 0.23]
+orbitty:  [repair_job, 0.215, 0.300, 0.19]
+cogswell: [spacely_vs_cogswell, 0.228, 0.360, 0.14]

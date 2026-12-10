@@ -115,6 +115,63 @@ pieces:
       shaped body, a round clear glass bubble over the seat, inside the bubble the solid black silhouette of one
       rider sitting upright, a plain black shape with no face, a small propeller ring underneath
 
+  # things for the video modes (never characters: those come from the show's own frames, and stay private)
+  vm_hat:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a lady's space age hat with a wide round brim and a little antenna bobble on top
+  vm_shoe:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      one pointed space age high heeled shoe seen from the side
+  vm_bag:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a boxy handbag with a round chrome clasp and a short handle
+  vm_gift:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a striped gift box tied with a big ribbon bow
+  vm_bill:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a long curling paper receipt with wavy lines on it instead of writing and a round red stamp
+  vm_claw:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a robotic grabbing claw with three open fingers on a short telescoping arm pointing straight up
+  vm_drone:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a small round target practice robot drone with one big round eye lens and two tiny antennae, floating
+  vm_asteroid:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a lumpy grey asteroid rock with a few craters
+  vm_hurdle:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a low track hurdle barrier with coral and cream stripes
+  vm_vacuum:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a small dome shaped robot vacuum cleaner sitting on the floor with a little antenna
+  vm_bone:
+    size: [640, 640]
+    seeds: [1, 2]
+    subject: >-
+      a dog bone treat
+
 # not props: made with their own words
 backdrops:
   sky:

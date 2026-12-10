@@ -141,8 +141,9 @@ def starts(game):
     name = lambda mode: mode.replace("_", " ").title()
     groups = [["Episodes", [["%s: %s" % (e["who"].title(), name(m)), m] for e in settings.get("episodes") or [] for m in e["modes"]]],
               ["Multiballs", [[name(w["mode"]), w["mode"]] for w in settings.get("wizards") or []]]]
-    if (settings.get("mystery") or {}).get("video"):
-        groups.append(["Video mode", [["Rush Hour", "video"]]])
+    games = ((settings.get("mystery") or {}).get("video") or {}).get("games") or []
+    if games:
+        groups.append(["Video modes", [[g["name"].title(), "video:" + g["id"]] for g in games]])
     awards = (settings.get("mystery") or {}).get("awards") or []
     if awards:
         groups.append(["Mystery awards", [[a["name"].title(), "mystery:%d" % n] for n, a in enumerate(awards)]])

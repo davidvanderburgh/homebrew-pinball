@@ -45,13 +45,21 @@ def app_window(url, title_size=(1560, 940)):
     if not edge:
         return None
     profile = os.path.join(tempfile.gettempdir(), "pinball-dev-console")
+    place = []                              # where the window was last time (the console page says: build/console_window.txt)
+    try:
+        x, y, wide, tall = (int(v) for v in (ROOT / "build" / "console_window.txt").read_text().split(","))
+        if wide >= 400 and tall >= 300:
+            title_size = (wide, tall)
+            place = ["--window-position=%d,%d" % (x, y)]
+    except (OSError, ValueError):
+        pass
     # msImplicitSignin: without it Edge signs a new profile in to the Windows account and says so in a pop-up
     return subprocess.Popen([edge, "--app=" + url, "--user-data-dir=" + profile, "--no-first-run",
                              "--no-default-browser-check", "--disable-extensions", "--disable-features=msImplicitSignin",
                              # keep it running at full speed behind the game window: it is watched, not clicked
                              "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
                              "--disable-backgrounding-occluded-windows",
-                             "--window-size=%d,%d" % title_size],
+                             "--window-size=%d,%d" % title_size] + place,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

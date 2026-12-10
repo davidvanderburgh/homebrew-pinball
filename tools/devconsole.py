@@ -312,6 +312,12 @@ def act(field, what, query):
     if what == "update":
         log.update = log.stop = True
         return {"ok": True}
+    if what == "place":                     # where the console's own window is, for tools/dev.py to open it there next time
+        parts = (query.get("name") or [""])[0].split(",")
+        if len(parts) == 4 and all(p.lstrip("-").isdigit() for p in parts):
+            (ROOT / "build").mkdir(exist_ok=True)
+            (ROOT / "build" / "console_window.txt").write_text(",".join(parts))
+        return {"ok": True}
     if what == "image":                     # the machine PC's disk image: build a new one, or update the last
         import image
         image.start((query.get("name") or [""])[0])
@@ -729,6 +735,13 @@ $("vol").addEventListener("input", () => { $("pct").textContent = $("vol").value
   if (!volTimer) volTimer = setTimeout(sendVol, Math.max(0, 100 - (Date.now() - volSent))); });
 $("vol").addEventListener("change", () => { sliding = false; $("vol").blur(); });
 $("mute").addEventListener("change", () => { api("mute", $("mute").checked ? "1" : "0"); $("mute").blur(); });
+// where this window is: told to the server when it changes, so the next start opens it in the same place
+let placed = "";
+setInterval(() => {
+  if (document.visibilityState !== "visible" || outerWidth < 400 || screenX < -30000) return;      // minimised: not a place to keep
+  const now = [screenX, screenY, outerWidth, outerHeight].map(Math.round).join(",");
+  if (now !== placed) { placed = now; api("place", now); }
+}, 2000);
 $("stop").onclick = () => { if (confirm("Stop the game, its display and this window?")) api("stop").then(() => window.close()); };
 $("send").onclick = () => { const v = $("post").value.trim(); if (v) api("event", v); };
 $("post").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };

@@ -5,6 +5,11 @@
 slide_player:
   mode_attract_started: attract
 
-# its own music while nobody is playing
+# Its own music while nobody is playing, but not all the time: core/pincore/guide.py posts these two as the
+# operator setting Attract music says (off, now and then, always).
 event_player:
-  mode_attract_started: play_music_attract
+  attract_music_on: play_music_attract
+
+sound_player:
+  attract_music_off:
+    music_attract: {action: stop, bus: music}

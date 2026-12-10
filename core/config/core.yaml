@@ -76,6 +76,12 @@ settings:
     default: 1
     key_type: int
     sort: 100
+  attract_music:
+    label: Attract music
+    values: {0: "Off", 1: "Now and then", 2: "Always"}
+    default: 1
+    key_type: int
+    sort: 105
   coop:
     label: Co-op play
     values: {0: "Off", 1: "On"}

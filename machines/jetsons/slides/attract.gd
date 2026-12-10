@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 		return
 	var vars: Dictionary = MPF.game.machine_vars
 	$View/TV/Boards.tick(delta, str(vars.get("pincore_records", "")), str(vars.get("pincore_players", "")),
-			str(vars.get("pincore_trophies", "")), int(vars.get("pincore_attract_step", 0)))
+			str(vars.get("pincore_trophies", "")), int(vars.get("pincore_attract_step", 0)), str(vars.get("pincore_guide", "")))
 	var beat := 0.5 + 0.5 * sin(_time * 3.0)
 	$View/Bar/P1/Text.modulate = Color(1, 1, 1, 0.55 + 0.45 * beat)
 	$View/Bar/P2/Text.modulate = $View/Bar/P1/Text.modulate

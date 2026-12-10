@@ -73,6 +73,7 @@ from mpf.core.mode import Mode
 from pincore.bonus import listen as bonus_listen
 from pincore.challenge import listen as challenge_listen
 from pincore.dice import dice
+from pincore.guide import listen as guide_listen
 from pincore.lamps import flash
 from pincore.players import listen as players_listen
 from pincore.records import listen as records_listen
@@ -105,6 +106,7 @@ class Picker(Mode):
         shaker_listen(self.machine)
         tilt_listen(self.machine)
         voice_listen(self.machine)
+        guide_listen(self)
 
     # ---- what the game said ----
     @property

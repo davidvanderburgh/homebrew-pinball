@@ -5,14 +5,19 @@ extends Control
 ## First the grand champions, then the champion of each episode, six to a page,
 ## then the TROPHY ROOM (core/pincore/players.py): the saved players ranked by
 ## trophies, and a wall of trophies for each of the top three, won ones lit.
-## Before them all, how to play. The flippers step through the screens, either
-## way; left alone they turn by themselves.
+## Before them all: who made it, how to play, the episodes, the multiballs and
+## what is worth knowing, read from the game's own settings (the machine value
+## pincore_guide, core/pincore/guide.py). The flippers step through the screens,
+## either way; left alone they turn by themselves, each with a different change
+## of picture, like a television changing channel.
 
 const CREAM := Color(1.0, 0.97, 0.84)
 const YELLOW := Color(1.0, 0.86, 0.3)
 const TEAL := Color(0.45, 0.9, 0.92)
 const CLIP := 9.0          # seconds of the opening between boards
-const PAGE := 5.5          # seconds a page is up
+const PAGE := 7.0          # seconds a page is up
+const LOGO := "res://art/bad_logo.png"
+const SPLIT := {"The episodes": [0.24, 23], "The multiballs": [0.44, 21], "Worth knowing": [0.4, 21]}      # a two-column page's left share and type size
 const PER_PAGE := 6
 const ROW := 62.0
 
@@ -24,15 +29,19 @@ var _time := 0.0
 var _step := 0             # the flippers' count when last looked
 var _stepped := false      # it has been looked at once
 var _cup: Texture2D = preload("res://art/trophy.png")
+var _guide := ""
+var _kind := 0             # which change of picture comes next
+var _busy: Tween = null
 
 @onready var _font: Font = load("res://fonts/Righteous-Regular.ttf")
 
 
-func tick(delta: float, records: String, players: String = "", trophies: String = "", step: int = 0) -> void:
+func tick(delta: float, records: String, players: String = "", trophies: String = "", step: int = 0, guide: String = "") -> void:
 	_time += delta
 	$Back.position.x = -150.0 + 60.0 * sin(_time * 0.25)
-	if records + players + trophies != _json:
-		_json = records + players + trophies
+	if records + players + trophies + guide != _json:
+		_json = records + players + trophies + guide
+		_guide = guide
 		_read(records)
 		_read_players(players, trophies)
 	if step != _step:                                 # a flipper: that many screens on, or back
@@ -68,12 +77,31 @@ func _turn(by: int) -> void:
 
 func _read(records: String) -> void:
 	_pages.clear()
+	if ResourceLoader.exists(LOGO):
+		_pages.append(["", "logo"])
 	_pages.append(["How to play", [
 		["START", "", "PLAY A GAME"],
 		["LEFT FLIPPER + START", "", "PLAY AS A SAVED PLAYER"],
 		["BOTH FLIPPERS + START", "", "CO-OP: SHARE ONE SEASON"],
 		["HOLD BOTH FLIPPERS", "", "CHALLENGE: ONE MODE, ONE BALL"],
 		["A FLIPPER", "", "THE NEXT SCREEN"]]])
+	var guide = JSON.parse_string(_guide)
+	if typeof(guide) == TYPE_DICTIONARY:
+		var rows := []
+		for entry in guide.get("episodes", []):
+			rows.append([str(entry[0]), "", "  /  ".join(PackedStringArray(entry[1]))])
+		if not rows.is_empty():
+			_pages.append(["The episodes", rows])
+		rows = []
+		for entry in guide.get("wizards", []):
+			rows.append([str(entry[0]), "", str(entry[1])])
+		if not rows.is_empty():
+			_pages.append(["The multiballs", rows])
+		rows = []
+		for entry in guide.get("worth", []):
+			rows.append([str(entry[0]), "", str(entry[1])])
+		if not rows.is_empty():
+			_pages.append(["Worth knowing", rows])
 	var data = JSON.parse_string(records)
 	if typeof(data) != TYPE_DICTIONARY:
 		return
@@ -142,7 +170,6 @@ func _wall(page: Array) -> void:
 		var arrive := create_tween().set_parallel(true)
 		arrive.tween_property(cell, "position:y", cell.position.y - 30.0, 0.3).set_delay(0.025 * n).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		arrive.tween_property(cell, "modulate:a", 1.0, 0.2).set_delay(0.025 * n)
-	_fade(true)
 
 
 ## Pages of the best of each board in `modes`, six to a page.
@@ -160,7 +187,90 @@ func _champions(title: String, modes: Dictionary) -> void:
 		_pages.append([title, rows])
 
 
+## Put a page up. If one is showing, the picture changes the way a television does: it folds away, the new page
+## is laid out behind a flash, and it opens again. Four different ways, in turn.
 func _show(page: Array) -> void:
+	if _busy and _busy.is_valid():
+		_busy.kill()
+	pivot_offset = size / 2.0
+	var flash := get_node_or_null("../Flash") as ColorRect
+	var kind := _kind
+	_kind = (_kind + 1) % 4
+	if not visible:
+		_build(page)
+		visible = true
+		modulate.a = 0.0
+		scale = Vector2(1.0, 0.04)
+		_busy = create_tween().set_parallel(true)
+		_busy.tween_property(self, "modulate:a", 1.0, 0.2)
+		_busy.tween_property(self, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
+	var away: Vector2 = [Vector2(1.0, 0.02), Vector2(0.02, 1.0), Vector2(0.82, 0.82), Vector2(1.0, 0.02)][kind]
+	_busy = create_tween()
+	_busy.tween_property(self, "scale", away, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if kind == 2:
+		_busy.parallel().tween_property(self, "modulate:a", 0.0, 0.16)
+	_busy.tween_callback(func() -> void:
+		_build(page)
+		if flash:
+			flash.color.a = 0.7 if kind != 2 else 0.25
+			create_tween().tween_property(flash, "color:a", 0.0, 0.4))
+	_busy.tween_property(self, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_ELASTIC if kind == 3 else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_busy.parallel().tween_property(self, "modulate:a", 1.0, 0.2)
+
+
+## Who made it: the logo arriving over a turning burst, and the names under it.
+func _logo() -> void:
+	$Title.text = ""
+	for row in $Rows.get_children():
+		row.queue_free()
+	var wide: float = $Rows.size.x
+	var burst := TextureRect.new()
+	burst.texture = load("res://art/burst.png")
+	burst.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	burst.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	burst.size = Vector2(520, 520)
+	burst.position = Vector2(wide / 2.0 - 260.0, -120.0)
+	burst.pivot_offset = burst.size / 2.0
+	burst.modulate = Color(1.0, 0.86, 0.3, 0.22)
+	$Rows.add_child(burst)
+	burst.create_tween().set_loops().tween_property(burst, "rotation", TAU, 24.0).from(0.0)      # its own tween: it ends with the burst
+	var logo := TextureRect.new()
+	logo.texture = load(LOGO)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.size = Vector2(wide, 320.0)
+	logo.position = Vector2(0.0, -40.0)
+	logo.pivot_offset = logo.size / 2.0
+	logo.scale = Vector2.ONE * 0.5
+	logo.modulate.a = 0.0
+	$Rows.add_child(logo)
+	var come := create_tween().set_parallel(true)
+	come.tween_property(logo, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	come.tween_property(logo, "modulate:a", 1.0, 0.25)
+	var lines := [["PRESENTS", TEAL, 30, 300.0], ["THE JETSONS", YELLOW, 44, 344.0], ["A GAME BY BEN AND DAVID", CREAM, 22, 410.0]]
+	for n in range(lines.size()):
+		var row := Control.new()
+		row.size = Vector2(wide, 60.0)
+		row.position = Vector2(0.0, float(lines[n][3]) + 30.0)
+		row.modulate.a = 0.0
+		var label := Label.new()
+		label.text = lines[n][0]
+		label.add_theme_font_override("font", _font)
+		label.add_theme_font_size_override("font_size", lines[n][2])
+		label.add_theme_color_override("font_color", lines[n][1])
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.size = Vector2(wide, 60.0)
+		row.add_child(label)
+		$Rows.add_child(row)
+		var up := create_tween().set_parallel(true)
+		up.tween_property(row, "position:y", float(lines[n][3]), 0.4).set_delay(0.5 + 0.18 * n).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		up.tween_property(row, "modulate:a", 1.0, 0.25).set_delay(0.5 + 0.18 * n)
+
+
+func _build(page: Array) -> void:
+	if page.size() == 2 and typeof(page[1]) == TYPE_STRING:
+		return _logo()
 	if page.size() > 2:
 		return _wall(page)
 	$Title.text = page[0]
@@ -176,8 +286,9 @@ func _show(page: Array) -> void:
 		var grand: bool = str(rows[n][0]).length() <= 2
 		var words: bool = not str(rows[n][2]).left(1).is_valid_int() or str(rows[n][2]).contains(" ")     # not a score
 		if str(rows[n][1]) == "":                     # two columns: what to press, and what it does
-			_text(row, str(rows[n][0]), 0.0, wide * 0.42, YELLOW, HORIZONTAL_ALIGNMENT_LEFT, 26)
-			_text(row, str(rows[n][2]), wide * 0.42, wide * 0.58, CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 26)
+			var split: Array = SPLIT.get(str(page[0]), [0.42, 26])
+			_text(row, str(rows[n][0]), 0.0, wide * float(split[0]), YELLOW, HORIZONTAL_ALIGNMENT_LEFT, int(split[1]))
+			_text(row, str(rows[n][2]), wide * float(split[0]), wide * (1.0 - float(split[0])), CREAM, HORIZONTAL_ALIGNMENT_RIGHT, int(split[1]))
 			$Rows.add_child(row)
 			var come := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			come.tween_property(row, "position:x", 0.0, 0.35).set_delay(0.09 * n)
@@ -190,13 +301,14 @@ func _show(page: Array) -> void:
 		var slide := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		slide.tween_property(row, "position:x", 0.0, 0.35).set_delay(0.09 * n)        # one after the other
 		slide.tween_property(row, "modulate:a", 1.0, 0.2).set_delay(0.09 * n)
-	_fade(true)
 
 
 func _text(row: Control, text: String, x: float, wide: float, color: Color, align: int, size: int) -> void:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_override("font", _font)
+	while size > 13 and _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > wide - 6.0:
+		size -= 1                                     # a long line is set smaller, never cut off
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	label.horizontal_alignment = align

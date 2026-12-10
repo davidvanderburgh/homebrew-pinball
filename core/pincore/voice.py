@@ -80,7 +80,10 @@ def say(machine, group, gap=GAP, must=False):
     return name
 
 def fx(machine, group):
-    """An effect from `group`, now."""
+    """An effect from `group`, now. While a player's alt_fx is 1 (a mystery award), from `group`_alt if the game has one."""
+    player = machine.game.player if machine.game else None
+    if player and player["alt_fx"] == 1 and (group + "_alt") in _groups(machine):
+        group += "_alt"
     return _draw(machine, group)
 
 
@@ -99,6 +102,9 @@ def climb(machine, group, rest=1.0, part="", both="", joined=""):
     than one part is going at once, each step also plays the same step of the group `both`, and the
     group `joined` plays once at the moment the second part comes in.
     """
+    player = machine.game.player if machine.game else None
+    if player and player["alt_fx"] == 1 and (group + "_alt") in _groups(machine):       # the swapped-in effects do not climb
+        return _draw(machine, group + "_alt")
     ladder = _ladder(machine, group)
     if not ladder:
         return None

@@ -87,6 +87,27 @@ def rows(pairs):
     return "".join("<tr><td>%s</td><td class=num>%s</td></tr>" % (html.escape(str(a)), html.escape(str(b))) for a, b in pairs)
 
 
+def does(award, settings):
+    """A mystery award, in a few words."""
+    kind = award["kind"]
+    supers = {s["id"]: s for s in settings["supers"]["list"]}
+    return {
+        "points": lambda: money(award["points"]),
+        "nothing": lambda: "Nothing",
+        "letter": lambda: "The next GEORGE letter, for +0.1X on the episode",
+        "super": lambda: "%s starts now" % supers[award["id"]]["name"].title(),
+        "extra": lambda: "The extra ball is lit",
+        "bonus": lambda: "Bonus multiplier +%d" % award["by"],
+        "clock": lambda: "+%d seconds on the running stage" % award["seconds"],
+        "double": lambda: "Everything scores %dX for %d seconds" % (award["times"], award["seconds"]),
+        "dark": lambda: "The general lighting goes out, and everything scores %dX for %d seconds" % (award["times"], award["seconds"]),
+        "music": lambda: "Different music until the next episode changes it",
+        "sounds": lambda: "Cartoon sound effects for the rest of the ball",
+        "shake": lambda: "A long shake, and %s" % money(award["points"]),
+        "video": lambda: "The video mode",
+    }[kind]()
+
+
 def main(game):
     yaml = YAML(typ="safe")
     base = yaml.load((ROOT / "machines" / game / "modes" / "base" / "config" / "base.yaml").read_text())
@@ -164,6 +185,11 @@ def main(game):
         super_rows=rows([("%s: %d %s" % (s["name"].title(), s["need"], s["things"].lower()),
                           "%s each, from %s" % (money(s["worth"] * settings["supers"]["times"]), money(s["worth"])))
                          for s in settings["supers"]["list"]]),
+        mystery_shot=SHOTS.get(settings["mystery"]["shot"], settings["mystery"]["shot"]),
+        mystery_rows=rows([(a["name"].title(), does(a, settings)) for a in settings["mystery"]["awards"]]),
+        video_rows=rows([("Each star", money(settings["mystery"]["video"]["star"])),
+                         ("Getting through without a crash", money(settings["mystery"]["video"]["finish"])),
+                         ("Touching a car", "It ends there. The stars are kept.")]),
         extra_at=" and ".join(str(n) for n in settings["extra_ball"]["at"]),
         trophies=rows([(t["name"].title(), t["text"]) for t in settings.get("trophies", [])]))
     out = ROOT / "docs" / "rules" / (game + "_rules.html")
@@ -219,6 +245,12 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <p>%(together)s</p>
 <p>The clocks of the supers and of every episode stage <b>wait while a ball is in the shooter lane, and for two seconds after each pop bumper hit</b>.</p>
 <p>While a super runs, its hits do not count toward the next one. Each time one is won, the next of that kind takes %(super_grow)s as many.</p></div>
+<div><h2>Mystery</h2>
+<p><b>J-A-N-E</b> on the four bottom lanes lights it. The flippers move the lit letters along, left and right, so a ball can be steered to a dark lane. Collect it at the <b>%(mystery_shot)s</b>: the ball waits there while the television spins, then one of these happens.</p>
+<table>%(mystery_rows)s</table></div>
+<div><h2>Video mode: Rush Hour</h2>
+<p>One of the mystery awards. The ball stays in the scoop while you fly through oncoming traffic for twenty seconds. The <b>flippers</b> move your car up and down between three lanes.</p>
+<table>%(video_rows)s</table></div>
 <div><h2>Tilt</h2>
 <ul>
 <li>Two warnings a ball: a buzz, the television says so, and every lamp drops low for a moment.</li>

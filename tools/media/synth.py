@@ -12,6 +12,10 @@ sounds.yaml asks for one with `made: [kind, step, steps]`, and tools/media/sound
             and a half, shuddering as it goes.
     menu    the service menu, soft and round so an hour in it does not grate: 1 a step along a list (one short
             wooden note), 2 chosen (two notes going up), 3 back (two going down).
+    boing   cartoon effects, for the mystery award that swaps them in: 1 a spring (a note that wobbles down),
+            2 a bonk (a hollow knock with a squeak after it), 3 a slide whistle going up. `steps` picks a pitch.
+    elevator  twenty seconds of music to be put on hold to, and it loops: soft chords, a walking bass, a shaker
+            and a tune that goes nowhere in particular.
     duo     what joins each turn while two spinners are going at once: the same step a fifth higher, two
             voices a hair apart so it beats and glitters, and longer. With the spin under it, it is a chord.
     stack   the moment the second spinner joins: six quick bells running up the scale over a rising rush of air.
@@ -130,6 +134,74 @@ def menu(step, steps, path):
     return _write(out, path)
 
 
+def boing(step, steps, path):
+    pitch = 2 ** ((steps - 2) * 3 / 12.0)                   # steps 1, 2, 3: a little lower, as written, a little higher
+    count = int(RATE * (0.42 if step == 1 else 0.30 if step == 2 else 0.36))
+    out, phase = [], 0.0
+    rng = random.Random(40 + step)
+    last = 0.0
+    for n in range(count):
+        t = n / RATE
+        if step == 1:                                       # the spring: falling, with a wide wobble that slows
+            freq = (150.0 + 260.0 * math.exp(-t * 5.0)) * (1.0 + 0.32 * math.sin(2 * math.pi * (26.0 - 30.0 * t) * t)) * pitch
+            amp = math.exp(-t * 6.0)
+        elif step == 2:                                     # the bonk, then the squeak
+            freq = (420.0 if t < 0.07 else 1250.0 + 900.0 * (t - 0.07) * 6.0) * pitch
+            amp = math.exp(-t * 34.0) if t < 0.07 else 0.5 * math.exp(-(t - 0.07) * 16.0)
+        else:                                               # the whistle: up, with a little shake at the top
+            freq = (520.0 + 1500.0 * (t / 0.36) ** 1.6) * (1.0 + 0.02 * math.sin(2 * math.pi * 30.0 * t)) * pitch
+            amp = math.sin(math.pi * min(1.0, t / 0.36)) ** 0.6
+        phase += 2 * math.pi * freq / RATE
+        value = amp * (math.sin(phase) + (0.3 * math.sin(2 * phase) if step != 3 else 0.0))
+        if step == 2 and t < 0.012:
+            noise = rng.uniform(-1, 1)
+            value += 0.6 * (noise - last)
+            last = noise
+        out.append(value * min(1.0, n / 40.0) * min(1.0, (count - n) / 500.0))
+    return _write(out, path)
+
+
+def elevator(step, steps, path):
+    beat = 60.0 / 104.0
+    bars = (((261.6, 329.6, 392.0, 493.9), 130.8), ((220.0, 261.6, 329.6, 392.0), 110.0),          # Cmaj7, Am7,
+            ((293.7, 349.2, 440.0, 523.3), 146.8), ((196.0, 246.9, 293.7, 349.2), 98.0)) * 2       # Dm7, G7, twice
+    tune = (659.3, 0, 587.3, 523.3, 0, 440.0, 523.3, 0, 587.3, 0, 523.3, 440.0, 392.0, 0, 440.0, 0,
+            659.3, 0, 784.0, 659.3, 0, 587.3, 523.3, 0, 440.0, 523.3, 0, 587.3, 523.3, 0, 0, 0)       # a quarter-note each, 0 a rest
+    count = int(RATE * beat * 4 * len(bars))
+    out = [0.0] * count
+    rng = random.Random(9)
+
+    def note(start, long, freq, amp, decay, bright=0.25):
+        first, last = int(start * RATE), min(count, int((start + long) * RATE))
+        for n in range(first, last):
+            t = (n - first) / RATE
+            out[n] += amp * min(1.0, t / 0.008) * math.exp(-t * decay) * (math.sin(2 * math.pi * freq * t) + bright * math.sin(4 * math.pi * freq * t))
+
+    for b, (chord, root) in enumerate(bars):
+        at = b * 4 * beat
+        for k, freq in enumerate(chord):                    # the chord, rolled a little, on one and on the and of two
+            note(at + 0.02 * k, beat * 2.2, freq, 0.16, 1.6)
+            note(at + beat * 2.5 + 0.02 * k, beat * 1.4, freq, 0.12, 2.2)
+        for q, mult in enumerate((1.0, 1.5, 2.0, 1.5)):     # the bass walks up the chord and back
+            note(at + q * beat, beat * 0.9, root * mult, 0.34, 3.0, 0.5)
+        for e in range(8):                                  # the shaker, every eighth, louder off the beat
+            first = int((at + e * beat / 2) * RATE)
+            low = 0.0
+            for n in range(first, min(count, first + int(0.05 * RATE))):
+                t = (n - first) / RATE
+                noise = rng.uniform(-1, 1)
+                out[n] += (0.10 if e % 2 else 0.05) * math.exp(-t * 70) * (noise - low)
+                low = noise
+    for q, freq in enumerate(tune):
+        if freq:
+            note(q * beat, beat * 0.95, freq, 0.26, 2.6, 0.12)
+    fade = int(0.02 * RATE)
+    for n in range(fade):                                   # the ends meet: it loops without a click
+        out[n] *= n / fade
+        out[count - 1 - n] *= n / fade
+    return _write(out, path)
+
+
 def duo(step, steps, path):
     semis = SCALE[(step - 1) % 5] + 12 * ((step - 1) // 5)
     f0 = 740.0 * 2 ** ((semis + 7) / 12.0)                  # a fifth over the spin's own note
@@ -167,7 +239,7 @@ def stack(step, steps, path):
     return _write(out, path)
 
 
-MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt, "menu": menu}
+MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt, "menu": menu, "boing": boing, "elevator": elevator}
 
 
 def make(spec, path):

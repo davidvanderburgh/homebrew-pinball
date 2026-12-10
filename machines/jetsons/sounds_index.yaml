@@ -20,6 +20,9 @@ hit_5: 0.57
 hit_6: 0.52
 hit_7: 1.12
 hit_8: 0.49
+hit_alt_1: 0.42
+hit_alt_2: 0.42
+hit_alt_3: 0.42
 jackpot_1: 3.60
 jackpot_2: 3.60
 jackpot_3: 3.60
@@ -41,10 +44,15 @@ pop_6: 0.20
 pop_7: 0.20
 pop_8: 0.20
 pop_9: 0.20
+pop_alt_1: 0.30
+pop_alt_2: 0.30
+pop_alt_3: 0.30
 scoop_1: 2.58
 scoop_2: 1.00
 sling_1: 0.16
 sling_2: 0.16
+sling_alt_1: 0.36
+sling_alt_2: 0.36
 spin_1: 0.17
 spin_10: 0.17
 spin_11: 0.17
@@ -63,6 +71,7 @@ stage_2: 4.50
 stage_3: 3.76
 tilt_1: 1.50
 warn_1: 0.46
+music_alt_1: 18.50
 music_attract: 49.50
 music_bed_1: 302.60
 music_bed_2: 302.60

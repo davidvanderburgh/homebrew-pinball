@@ -74,16 +74,47 @@ def hide_windows(pid, seconds=12):
     threading.Thread(target=watch, daemon=True).start()
 
 
+SIDE = (5350, 5351, 5352, 8352)         # a run beside a game already going: its display, MPF's own, its playfield view, its console
+
+
+def beside(project, port):
+    """A stand-in for the game's Godot project whose display listens on `port`: the same folders, its own gmc.cfg.
+
+    Godot reads gmc.cfg and override.cfg from the project folder, and the one in use belongs to the game that is
+    running. So this is a folder of links to the real one's folders with copies of its few files.
+    """
+    side = ROOT / "build" / "shots-project" / project.name
+    side.mkdir(parents=True, exist_ok=True)
+    for item in project.iterdir():
+        there = side / item.name
+        if item.is_dir():
+            if not there.exists():
+                subprocess.check_call(["cmd", "/c", "mklink", "/J", str(there), str(item.resolve())], stdout=subprocess.DEVNULL)
+        elif item.name != "override.cfg":
+            there.write_bytes(item.read_bytes())
+    cfg = (side / "gmc.cfg").read_text()
+    (side / "gmc.cfg").write_text(cfg.replace("[gmc]\n", "[gmc]\nbcp_port=%d\n" % port, 1))
+    return side
+
+
 def main(game, script, folder):
     project = ROOT / "machines" / game
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     out = assemble(game)
     from dev import free
-    taken = [port for port in (5050, 5051, 5052) if not free(port)]
-    if taken:                                       # a game is running here: this one would talk to ITS display and console
-        raise SystemExit("port%s %s in use: a game is already running on this PC. Close it first; nothing was started."
-                         % ("s" if len(taken) > 1 else "", ", ".join(map(str, taken))))
+    link, pf_args = "playfield_view", []
+    if not all(free(port) for port in (5050, 5051, 5052)):
+        # A game is running here already (someone is playing the dev view). This run must not talk to its display
+        # or its console, so it gets a display, a game and a playfield view of its own on other ports.
+        if not all(free(port) for port in SIDE):
+            raise SystemExit("ports %s are in use too: another test run is going. Nothing was started." % ", ".join(map(str, SIDE)))
+        project = beside(project, SIDE[0])
+        out = assemble(game, ROOT / "build" / "shots-side")
+        (out / "config" / "playfield_side.yaml").write_text(
+            (out / "config" / "playfield_view.yaml").read_text().replace("5050", str(SIDE[0])).replace("5052", str(SIDE[2]))
+            .replace("bcp:\n", "bcp:\n  servers:\n    url_style: {ip: 127.0.0.1, port: %d, type: mpf.core.bcp.bcp_socket_client.BCPClientSocket}\n" % SIDE[1], 1))
+        link, pf_args = "playfield_side", ["--port", str(SIDE[2]), "--web", str(SIDE[3])]
     env = dict(os.environ, PINBALL_SCRIPT=str(Path(script).resolve()), PINBALL_SHOTS=str(folder),
                PINBALL_RECORD=str(folder / "display"))
     bring_in(project)
@@ -97,11 +128,11 @@ def main(game, script, folder):
         hide_windows(display.pid)
         field = None
         if (project / "playfield.yaml").exists():      # the playfield view records playfield.mp4 beside the pictures
-            field = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game, "--record", str(folder)],
+            field = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game, "--record", str(folder)] + pf_args,
                                      stdout=open(folder / "playfield.log", "w"), stderr=subprocess.STDOUT, **quiet())
         time.sleep(3)
         game_proc = subprocess.Popen(
-            [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-v"] + (["-c", "config,playfield_view"] if field else []),
+            [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-v"] + (["-c", "config," + link] if field else []),
             stdout=log, stderr=subprocess.STDOUT, **quiet())
         try:
             display.wait(timeout=300)

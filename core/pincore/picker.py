@@ -75,6 +75,7 @@ from pincore.challenge import listen as challenge_listen
 from pincore.dice import dice
 from pincore.guide import listen as guide_listen
 from pincore.lamps import flash
+from pincore.mystery import Lanes, Mystery
 from pincore.players import listen as players_listen
 from pincore.records import listen as records_listen
 from pincore.shaker import listen as shaker_listen, shake
@@ -191,6 +192,10 @@ class Picker(Mode):
             self.skill = Skill(self, self.settings["skill"], self._flippers)
         if self.settings.get("supers"):
             self.supers = Supers(self, self.settings["supers"])
+        if self.settings.get("lanes"):
+            self.lanes = Lanes(self, self.settings["lanes"], self._flippers)
+        if self.settings.get("mystery"):
+            self.mystery = Mystery(self, self.settings["mystery"])
         self.add_mode_event_handler(self._flippers[1], self._step, by=1)
         self.add_mode_event_handler(self._flippers[-1], self._step, by=-1)
         self.add_mode_event_handler(choose.get("start", "s_launch_active"), self._chosen)

@@ -1032,3 +1032,115 @@ class TestDoubleRipAndWaitingClocks(EpisodeCase):
         self.hit_and_release_switch("s_launch")
         self.advance_time_and_run(8)
         self.assertLess(self.left("SUPER SPINNERS"), start - 3)
+
+
+class TestLanesMysteryAndVideo(EpisodeCase):
+    """J-A-N-E on the bottom lanes lights the mystery at the scoop; one of its awards is the video mode."""
+
+    def only(self, **award):
+        """Make the mystery give this award and no other."""
+        self.machine.modes["base"].mystery.awards = [dict(award, name=award.get("name", "TEST"), line="")]
+
+    def light(self):
+        for lane in ("s_outlane_left", "s_inlane_left", "s_inlane_right"):
+            self.tap(lane, 0.1)
+        self.tap("s_inlane_left", 0.1)                     # one already lit: nothing new
+        self.assertEqual(0, self.player["mystery_lit"])
+        self.tap("s_flipper_right", 0.1)                   # the lit ones move right: the dark lane is now the left outlane
+        self.assertEqual("0,1,1,1", self.player["lanes_lit"])
+        self.tap("s_outlane_left", 0.1)
+        self.assertEqual(1, self.player["mystery_lit"])
+        self.assertEqual("0,0,0,0", self.player["lanes_lit"])
+
+    def test_the_flippers_move_the_lit_lanes_and_all_four_light_the_mystery(self):
+        self.begin(1)
+        self.tap("s_inlane_left", 0.1)
+        self.assertEqual("0,1,0,0", self.player["lanes_lit"])
+        self.tap("s_flipper_left", 0.1)
+        self.assertEqual("1,0,0,0", self.player["lanes_lit"])
+        self.tap("s_flipper_left", 0.1)                    # and round the end
+        self.assertEqual("0,0,0,1", self.player["lanes_lit"])
+        self.tap("s_flipper_right", 0.1)
+        self.tap("s_flipper_right", 0.1)
+        self.assertEqual("0,1,0,0", self.player["lanes_lit"])
+        self.light()
+
+    def test_the_scoop_holds_the_ball_while_it_spins_then_gives_the_award(self):
+        self.begin(1)
+        self.light()
+        self.only(kind="points", points=5000000)
+        before = self.player["score"]
+        self.hit_switch_and_run("s_scoop", 1.5)
+        self.assertEqual(0, self.player["mystery_lit"])
+        self.assertEqual("TEST|", self.player["mystery_last"])
+        self.assertEqual(1, self.machine.ball_devices["bd_scoop"].balls)       # held while the television spins
+        self.assertLess(self.player["score"] - before, 5000000)
+        self.advance_time_and_run(6)
+        self.assertGreaterEqual(self.player["score"] - before, 5000000)
+        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)       # and let go
+        self.assertEqual(1, self.machine.game.balls_in_play)
+        before = self.player["score"]
+        self.hit_switch_and_run("s_scoop", 8)                                 # not lit any more: no second award
+        self.assertLess(self.player["score"] - before, 1000000)
+
+    def test_double_everything_doubles_a_shot_until_its_clock_runs_out(self):
+        self.begin(1)
+        self.light()
+        self.only(kind="double", seconds=30, times=2)
+        self.hit_switch_and_run("s_scoop", 8)
+        self.assertEqual(2, self.player["score_x"])
+        before = self.player["score"]
+        self.tap("s_sling_left", 0.1)
+        self.assertEqual(220, self.player["score"] - before)
+        self.advance_time_and_run(32)
+        self.assertEqual(1, self.player["score_x"])
+        before = self.player["score"]
+        self.tap("s_sling_left", 0.1)
+        self.assertEqual(110, self.player["score"] - before)
+
+    def test_cartoon_physics_swaps_the_effects_for_the_rest_of_the_ball(self):
+        self.begin(1)
+        self.light()
+        self.only(kind="sounds")
+        self.hit_switch_and_run("s_scoop", 8)
+        heard = []
+        for n in (1, 2, 3):
+            self.machine.events.add_handler("play_pop_alt_%d" % n, lambda **kwargs: heard.append("alt"))
+        self.machine.events.add_handler("play_pop_1", lambda **kwargs: heard.append("plain"))
+        self.tap("s_pop_left", 0.1)
+        self.assertEqual(["alt"], heard)
+
+    def test_the_video_mode_keeps_the_ball_scores_stars_and_pays_for_getting_through(self):
+        self.begin(1)
+        self.light()
+        self.only(kind="video")
+        self.hit_switch_and_run("s_scoop", 6)
+        self.assertEqual(1, self.player["video_on"])
+        self.assertEqual(1, self.machine.ball_devices["bd_scoop"].balls)       # the ball waits in the scoop
+        self.assertEqual(1, self.player["video_lane"])
+        self.tap("s_flipper_left", 0.1)
+        self.assertEqual(0, self.player["video_lane"])
+        self.tap("s_flipper_left", 0.1)                                       # no further than the top
+        self.assertEqual(0, self.player["video_lane"])
+        self.tap("s_flipper_right", 0.1)
+        self.tap("s_flipper_right", 0.1)
+        self.assertEqual(2, self.player["video_lane"])
+        before = self.player["score"]
+        self.post_event("video_star")
+        self.post_event("video_star")
+        self.assertEqual(500000, self.player["score"] - before)
+        self.post_event_with_params("video_done", success=1)
+        self.advance_time_and_run(6)
+        self.assertEqual(0, self.player["video_on"])
+        self.assertEqual(3500000, self.player["score"] - before)
+        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)
+        self.assertEqual(1, self.machine.game.balls_in_play)
+
+    def test_a_video_mode_nobody_finishes_ends_by_itself(self):
+        self.begin(1)
+        self.light()
+        self.only(kind="video")
+        self.hit_switch_and_run("s_scoop", 6)
+        self.advance_time_and_run(40)
+        self.assertEqual(0, self.player["video_on"])
+        self.assertEqual(0, self.machine.ball_devices["bd_scoop"].balls)

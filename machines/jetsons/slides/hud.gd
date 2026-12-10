@@ -51,6 +51,11 @@ var _warned := ""       # "player:tilt warnings" when last looked
 var _tilted := false    # the television is showing TILT
 var _super_rows: Array = []     # the supers in the left panel: {row, name, worth, fill, most, on}
 var _times_label: Label = null  # "EPISODE PAYS 1.3X" under the GEORGE buttons
+var _mysteries := ""            # "player:mysteries collected" when last looked
+var _reel: PackedStringArray = []       # the names the mystery spins through
+var _reel_end: PackedStringArray = []   # and the award it lands on: name, line
+var _reel_at := -1.0            # seconds into the spin, or -1 when there is none
+var _video: Control = null      # the video mode, over the television's picture
 var _fx := {}                   # panel name: its flash, glint, heading tab and lamps (see _dress)
 var _accent := TEAL             # the running episode's colour, or teal between episodes
 var _together: Label = null     # "DOUBLE RIP  3X" under them
@@ -72,6 +77,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_dt = delta
 	_dress_tick(delta)
+	_reel_tick(delta)
 	_since += delta
 	if _worth_to >= 0:                               # the episode value rolls up to what it is worth now
 		_worth = _roll(_worth, float(_worth_to), delta)
@@ -301,7 +307,13 @@ func _read() -> void:
 			_event_all(1.6, GLASS_UP)
 	_supers = supers
 	_tilt(p)
-	_strip(str(p.get("supers", "")), str(p.get("super_together", "")))
+	var news := str(p.get("super_together", ""))          # one line under the supers: whichever of these is going on
+	if news == "" and int(p.get("score_x", 1)) > 1:
+		news = "%dX EVERYTHING  0:%02d" % [int(p.get("score_x", 1)), int(p.get("score_x_left", 0))]
+	if news == "" and int(p.get("mystery_lit", 0)) == 1:
+		news = "MYSTERY IS LIT: THE SCOOP"
+	_strip(str(p.get("supers", "")), news)
+	_mystery(p)
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
@@ -593,33 +605,33 @@ func _panel() -> void:
 
 	var head := _line(george, font, 26, TEAL, 304.0, 34.0)
 	head.text = "SUPERS"
-	for n in range(2):
+	for n in range(3):
 		var row := Control.new()
-		row.position = Vector2(INSET, 350.0 + 66.0 * n)
-		row.size = Vector2(WIDE, 56.0)
+		row.position = Vector2(INSET, 342.0 + 50.0 * n)
+		row.size = Vector2(WIDE, 46.0)
 		var title := Label.new()
 		title.add_theme_font_override("font", font)
-		title.add_theme_font_size_override("font_size", 27)
-		title.size = Vector2(WIDE, 34.0)
+		title.add_theme_font_size_override("font_size", 24)
+		title.size = Vector2(WIDE, 30.0)
 		var worth := Label.new()
 		worth.add_theme_font_override("font", font)
-		worth.add_theme_font_size_override("font_size", 27)
+		worth.add_theme_font_size_override("font_size", 24)
 		worth.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		worth.size = Vector2(WIDE, 34.0)
+		worth.size = Vector2(WIDE, 30.0)
 		var back := ColorRect.new()
 		back.color = Color(0.12, 0.18, 0.4)
-		back.position = Vector2(0.0, 40.0)
-		back.size = Vector2(WIDE, 12.0)
+		back.position = Vector2(0.0, 34.0)
+		back.size = Vector2(WIDE, 9.0)
 		var fill := ColorRect.new()
 		fill.position = back.position
-		fill.size = Vector2(0.0, 12.0)
+		fill.size = Vector2(0.0, 9.0)
 		row.add_child(title)
 		row.add_child(worth)
 		row.add_child(back)
 		row.add_child(fill)
 		george.add_child(row)
 		_super_rows.append({"row": row, "name": title, "worth": worth, "fill": fill, "most": 1, "on": false})
-	_together = _line(george, font, 28, Color(1.0, 0.58, 0.2), 482.0, 36.0)
+	_together = _line(george, font, 23, Color(1.0, 0.58, 0.2), 494.0, 34.0)
 	_rule(george, 530.0)
 
 	var locks: Control = $View/George/Locks
@@ -820,6 +832,51 @@ func _strip(state: String, together: String) -> void:
 		if together != "":
 			_together.pivot_offset = _together.size / 2.0
 			_pop(_together, 1.25, 0.4)
+
+
+## The mystery award: the television spins through what it might be, then lands on what it is. And the video
+## mode, which takes the television while the game says it is on.
+func _mystery(p: Dictionary) -> void:
+	var count := "%d:%d" % [_up, int(p.get("mystery_count", 0))]
+	if _mysteries != "" and count != _mysteries and count.get_slice(":", 0) == _mysteries.get_slice(":", 0):
+		_reel = str(p.get("mystery_reel", "")).split(";", false)
+		_reel_end = str(p.get("mystery_last", "")).split("|")
+		_reel_at = 0.0
+		_event_all(2.2, Color(0.69, 0.55, 1.0))
+	_mysteries = count
+	if _video == null:
+		_video = preload("res://slides/video.gd").new()
+		_video.position = $View/TV/Clip.position
+		_video.size = $View/TV/Clip.size
+		$View/TV.add_child(_video)
+		$View/TV.move_child(_video, $View/TV/Card.get_index())        # over the picture, under every card
+	var on := int(p.get("video_on", 0)) == 1
+	if on and not _video.running:
+		_video.begin()
+	elif not on and _video.running:
+		_video.end()
+
+
+## The spin itself, every frame while it lasts: a name every tenth of a second, then the award.
+func _reel_tick(delta: float) -> void:
+	if _reel_at < 0.0:
+		return
+	_reel_at += delta
+	var card: Control = $View/TV/Card
+	if _reel_at < 2.1 and _reel.size() > 0:
+		if _card_tween:
+			_card_tween.kill()
+		card.visible = true
+		card.modulate.a = 1.0
+		card.get_node("Top").text = "MYSTERY"
+		card.get_node("Big").text = _reel[int(_reel_at / 0.1) % _reel.size()]
+		card.get_node("Big").add_theme_font_size_override("font_size", _fit(card.get_node("Big"), 110, 60.0))
+		card.get_node("Bottom").text = ""
+		return
+	_reel_at = -1.0
+	if _reel_end.size() == 2:
+		_card("MYSTERY", _reel_end[0], _reel_end[1])
+		_shake($View/TV)
 
 
 ## Take the television over for a moment: three lines over the darkened picture, then back to the clip.

@@ -46,7 +46,7 @@ switches:
   s_extra_ball:       {label: Extra ball target, tags: playfield_active}  # stock m 9
 
   # shots, left to right
-  s_scoop:            {label: Left scoop opto}                          # stock cab 14 (and m 8)
+  s_scoop:            {label: Left scoop opto, tags: timer_hold}                          # stock cab 14 (and m 8)
   s_captive_ball:     {label: Captive ball, tags: playfield_active}     # stock m 1
   s_orbit_left:       {label: Left orbit, tags: playfield_active}       # stock m 37
   s_elroy_loop:       {label: Elroy loop, tags: playfield_active}       # stock m 5

@@ -23,6 +23,8 @@ music:
   music_bed_5:        {stock: SFX/_FZ/ZBE.wav}
   music_bed_6:        {stock: SFX/_FZ/ZBF.wav}
   music_bed_7:        {stock: SFX/_FZ/ZWZ.wav}
+  # the mystery award ELEVATOR MUSIC, made from scratch (tools/media/synth.py)
+  music_alt_1:        {made: [elevator, 1, 1]}
 
 effects:
   # a target or a shot: eight different ones, never the same twice running
@@ -84,6 +86,15 @@ effects:
   menu_move_1:        {made: [menu, 1, 3]}
   menu_select_1:      {made: [menu, 2, 3]}
   menu_back_1:        {made: [menu, 3, 3]}
+  # the mystery award CARTOON PHYSICS swaps these in for the rest of the ball (pincore.voice: the _alt groups)
+  hit_alt_1:          {made: [boing, 1, 1]}
+  hit_alt_2:          {made: [boing, 1, 2]}
+  hit_alt_3:          {made: [boing, 1, 3]}
+  pop_alt_1:          {made: [boing, 2, 1]}
+  pop_alt_2:          {made: [boing, 2, 2]}
+  pop_alt_3:          {made: [boing, 2, 3]}
+  sling_alt_1:        {made: [boing, 3, 2]}
+  sling_alt_2:        {made: [boing, 3, 3]}
   scoop_1:            {stock: SFX/_FS/SC0.wav}
   scoop_2:            {stock: SFX/_FS/SC1.wav}
   stage_1:            {stock: SFX/_FR/RUN.wav}

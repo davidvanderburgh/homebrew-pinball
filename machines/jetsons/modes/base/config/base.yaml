@@ -82,11 +82,44 @@ mode_settings:
          events: [s_spinner_left_active, s_spinner_right_active]}
       - {id: pops, name: SUPER POPS, things: POPS, need: 30, worth: 1000,
          events: [s_pop_left_active, s_pop_right_active, s_pop_lower_active]}
+      - {id: slings, name: SUPER SLINGS, things: SLINGS, need: 25, worth: 110,
+         events: [s_sling_left_active, s_sling_right_active]}
     # An orbit shot can spin both spinners. While both are going, every turn is worth three times as much,
     # and thirty times in Super Spinners.
     together:
       - {name: DOUBLE RIP, times: 3, worth: 500, window: 0.35, super: spinners,
          events: {left: s_spinner_left_active, right: s_spinner_right_active}}
+  # J-A-N-E on the four bottom lanes (core/pincore/mystery.py). The flippers move the lit letters along, so a
+  # ball can be steered to one that is still dark. All four light the mystery.
+  lanes:
+    events: [s_outlane_left_active, s_inlane_left_active, s_inlane_right_active, s_outlane_right_active]
+    lights: [l_jane_j, l_jane_a, l_jane_n, l_jane_e]
+    color: ff8ad1
+    score: 3000
+    complete: jane_complete
+  # The mystery, at the scoop as on the original. The ball is held there while the television spins.
+  mystery:
+    lit_by: jane_complete
+    shot: scoop
+    light: l_scoop_arrow
+    video: {lanes: 3, star: 250000, finish: 3000000, longest: 32}
+    awards:
+      - {kind: video, weight: 4, name: VIDEO MODE, line: RUSH HOUR OVER ORBIT CITY}
+      - {kind: letter, weight: 4, name: A FREE LETTER, line: GEORGE WILL NEVER NOTICE}
+      - {kind: points, weight: 3, points: 5000000, name: A SUSPICIOUSLY LARGE NUMBER, line: "DON'T ASK WHERE IT CAME FROM"}
+      - {kind: double, weight: 3, seconds: 30, times: 2, name: DOUBLE EVERYTHING, line: FOR 30 SECONDS. NO REFUNDS}
+      - {kind: super, weight: 3, id: spinners, name: SUPER SPINNERS, line: SPIN LIKE NOBODY IS WATCHING}
+      - {kind: super, weight: 3, id: pops, name: SUPER POPS, line: BOUNCE HOUSE RULES APPLY}
+      - {kind: super, weight: 3, id: slings, name: SUPER SLINGS, line: THE WALLS ARE ON YOUR SIDE NOW}
+      - {kind: clock, weight: 3, seconds: 20, name: 20 MORE SECONDS, line: TIME IS MORE OF A SUGGESTION}
+      - {kind: bonus, weight: 3, by: 2, name: BONUS X PLUS 2, line: ACCOUNTING HAS SOME QUESTIONS}
+      - {kind: dark, weight: 2, seconds: 20, times: 3, name: LIGHTS OUT, line: 3X IN THE DARK. GOOD LUCK}
+      - {kind: sounds, weight: 2, name: CARTOON PHYSICS, line: EVERYTHING GOES BOING NOW}
+      - {kind: music, weight: 2, sound: music_alt_1, name: ELEVATOR MUSIC, line: PLEASE HOLD. YOUR BALL IS IMPORTANT TO US}
+      - {kind: shake, weight: 2, seconds: 3, points: 250000, name: THE BIG SHAKE, line: "IT'S NOT AN EARTHQUAKE. PROBABLY"}
+      - {kind: points, weight: 2, points: 10, name: TEN POINTS, line: "DON'T SPEND IT ALL AT ONCE"}
+      - {kind: nothing, weight: 2, name: ABSOLUTELY NOTHING, line: THE REAL MYSTERY WAS INSIDE YOU ALL ALONG}
+      - {kind: extra, weight: 1, name: EXTRA BALL IS LIT, line: WE REGRET THIS ALREADY}
   # Skill shots (core/pincore/skill.py), on at once as the ball is launched: the lit top lane (the flippers
   # move it), the ramp first for the super, the captive ball first for the secret one.
   skill:
@@ -208,6 +241,15 @@ accruals:
     events_when_complete: lanes_complete
     reset_on_complete: true
     disable_on_complete: false
+
+# The mystery's ball waits in the scoop while the television spins, and through the video mode.
+ball_holds:
+  bh_mystery:
+    hold_devices: bd_scoop
+    balls_to_hold: 1
+    enable_events: mystery_lit
+    disable_events: mystery_release
+    release_all_events: mystery_release
 
 variable_player:
   # the letters, for the HUD

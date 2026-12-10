@@ -60,6 +60,17 @@ player_vars:
   super_count: {initial_value: 0}
   super_together: {initial_value: '', value_type: str}    # "NAME  3X" while things pay more together
   super_last: {initial_value: '', value_type: str}        # NAME|what it does, of the newest one
+  lanes_lit: {initial_value: '', value_type: str}         # "1,0,1,0": the lane set's lamps (pincore.mystery)
+  mystery_lit: {initial_value: 0}
+  mystery_count: {initial_value: 0}
+  mystery_last: {initial_value: '', value_type: str}      # NAME|line of the award just drawn
+  mystery_reel: {initial_value: '', value_type: str}      # NAME;NAME;... for the display to spin through first
+  score_x: {initial_value: 1}                             # everything scores this many times as much ...
+  score_x_left: {initial_value: 0}                        # ... for this many more seconds
+  alt_fx: {initial_value: 0}                              # 1: effects come from their _alt groups (pincore.voice)
+  video_on: {initial_value: 0}                            # the video mode is being played
+  video_lane: {initial_value: 1}
+  video_stars: {initial_value: 0}
   tilted: {initial_value: 0}                              # 1 from a tilt until the next ball starts (pincore.tilt)
   intro_on: {initial_value: 0}                            # 1 while a player's intro plays (pincore.picker)
   challenge: {initial_value: 0}                           # 1 in a challenge game (pincore.challenge)

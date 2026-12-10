@@ -18,9 +18,9 @@ switches:
   s_flipper_right:    {label: Right flipper button, tags: right_flipper}  # stock cab 3
   s_tilt:             {label: Tilt bob, tags: tilt_warning}             # stock cab 8
   s_coin:             {label: Coin mech}                                # stock cab 7
-  s_door_open:        {label: Coin door open}                           # stock cab 1
-  s_service_red:      {label: Red service button}                       # stock cab 5
-  s_service_green:    {label: Green service button}                     # stock cab 6
+  s_door_open:        {label: Coin door open, tags: service_door_open}                        # stock cab 1
+  s_service_red:      {label: Red service button, tags: service_esc}                    # stock cab 5
+  s_service_green:    {label: Green service button, tags: service_enter}                  # stock cab 6
 
   # trough and shooter lane
   # CHECK ON THE MACHINE: how many balls it holds (2 or 3) and which sensor is

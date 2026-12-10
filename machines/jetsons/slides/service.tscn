@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/mpf-gmc/classes/mpf_slide.gd" id="slide"]
+[ext_resource type="Script" path="res://slides/view.gd" id="view"]
+[ext_resource type="Script" path="res://addons/pincore/service_menu.gd" id="menu"]
+[ext_resource type="FontFile" path="res://fonts/Righteous-Regular.ttf" id="block"]
+
+[node name="Service" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("slide")
+
+[node name="Black" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="View" type="Control" parent="."]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 960.0
+clip_contents = true
+script = ExtResource("view")
+
+[node name="Menu" type="Control" parent="View"]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 960.0
+script = ExtResource("menu")
+font = ExtResource("block")

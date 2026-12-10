@@ -1,0 +1,288 @@
+"""The service menu: the buttons inside the coin door reach settings, audits, tests, the network and the PC."""
+import json
+import os
+from unittest.mock import MagicMock, patch
+
+from test_jetsons_boot import JetsonsCase
+
+
+def core():
+    """The game's own copy of the core code: importable once the machine is up."""
+    from pincore import service, system
+    return service, system
+
+
+class ServiceCase(JetsonsCase):
+
+    def setUp(self):
+        os.environ["PINBALL_FAKE_SYSTEM"] = "1"
+        self.addCleanup(os.environ.pop, "PINBALL_FAKE_SYSTEM", None)
+        super().setUp()
+        self.home()
+
+    @property
+    def menu(self):
+        return next(code for code in self.machine.custom_code if isinstance(code, core()[0].Service))
+
+    @property
+    def said(self):
+        text = self.machine.variables.get_machine_var("pincore_service")
+        return json.loads(text) if text else None
+
+    def press(self, switch, times=1):
+        for _ in range(times):
+            self.hit_and_release_switch(switch)
+            self.advance_time_and_run(0.1)
+
+    def green(self, times=1):
+        self.press("s_service_green", times)
+
+    def red(self, times=1):
+        self.press("s_service_red", times)
+
+    def right(self, times=1):
+        self.press("s_flipper_right", times)
+
+    def left(self, times=1):
+        self.press("s_flipper_left", times)
+
+    def go(self, row):
+        """Open the menu and choose the row of its first screen with this label."""
+        self.green()
+        labels = [r[0] for r in self.said["rows"]]
+        self.right(labels.index(row))
+        self.green()
+
+
+class TestOpeningAndLeaving(ServiceCase):
+
+    def test_nothing_is_shown_until_a_button_asks(self):
+        self.assertIsNone(self.said)
+        self.assertModeRunning("attract")
+
+    def test_the_open_door_says_which_button_opens_the_menu(self):
+        self.hit_switch_and_run("s_door_open", 1)
+        self.assertEqual("door", self.said["kind"])
+        self.assertModeRunning("attract")
+        self.release_switch_and_run("s_door_open", 1)
+        self.assertIsNone(self.said)
+
+    def test_green_opens_the_menu_and_stops_attract(self):
+        self.mock_event("pincore_service_on")
+        self.green()
+        self.assertEqual("SERVICE MENU", self.said["title"])
+        self.assertEqual(0, self.said["at"])
+        self.assertModeNotRunning("attract")
+        self.assertEventCalled("pincore_service_on")
+
+    def test_red_on_the_first_screen_leaves_and_attract_returns(self):
+        self.green()
+        self.red()
+        self.advance_time_and_run(5)
+        self.assertIsNone(self.said)
+        self.assertModeRunning("attract")
+
+    def test_opening_it_ends_a_game_in_progress(self):
+        self.start()
+        self.assertModeRunning("game")
+        self.green()
+        self.assertModeNotRunning("game")
+        self.assertEqual("SERVICE MENU", self.said["title"])
+
+    def test_the_flippers_move_and_wrap(self):
+        self.green()
+        self.right(2)
+        self.assertEqual(2, self.said["at"])
+        self.left(3)
+        self.assertEqual(len(self.said["rows"]) - 1, self.said["at"])
+
+    def test_a_held_flipper_repeats(self):
+        self.green()
+        self.hit_switch_and_run("s_flipper_right", 0.65)      # one move, then a repeat every 90 ms after 420
+        self.release_switch_and_run("s_flipper_right", 0.1)
+        self.assertIn(self.said["at"], (3, 4, 5))
+
+    def test_start_does_not_start_a_game_from_the_menu(self):
+        self.green()
+        self.right(6)                                   # LEAVE THE MENU is last; stay off it
+        self.left(3)
+        self.press("s_start")
+        self.assertIsNone(self.machine.game)
+
+
+class TestVolumeAndSettings(ServiceCase):
+
+    def test_the_flippers_set_the_volume_and_it_is_kept(self):
+        self.go("VOLUME")
+        self.assertEqual("level", self.said["kind"])
+        before = self.said["level"]
+        self.right(2)
+        self.assertEqual(before + 10, self.said["level"])
+        self.assertAlmostEqual((before + 10) / 100.0, self.machine.variables.get_machine_var("master_volume"))
+        self.left(40)
+        self.assertEqual(0, self.said["level"])
+
+    def test_a_setting_changes_only_when_green_keeps_it(self):
+        self.go("GAME SETTINGS")
+        self.assertIn(["SHAKER MOTOR", "ON"], self.said["rows"])
+        at = self.said["rows"].index(["SHAKER MOTOR", "ON"])
+        self.right(at)
+        self.green()
+        self.assertEqual(1, self.said["edit"])
+        self.right()
+        self.assertEqual("OFF", self.said["rows"][at][1])
+        self.red()                                      # leaves it as it was
+        self.assertEqual(1, self.machine.settings.get_setting_value("shaker"))
+        self.green()
+        self.right()
+        self.green()                                    # keeps it
+        self.assertEqual(0, self.machine.settings.get_setting_value("shaker"))
+        self.assertEqual(0, self.said["edit"])
+
+
+class TestTests(ServiceCase):
+
+    def open_test(self, row):
+        self.go("TESTS")
+        self.right([r[0] for r in self.said["rows"]].index(row))
+        self.green()
+
+    def test_the_switch_test_shows_what_is_pressed(self):
+        self.open_test("SWITCHES")
+        self.assertIn("TROUGH 2", self.said["active"])
+        self.hit_switch_and_run("s_ramp", 0.1)
+        self.assertEqual(["RAMP MADE", 1], self.said["recent"][0])
+        self.assertIn("RAMP MADE", self.said["active"])
+        self.release_switch_and_run("s_ramp", 0.1)
+        self.assertEqual(["RAMP MADE", 0], self.said["recent"][0])
+        self.green()                                    # only red leaves this screen
+        self.assertEqual("SWITCH TEST", self.said["title"])
+        self.red()
+        self.assertEqual("TESTS", self.said["title"])
+
+    def test_the_coil_test_fires_the_chosen_coil_once_a_press(self):
+        self.open_test("COILS")
+        labels = [r[0] for r in self.said["rows"]]
+        knocker = self.machine.coils["c_knocker"]
+        knocker.pulse = MagicMock()
+        self.right(labels.index("KNOCKER"))
+        self.assertEqual(0, knocker.pulse.call_count)   # moving to it fires nothing
+        self.green()
+        self.assertEqual(1, knocker.pulse.call_count)
+        self.assertEqual("FIRED: KNOCKER", self.said["note"])
+
+    def test_the_light_test_lights_one_or_all_and_puts_them_back(self):
+        self.open_test("LIGHTS")
+        george = self.machine.lights["l_george"]
+        self.advance_time_and_run(0.1)
+        self.assertLightColor("l_george", "ffffff")     # ALL LIGHTS first
+        self.green()
+        self.advance_time_and_run(0.1)
+        self.assertEqual("RED", self.said["note"])
+        self.assertLightColor("l_george", "ff0000")
+        labels = [r[0] for r in self.said["rows"]]
+        self.right(labels.index("JANE"))
+        self.advance_time_and_run(0.1)
+        self.assertLightColor("l_jane", "ff0000")
+        self.assertLightColor("l_george", "000000")
+        self.red()
+        self.advance_time_and_run(0.1)
+        self.assertFalse(any(entry.key == "pincore_service" for entry in george.stack))
+
+
+class TestAudits(ServiceCase):
+
+    def test_a_played_game_is_counted(self):
+        self.start()
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.hit_and_release_switch("s_ramp")
+        self.advance_time_and_run(1)
+        self.go("AUDITS")
+        self.assertEqual("AUDITS", self.said["title"])
+        self.right([r[0] for r in self.said["rows"]].index("SWITCHES"))
+        self.green()
+        counts = dict(self.said["rows"])
+        self.assertEqual("1", counts["RAMP MADE"])
+
+
+class TestNetworkAndSystem(ServiceCase):
+
+    def wifi(self):
+        self.go("NETWORK")
+        self.assertIn(["ADDRESS", "192.168.1.62"], self.said["rows"])
+        self.right(2)
+        self.green()
+        self.assertEqual("JOIN A WI-FI NETWORK", self.said["title"])
+
+    def type(self, word):
+        CHARS = core()[0].CHARS
+        at = 0
+        for char in word:
+            want = CHARS.index(char)
+            step = (want - at) % len(CHARS)
+            if step <= len(CHARS) // 2:
+                self.right(step)
+            else:
+                self.left(len(CHARS) - step)
+            at = want
+            self.green()
+
+    def test_an_open_network_is_joined_at_once(self):
+        self.wifi()
+        self.right()
+        self.assertEqual("Spacely Sprockets Guest", self.said["rows"][self.said["at"]][0])
+        with patch.object(core()[1], "wifi_join", wraps=core()[1].wifi_join) as join:
+            self.green()
+        join.assert_called_once_with("Spacely Sprockets Guest", "")
+        self.assertEqual("JOINED SPACELY SPROCKETS GUEST", self.said["text"])
+        self.green()
+        self.assertEqual("NETWORK", self.said["title"])
+
+    def test_a_password_is_typed_with_the_flippers(self):
+        self.wifi()
+        self.green()
+        self.assertEqual("entry", self.said["kind"])
+        self.type("Rosie7!")
+        self.assertEqual("Rosie7!", self.said["text"])
+        self.red()
+        self.assertEqual("Rosie7", self.said["text"])
+        with patch.object(core()[1], "wifi_join", wraps=core()[1].wifi_join) as join:
+            self.press("s_start")
+        join.assert_called_once_with("Orbit City", "Rosie7")
+        self.assertEqual("JOINED ORBIT CITY", self.said["text"])
+
+    def test_a_wrong_password_says_so_and_stays_on_the_list(self):
+        self.wifi()
+        self.green()
+        self.type("wrong")
+        self.press("s_start")
+        self.assertEqual("THE PASSWORD WAS NOT ACCEPTED", self.said["text"])
+        self.green()
+        self.assertEqual("JOIN A WI-FI NETWORK", self.said["title"])
+
+    def test_shutting_down_asks_first(self):
+        self.go("SYSTEM")
+        self.right([r[0] for r in self.said["rows"]].index("SHUT DOWN THE PC"))
+        with patch.object(core()[1], "power") as power:
+            self.green()
+            self.assertEqual("GREEN: YES  -  RED: NO", self.said["help"])
+            self.red()
+            self.advance_time_and_run(3)
+            power.assert_not_called()
+            self.green()
+            self.green()
+            self.advance_time_and_run(3)
+            power.assert_called_once_with("off")
+
+
+class TestNmcli(ServiceCase):
+
+    def test_a_colon_inside_a_network_name_is_kept(self):
+        self.assertEqual(["My:Net", "70", "WPA2"], core()[1]._fields("My\\:Net:70:WPA2"))
+
+    def test_the_scan_keeps_the_strongest_of_a_repeated_name(self):
+        out = "Home:40:WPA2\nHome:75:WPA2\n:30:\nCafe:55:\n"
+        os.environ.pop("PINBALL_FAKE_SYSTEM")
+        with patch.object(core()[1], "_run", return_value=(0, out)):
+            self.assertEqual([("Home", 75, True), ("Cafe", 55, False)], core()[1].wifi_scan())

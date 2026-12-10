@@ -12,6 +12,17 @@ modes:
   - game
   - tilt        # MPF's own: three warnings on the tilt bob in one ball end it. pincore.tilt is what it sounds and looks like
 
+# The service menu, from the buttons inside the coin door (core/pincore/service.py). A game tags its
+# switches service_enter, service_esc and service_door_open, and has a slide named service.
+custom_code:
+  - pincore.service.Service
+
+slide_player:
+  pincore_service_on:
+    service: {priority: 100000}
+  pincore_service_off:
+    service: {action: remove}
+
 # General lighting is on whenever the machine is: every light tagged gi, a warm white.
 # An episode tints it with its own colour while it runs (pincore.staged).
 light_player:

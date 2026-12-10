@@ -17,6 +17,7 @@ const TEAL := Color(0.45, 0.9, 0.92)
 const CLIP := 9.0          # seconds of the opening between boards
 const PAGE := 7.0          # seconds a page is up
 const LOGO := "res://art/bad_logo.png"
+const LOGO_LIT := "res://art/bad_logo_a.png"       # the same picture with only its loose letter alight
 const SPLIT := {"The episodes": [0.24, 23], "The multiballs": [0.44, 21], "Worth knowing": [0.4, 21]}      # a two-column page's left share and type size
 const PER_PAGE := 6
 const ROW := 62.0
@@ -232,23 +233,35 @@ func _logo() -> void:
 	burst.size = Vector2(520, 520)
 	burst.position = Vector2(wide / 2.0 - 260.0, -120.0)
 	burst.pivot_offset = burst.size / 2.0
-	burst.modulate = Color(1.0, 0.86, 0.3, 0.22)
+	burst.modulate = Color(1.0, 0.25, 0.5, 0.12)
 	$Rows.add_child(burst)
 	burst.create_tween().set_loops().tween_property(burst, "rotation", TAU, 24.0).from(0.0)      # its own tween: it ends with the burst
 	var logo := TextureRect.new()
 	logo.texture = load(LOGO)
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.size = Vector2(wide, 320.0)
-	logo.position = Vector2(0.0, -40.0)
+	logo.size = Vector2(wide, 420.0)
+	logo.position = Vector2(0.0, -108.0)
 	logo.pivot_offset = logo.size / 2.0
 	logo.scale = Vector2.ONE * 0.5
 	logo.modulate.a = 0.0
 	$Rows.add_child(logo)
+	if ResourceLoader.exists(LOGO_LIT):                   # the sign's loose letter: it stutters, goes out and comes back
+		var lit := TextureRect.new()
+		lit.texture = load(LOGO_LIT)
+		lit.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lit.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		lit.size = logo.size
+		logo.add_child(lit)
+		var flicker := lit.create_tween().set_loops()
+		for step in [[1.0, 1.5], [0.0, 0.07], [1.0, 0.09], [0.0, 0.06], [0.45, 0.06], [1.0, 0.9], [0.0, 0.52], [0.45, 0.07],
+				[0.0, 0.11], [1.0, 0.08], [0.0, 0.09], [1.0, 2.1], [0.45, 0.06], [0.0, 0.85], [1.0, 0.06], [0.0, 0.06]]:
+			flicker.tween_property(lit, "modulate:a", float(step[0]), 0.015)
+			flicker.tween_interval(float(step[1]))
 	var come := create_tween().set_parallel(true)
 	come.tween_property(logo, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	come.tween_property(logo, "modulate:a", 1.0, 0.25)
-	var lines := [["PRESENTS", TEAL, 30, 300.0], ["THE JETSONS", YELLOW, 44, 344.0], ["A GAME BY BEN AND DAVID", CREAM, 22, 410.0]]
+	var lines := [["PRESENTS", TEAL, 26, 322.0], ["THE JETSONS", YELLOW, 42, 356.0], ["A GAME BY BEN AND DAVID", CREAM, 20, 416.0]]
 	for n in range(lines.size()):
 		var row := Control.new()
 		row.size = Vector2(wide, 60.0)

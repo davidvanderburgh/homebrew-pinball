@@ -123,7 +123,8 @@ def main(game, script, folder):
     log = open(folder / "mpf.log", "w")
     try:
         program = godot().replace("_win64.exe", "_win64_console.exe")     # the one that prints
-        display = subprocess.Popen([program, "--path", str(project)], env=env,
+        blind = ["--headless"] if os.environ.get("PINBALL_BLIND") else []    # no window and no graphics card: no pictures
+        display = subprocess.Popen([program, "--path", str(project)] + blind, env=env,
                                    stdout=open(folder / "display.log", "w"), stderr=subprocess.STDOUT, **quiet())
         hide_windows(display.pid)
         field = None

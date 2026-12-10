@@ -25,7 +25,7 @@ sounds.yaml asks for one with `made: [kind, step, steps]`, and tools/media/sound
             department-store tune, soft and round), 2 Target Practice (fast, minor, all arpeggios),
             3 Walkies (a bouncy shuffle).
     play    those video modes' effects. Shopping: 1 a grab going up, 2 a cash register, 3 declined.
-            Target practice: 4 a zap, 5 a drone popping, 6 uh-oh. Walkies: 7 a jump, 8 a bone, 9 a stumble.
+            Target practice: 4 a zap, 5 a drone popping, 6 uh-oh. The treadmill: 7 a jump, 8 a sprocket (a bright metal ting), 9 a stumble.
     duo     what joins each turn while two spinners are going at once: the same step a fifth higher, two
             voices a hair apart so it beats and glitters, and longer. With the spin under it, it is a chord.
     stack   the moment the second spinner joins: six quick bells running up the scale over a rising rush of air.
@@ -378,9 +378,9 @@ def play(step, steps, path):
         elif step == 7:                                     # a jump: a springy note going up
             freq = (280.0 + 2600.0 * t) * (1.0 + 0.04 * math.sin(2 * math.pi * 30.0 * t))
             value = lambda p, q: 0.7 * math.sin(p) * math.sin(math.pi * t / long)
-        elif step == 8:                                     # a bone: a crunch and three quick notes up
-            freq = (784.0, 988.0, 1175.0)[min(2, int(t / 0.07))]
-            value = lambda p, q: 0.5 * _square(p, 0.7) * math.exp(-max(0.0, t - 0.14) * 14.0) + 0.5 * noise * math.exp(-t * 60.0)
+        elif step == 8:                                     # a sprocket: a bright ting of metal, two partials
+            freq, freq2 = 1568.0, 2349.0 * 1.006
+            value = lambda p, q: (0.55 * math.sin(p) + 0.4 * math.sin(q)) * math.exp(-t * 16.0) + 0.5 * noise * math.exp(-t * 220.0)
         else:                                               # a stumble: a low thump and a scuff
             freq = 130.0 * math.exp(-t * 6.0) + 45.0
             value = lambda p, q: 0.9 * math.sin(p) * math.exp(-t * 9.0) + 0.35 * noise * math.exp(-t * 16.0)

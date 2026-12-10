@@ -35,3 +35,21 @@ george_trip:                        # arms out, on a stumble
   clear: *sheet_ground
   wide: 40
   times: 4
+george_duck:                        # down on all fours
+  sheet: george
+  cells: [[56, 9, 88, 41]]
+  clear: *sheet_ground
+  wide: 40
+  times: 4
+george_high:                        # arms up: the second jump
+  sheet: george
+  cells: [[237, 99, 277, 147]]
+  clear: *sheet_ground
+  wide: 40
+  times: 4
+george_car:                         # in the space car
+  sheet: george
+  cells: [[1, 300, 49, 332], [50, 300, 98, 332]]
+  clear: *sheet_ground
+  wide: 48
+  times: 4

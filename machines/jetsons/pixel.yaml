@@ -1,0 +1,5 @@
+# The treadmill game's things, as pixel art to go with George's sprites (tools/media/pixel.py).
+px_sprocket: {made: sprocket, tall: 17}
+px_vacuum:   {from: vm_vacuum, tall: 12}
+px_crate:    {from: vm_hurdle, tall: 19}
+px_drone:    {from: vm_drone, tall: 12}

@@ -196,10 +196,11 @@ def main(game):
             ("Target Practice", "Left flipper shoots the left porthole, right the right. Each drone shows its value, "
              "which starts at 1,000,000 and falls fast until it is shot. Shooting a friend, or letting a drone get away, "
              "is a strike. Three strikes ends it."),
-            ("Stop This Crazy Thing!", "George on the treadmill: either flipper jumps, and again in the air for a double jump. One jump "
-             "clears a hurdle or a robot vacuum, a stack of two needs the double, and the drones are to be run under. "
-             "Three stumbles ends it."),
-            ("Each star or bone", money(settings["mystery"]["video"]["star"])),
+            ("Stop This Crazy Thing!", "George on the treadmill. Left flipper ducks, right flipper jumps, and again in "
+             "the air for a double jump. Jump the vacuums, double-jump the crates, duck the drones, and grab the "
+             "sprockets. Last thirteen seconds and his space car pulls up: then the flippers fly it up and down three "
+             "lanes, with sprockets worth double. Three knocks ends it; getting home in the car is the win."),
+            ("Each star or sprocket", money(settings["mystery"]["video"]["star"])),
             ("Winning one", money(settings["mystery"]["video"]["finish"]))]),
         extra_at=" and ".join(str(n) for n in settings["extra_ball"]["at"]),
         trophies=rows([(t["name"].title(), t["text"]) for t in settings.get("trophies", [])]))

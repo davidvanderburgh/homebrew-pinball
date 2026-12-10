@@ -124,6 +124,7 @@ class Mystery:
         for game in (settings.get("video") or {}).get("games") or []:          # for trying one out: post video_try_<id>
             mode.add_mode_event_handler("video_try_" + game["id"], self._video_start, game=game["id"])
         mode.add_mode_event_handler("video_crash", lambda **kwargs: self._video_fx("crash"))
+        mode.add_mode_event_handler("video_bonus", lambda **kwargs: self._video_fx("win"))
         for by, event in mode._flippers.items():
             mode.add_mode_event_handler(event, self._video_move, by=by)
         self._forced = None

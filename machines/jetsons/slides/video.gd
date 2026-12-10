@@ -5,7 +5,7 @@ extends Control
 ##   shop    SHOPPING SPREE    Jane buys what goes by on the belt. Each flipper throws a dollar from its till.
 ##   shoot   TARGET PRACTICE   Elroy shoots the drones that pop up, left flipper left and right flipper right,
 ##                             and must not shoot his friends. A drone's value is shown on it, and falls fast.
-##   run     STOP THIS CRAZY THING!   George on the treadmill. Either flipper jumps, twice for a double jump.
+##   run     STOP THIS CRAZY THING!   George on the treadmill: left ducks, right jumps. Then his space car.
 ##
 ## The game (core/pincore/mystery.py) starts and ends one through the player value video_on, and says
 ## which with video_game. It counts the flippers (video_left, video_right) and keeps a lane (video_lane).
@@ -20,7 +20,7 @@ const CREAM := Color(1.0, 0.97, 0.84)
 const GOLD := Color(1.0, 0.86, 0.3)
 const NAVY := Color(0.03, 0.06, 0.2)
 const HOW := {"rush": "FLIPPERS: UP AND DOWN", "shop": "EACH FLIPPER THROWS A DOLLAR.  BUY EVERYTHING BUT THE BILLS!",
-			  "shoot": "LEFT FLIPPER LEFT, RIGHT FLIPPER RIGHT.  NOT YOUR FRIENDS!", "run": "EITHER FLIPPER JUMPS.  AGAIN IN THE AIR FOR A DOUBLE.  RUN UNDER THE DRONES!"}
+			  "shoot": "LEFT FLIPPER LEFT, RIGHT FLIPPER RIGHT.  NOT YOUR FRIENDS!", "run": "LEFT FLIPPER DUCKS.  RIGHT FLIPPER JUMPS, TWICE FOR A DOUBLE.  GRAB THE SPROCKETS!"}
 
 var running := false
 var _game := ""
@@ -41,6 +41,7 @@ var _next2 := 0.0
 var _me: Control          # the player's own piece
 var _sides: Array = []    # across the screen: where the left flipper's things are, and the right's
 var _state := {}          # each game's own odds and ends
+var _spared := OS.get_environment("PINBALL_VIDEO_SPARED") != ""      # a scripted run that must see all of a game: knocks do not end it
 var _font: Font = load("res://fonts/Righteous-Regular.ttf")
 
 
@@ -263,7 +264,8 @@ func _process(delta: float) -> void:
 	_count.text = _commas(_score)
 	call("_%s_tick" % _game, delta, clampf(_time / LONG, 0.0, 1.0), pressed_left, pressed_right)
 	if _over < 0.0 and _time >= LONG:
-		_finish(bool(call("_%s_won" % _game)))
+		var won := bool(call("_%s_won" % _game))
+		_finish(won, "HOME IN TIME!" if won and _game == "run" else "")
 
 
 func _finish(made_it: bool, words: String = "") -> void:
@@ -632,18 +634,21 @@ func _shoot_won() -> bool:
 
 
 # ---- STOP THIS CRAZY THING!: George on the treadmill ------------------------------------------------------------
-## The treadmill only gets faster. Either flipper jumps, and again in the air for a second, higher jump.
-## Three things come along the belt:
-##   a hurdle or a robot vacuum   one jump clears it
-##   a stack of two hurdles       only a double jump clears it
-##   a drone, at jumping height   stay on the ground: jumping into it is a stumble
-## A bone is worth a star. Three stumbles and it is over.
+## The treadmill only gets faster. LEFT flipper ducks, RIGHT flipper jumps, and again in the air for a second,
+## higher jump. Along the belt come:
+##   a robot vacuum               jump it
+##   a stack of two crates        only a double jump clears it
+##   a drone at head height       duck under it
+##   sprockets                    George's stock in trade: each is worth a star
+## Last long enough and his space car pulls up. Then it is three lanes of sky: left flipper up, right flipper
+## down, sprockets worth double and drones to miss, all the way home. Three knocks at any time ends it.
 ##
-## Who runs: the frames res://thumbs/sprites/<who>_run_<n>.png, with <who>_jump_0 and _1 (up, down) and
-## <who>_trip_0 where there are any (tools/media/sprites.py, private media). George if this copy has him,
-## else Astro, else Astro's face.
-const FLOOR := 470.0
+## George is the frames res://thumbs/sprites/george_<move>_<n>.png (tools/media/sprites.py, private media):
+## run, jump (up, down), high, duck, trip, car. The things are pixel art to match (tools/media/pixel.py).
+## A copy without his frames shows his face on a disc instead, and has no car.
+const FLOOR := 510.0              # the top of the belt
 const GRAVITY := 2700.0
+const CAR_AT := 13.0              # seconds on the belt before the car comes
 
 func _frames(name: String) -> Array:
 	var found: Array = []
@@ -652,47 +657,103 @@ func _frames(name: String) -> Array:
 	return found
 
 
+## A picture drawn in big pixels, at its own size and kept sharp.
+func _px(file: String, at: Vector2) -> TextureRect:
+	var node := _picture(file, 64.0, at)
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	node.size = node.texture.get_size()
+	node.pivot_offset = node.size / 2.0
+	node.position = at - node.size / 2.0
+	return node
+
+
+func _show(picture: Texture2D) -> void:
+	var me := _me as TextureRect
+	if me == null or picture == null or me.texture == picture:
+		return
+	var feet := me.position + Vector2(me.size.x / 2.0, me.size.y)       # he stays standing where he was
+	me.texture = picture
+	me.size = picture.get_size()
+	me.pivot_offset = me.size / 2.0
+	me.position = feet - Vector2(me.size.x / 2.0, me.size.y)
+
+
 func _run_begin() -> void:
-	_block(Color(0.75, 0.2, 0.25), Rect2(0.0, FLOOR + 44.0, size.x, 26.0))          # the treadmill's belt
-	_block(Color(1.0, 0.97, 0.84), Rect2(0.0, FLOOR + 40.0, size.x, 6.0))
+	_state["belt"] = [_block(Color(0.75, 0.2, 0.25), Rect2(0.0, FLOOR + 4.0, size.x, 26.0)),
+			_block(Color(1.0, 0.97, 0.84), Rect2(0.0, FLOOR, size.x, 6.0))]
 	_state["marks"] = []
 	for n in range(9):                                      # marks on the belt, so it is seen to move
-		_state["marks"].append(_block(Color(1, 1, 1, 0.35), Rect2(n * 110.0, FLOOR + 52.0, 40.0, 8.0)))
-	_state["frames"] = []
-	_state["jump"] = []
-	_state["trip"] = null
-	for who in ["george", "astro"]:
-		_state["frames"] = _frames("%s_run" % who)
-		if not _state["frames"].is_empty():
-			_state["jump"] = _frames("%s_jump" % who)
-			var trip := _frames("%s_trip" % who)
-			_state["trip"] = trip[0] if not trip.is_empty() else null
-			break
-	if _state["frames"].is_empty():
-		_me = _face("astro", 120.0, Vector2(190.0, FLOOR - 20.0))
+		var mark := _block(Color(1, 1, 1, 0.35), Rect2(n * 110.0, FLOOR + 12.0, 40.0, 8.0))
+		_state["marks"].append(mark)
+		_state["belt"].append(mark)
+	for move in ["run", "jump", "trip", "car"]:
+		_state[move] = _frames("george_%s" % move)
+	_state["duck_frames"] = _frames("george_duck")
+	_state["high_frames"] = _frames("george_high")
+	if _state["run"].is_empty():
+		_me = _face("george", 130.0, Vector2(190.0, FLOOR - 65.0))
 	else:
-		_me = _picture("res://art/burst.png", 192.0, Vector2(190.0, FLOOR - 56.0))
-		(_me as TextureRect).texture = _state["frames"][0]
-		(_me as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST      # drawn in big pixels: keep them sharp
-		_me.size = Vector2(192.0 * _state["frames"][0].get_width() / float(_state["frames"][0].get_height()), 192.0)
-		_me.pivot_offset = _me.size / 2.0
+		_me = _px("res://art/burst.png", Vector2(190.0, FLOOR - 96.0))
+		_show(_state["run"][0])
+	_state["x"] = 190.0
+	_state["high"] = 0.0              # how far off the belt
+	_state["rise"] = 0.0              # and how fast he is going up
+	_state["jumps"] = 0               # jumps since he last stood on it
+	_state["duck"] = 0.0              # seconds of ducking left
 	_state["hurt"] = 0.0
-	_state["tall"] = _me.size.y
-	_state["high"] = 0.0                                    # how far off the ground
-	_state["rise"] = 0.0                                    # and how fast he is going up
-	_state["jumps"] = 0                                     # jumps since he last stood on the belt
-	_state["got"] = 0
+	_state["car_on"] = false
+	_state["flying"] = 0.0            # seconds in the car
+
+
+func _coin(at: Vector2) -> void:
+	_things.append({"node": _px("res://art/px_sprocket.png", at), "kind": "coin"})
+
+
+func _bar(file: String, at: Vector2) -> void:
+	_things.append({"node": _px(file, at), "kind": "block"})
+
+
+## The next thing along the belt, and the sprockets that go with it.
+func _run_wave(part: float, x: float) -> void:
+	var roll := randf()
+	if roll < 0.3:                                          # a vacuum: sprockets in the arc of the jump over it
+		_bar("res://art/px_vacuum.png", Vector2(x, FLOOR - 28.0))
+		for n in range(3):
+			_coin(Vector2(x + (n - 1) * 95.0, FLOOR - (250.0 if n == 1 else 190.0)))
+	elif roll < 0.3 + lerpf(0.15, 0.25, part):              # two crates: a sprocket for the double jump
+		_bar("res://art/px_crate.png", Vector2(x, FLOOR - 42.0))
+		_bar("res://art/px_crate.png", Vector2(x, FLOOR - 126.0))
+		_coin(Vector2(x, FLOOR - 330.0))
+		_coin(Vector2(x + 90.0, FLOOR - 290.0))
+	elif roll < 0.8:                                        # a drone at head height: sprockets along the floor under it
+		_bar("res://art/px_drone.png", Vector2(x, FLOOR - 168.0))
+		if part > 0.4 and randf() < 0.5:
+			_bar("res://art/px_drone.png", Vector2(x + 130.0, FLOOR - 168.0))
+		for n in range(3):
+			_coin(Vector2(x + (n - 1) * 85.0, FLOOR - 50.0))
+	else:                                                   # nothing in the way: a run of sprockets
+		for n in range(5):
+			_coin(Vector2(x + n * 80.0, FLOOR - 110.0))
 
 
 func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: bool) -> void:
-	var speed := lerpf(560.0, 1080.0, pace)
+	_state["hurt"] = maxf(0.0, float(_state["hurt"]) - delta)
+	if _state["car_on"]:
+		_car_tick(delta, pressed_left, pressed_right)
+		return
+	var part := clampf(_time / CAR_AT, 0.0, 1.0)
+	var speed := lerpf(640.0, 1180.0, part)
 	for mark in _state["marks"]:
 		mark.position.x -= speed * delta
 		if mark.position.x < -50.0:
 			mark.position.x += 990.0
-	if (pressed_left or pressed_right) and int(_state["jumps"]) < 2:
+	if pressed_right and int(_state["jumps"]) < 2:          # right: a jump, and a second one in the air
 		_state["rise"] = 900.0 if int(_state["jumps"]) == 0 else 820.0
 		_state["jumps"] = int(_state["jumps"]) + 1
+		_state["duck"] = 0.0
+	if pressed_left and int(_state["jumps"]) == 0:          # left: down on all fours for a moment
+		_state["duck"] = 0.55
+	_state["duck"] = maxf(0.0, float(_state["duck"]) - delta)
 	if int(_state["jumps"]) > 0:
 		_state["high"] = float(_state["high"]) + float(_state["rise"]) * delta
 		_state["rise"] = float(_state["rise"]) - GRAVITY * delta
@@ -700,38 +761,27 @@ func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: boo
 			_state["high"] = 0.0
 			_state["jumps"] = 0
 	var high := float(_state["high"])
-	var tall := float(_state["tall"])
-	_me.position.y = FLOOR + 40.0 - tall - high
-	var frames: Array = _state["frames"]
-	_state["hurt"] = maxf(0.0, float(_state["hurt"]) - delta)
-	if not frames.is_empty():                               # the run cycle, quicker as the belt is; a jump has its own pictures
-		var jump: Array = _state["jump"]
-		var shown: Texture2D = frames[int(_time * lerpf(11.0, 18.0, pace)) % frames.size()]
-		if float(_state["hurt"]) > 0.0 and _state["trip"] != null:
-			shown = _state["trip"]
-		elif high > 0.0 and not jump.is_empty():
-			shown = jump[0] if float(_state["rise"]) > 0.0 or jump.size() < 2 else jump[1]
-		(_me as TextureRect).texture = shown
-	else:
-		_me.position.y += sin(_time * 22.0) * 4.0 if high <= 0.0 else 0.0
+	var ducking := float(_state["duck"]) > 0.0
+	if not _state["run"].is_empty():
+		var run: Array = _state["run"]
+		var shown: Texture2D = run[int(_time * lerpf(11.0, 19.0, part)) % run.size()]
+		if float(_state["hurt"]) > 0.0 and not _state["trip"].is_empty():
+			shown = _state["trip"][0]
+		if float(_state["hurt"]) <= 0.0:
+			if int(_state["jumps"]) == 2 and not _state["high_frames"].is_empty():
+				shown = _state["high_frames"][0]
+			elif high > 0.0 and not _state["jump"].is_empty():
+				shown = _state["jump"][0] if float(_state["rise"]) > 0.0 or _state["jump"].size() < 2 else _state["jump"][1]
+			elif ducking and not _state["duck_frames"].is_empty():
+				shown = _state["duck_frames"][0]
+		_show(shown)
+	_me.position = Vector2(float(_state["x"]) - _me.size.x / 2.0, FLOOR - _me.size.y - high)
 	_next -= delta
-	if _next <= 0.0 and _time < LONG - 1.0:
-		var roll := randf()
-		var x := size.x + 90.0
-		if roll < lerpf(0.15, 0.3, pace):                   # a drone at jumping height
-			_things.append({"node": _picture("res://art/vm_drone.png", 70.0, Vector2(x, FLOOR - 165.0)), "kind": "block"})
-		elif roll < lerpf(0.3, 0.6, pace):                  # two hurdles, one on the other
-			_things.append({"node": _picture("res://art/vm_hurdle.png", 92.0, Vector2(x, FLOOR - 6.0)), "kind": "block"})
-			_things.append({"node": _picture("res://art/vm_hurdle.png", 92.0, Vector2(x, FLOOR - 92.0)), "kind": "block"})
-			_things.append({"node": _picture("res://art/vm_bone.png", 44.0, Vector2(x, FLOOR - 250.0)), "kind": "bone"})
-		else:
-			var hurdle := randf() < 0.5
-			_things.append({"node": _picture("res://art/%s.png" % ("vm_hurdle" if hurdle else "vm_vacuum"), 92.0 if hurdle else 70.0,
-					Vector2(x, FLOOR - 6.0 if hurdle else FLOOR + 6.0)), "kind": "block"})
-			if randf() < 0.6:
-				_things.append({"node": _picture("res://art/vm_bone.png", 44.0, Vector2(x, FLOOR - 170.0)), "kind": "bone"})
-		_next = lerpf(1.0, 0.6, pace) * randf_range(0.85, 1.3)
-	var me := Rect2(_me.position + _me.size * Vector2(0.25, 0.2), _me.size * Vector2(0.5, 0.7))
+	if _next <= 0.0 and _time < CAR_AT - 0.8:
+		_run_wave(part, size.x + 120.0)
+		_next = lerpf(0.82, 0.5, part) * randf_range(0.9, 1.2)
+	var top := 90.0 if ducking and high <= 0.0 else 160.0   # how tall he is just now
+	var me := Rect2(float(_state["x"]) - 26.0, FLOOR - high - top, 52.0, top - 10.0)
 	for n in range(_things.size() - 1, -1, -1):
 		var thing: Dictionary = _things[n]
 		var node: Control = thing["node"]
@@ -739,25 +789,85 @@ func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: boo
 		if node.position.x < -200.0:
 			_gone(n)
 			continue
-		if not me.intersects(Rect2(node.position + node.size * 0.18, node.size * 0.64)):
+		if thing["kind"] == "down" or not me.intersects(Rect2(node.position + node.size * 0.15, node.size * 0.7)):
 			continue
-		if thing["kind"] == "down":
-			continue
-		if thing["kind"] == "bone":
-			_state["got"] = int(_state["got"]) + 1
+		if thing["kind"] == "coin":
 			_star(node.position)
+			_gone(n)
+			continue
+		_strike("OOF!")
+		_state["hurt"] = 0.4
+		for other in _things:                               # whatever stood with it is knocked over too: one knock, not two
+			if other["kind"] == "block" and absf(other["node"].position.x - node.position.x) < 160.0:
+				other["kind"] = "down"
+				other["node"].modulate.a = 0.35
+	_count.text = "%s   %s" % [_commas(_score), "X".repeat(_strikes)]
+	if _strikes >= 3 and not _spared:
+		_finish(false, "HELP! JANE!")
+	elif _time >= CAR_AT and high <= 0.0 and not _frames_of("car").is_empty():
+		_car_begin()
+
+
+func _frames_of(move: String) -> Array:
+	var found = _state.get(move, [])
+	return found if found is Array else []
+
+
+## The space car pulls up and he is away: the belt drops out of the picture.
+func _car_begin() -> void:
+	_state["car_on"] = true
+	for n in range(_things.size() - 1, -1, -1):
+		_gone(n)
+	for piece in _state["belt"]:
+		create_tween().tween_property(piece, "position:y", size.y + 60.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_show(_frames_of("car")[0])
+	_title.text = "HOP IN!\nLEFT FLIPPER UP, RIGHT FLIPPER DOWN"
+	_next = 1.2
+	MPF.server.send_event("video_bonus")
+
+
+func _car_tick(delta: float, _l: bool, _r: bool) -> void:
+	_state["flying"] = float(_state["flying"]) + delta
+	if float(_state["flying"]) > 1.6:
+		_title.text = ""
+	var car: Array = _frames_of("car")
+	if float(_state["hurt"]) <= 0.0:
+		_show(car[int(_time * 10.0) % car.size()])
+	var lane := clampi(int(MPF.game.player.get("video_lane", 1)), 0, 2)
+	var want: float = LANES[lane] - _me.size.y / 2.0
+	_me.position.x = float(_state["x"]) - _me.size.x / 2.0 + 40.0
+	_me.position.y = lerpf(_me.position.y, want, minf(1.0, delta * 12.0))
+	_me.modulate = Color(1.0, 0.6, 0.6) if float(_state["hurt"]) > 0.0 else Color(1, 1, 1)
+	var speed := 1250.0
+	_next -= delta
+	if _next <= 0.0 and _time < LONG - 0.9:
+		var clear := randi() % 3                            # one lane of sprockets, and a drone or two in the others
+		for n in range(4):
+			_coin(Vector2(size.x + 100.0 + n * 85.0, LANES[clear]))
+		_bar("res://art/px_drone.png", Vector2(size.x + 190.0, LANES[(clear + 1 + randi() % 2) % 3]))
+		if randf() < 0.45:
+			_bar("res://art/px_drone.png", Vector2(size.x + 330.0, LANES[(clear + 1) % 3]))
+		_next = randf_range(0.5, 0.7)
+	var me := Rect2(_me.position + _me.size * Vector2(0.2, 0.3), _me.size * Vector2(0.6, 0.55))
+	for n in range(_things.size() - 1, -1, -1):
+		var thing: Dictionary = _things[n]
+		var node: Control = thing["node"]
+		node.position.x -= speed * delta
+		if node.position.x < -200.0:
+			_gone(n)
+			continue
+		if not me.intersects(Rect2(node.position + node.size * 0.15, node.size * 0.7)):
+			continue
+		if thing["kind"] == "coin":
+			_pay(500000, node.position)                     # worth double from the car
 		else:
-			_strike("OOF!")
+			_strike("BUMP!")
 			_state["hurt"] = 0.4
-			for other in _things:                           # the other half of a stack is knocked over with it: one stumble, not two
-				if other["kind"] == "block" and absf(other["node"].position.x - node.position.x) < 60.0:
-					other["kind"] = "down"
-					other["node"].modulate.a = 0.35
 		_gone(n)
 	_count.text = "%s   %s" % [_commas(_score), "X".repeat(_strikes)]
-	if _strikes >= 3:
+	if _strikes >= 3 and not _spared:
 		_finish(false, "HELP! JANE!")
 
 
 func _run_won() -> bool:
-	return true
+	return bool(_state["car_on"])

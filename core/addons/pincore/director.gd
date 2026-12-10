@@ -136,6 +136,8 @@ func _play() -> void:
 				# machine <name> <value...>: the display's copy of a machine value, for pictures
 				MPF.game.machine_vars[part[1]] = " ".join(part.slice(2))
 			"shot":
+				if DisplayServer.get_name() == "headless":       # a blind run (PINBALL_BLIND): there is no picture to save
+					continue
 				await RenderingServer.frame_post_draw
 				# written by a worker thread: saving a full-size PNG here would stop the display for a third of a second
 				var picture := get_viewport().get_texture().get_image()

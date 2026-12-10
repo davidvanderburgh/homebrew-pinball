@@ -78,6 +78,7 @@ def listen(picker):
 
     def stopped(**kwargs):
         machine.delay.remove("pincore_attract_music")
+        machine.events.post("attract_music_off")          # a game or the service menu: its music does not carry on
 
     machine.events.add_handler("mode_attract_started", started)
     machine.events.add_handler("mode_attract_stopped", stopped)

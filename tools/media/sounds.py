@@ -125,6 +125,12 @@ def write_config(game, sounds):
             if bus == "voice":                       # a callout turns the music down while it plays
                 more = ", ducking: {%s}" % ", ".join("%s: %s" % item for item in DUCK.items())
             lines.append("  play_%s: {%s: {bus: %s%s}}" % (name, name, bus, more))
+    music = list(sounds.get("music") or {})
+    if music:                                        # music_stop: silence, for the service menu
+        lines.append("  music_stop:")
+        lines += ["    %s: {action: stop, bus: music}" % name for name in music]
+    if "music_attract" in music:                     # attract's own music, when a game or the menu takes over
+        lines += ["  attract_music_off:", "    music_attract: {action: stop, bus: music}"]
     path = ROOT / "machines" / game / "config" / "sounds_auto.yaml"
     path.write_text("\n".join(lines) + "\n")
     print("wrote", path)

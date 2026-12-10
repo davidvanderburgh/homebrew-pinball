@@ -80,6 +80,10 @@ effects:
   # the tilt bob (core/pincore/tilt.py), made from scratch: two blunt buzzes for a warning, a wind-down for the tilt
   warn_1:             {made: [warn, 1, 1]}
   tilt_1:             {made: [tilt, 1, 1]}
+  # the service menu (core/pincore/service.py), made from scratch: a step, chosen, back
+  menu_move_1:        {made: [menu, 1, 3]}
+  menu_select_1:      {made: [menu, 2, 3]}
+  menu_back_1:        {made: [menu, 3, 3]}
   scoop_1:            {stock: SFX/_FS/SC0.wav}
   scoop_2:            {stock: SFX/_FS/SC1.wav}
   stage_1:            {stock: SFX/_FR/RUN.wav}

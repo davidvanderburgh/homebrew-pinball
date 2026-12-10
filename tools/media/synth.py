@@ -10,6 +10,8 @@ sounds.yaml asks for one with `made: [kind, step, steps]`, and tools/media/sound
     warn    a tilt warning: two blunt low buzzes, close together. Not musical on purpose.
     tilt    the tilt itself: everything winds down, a harsh tone falling from 420 Hz to nothing over a second
             and a half, shuddering as it goes.
+    menu    the service menu, soft and round so an hour in it does not grate: 1 a step along a list (one short
+            wooden note), 2 chosen (two notes going up), 3 back (two going down).
     duo     what joins each turn while two spinners are going at once: the same step a fifth higher, two
             voices a hair apart so it beats and glitters, and longer. With the spin under it, it is a chord.
     stack   the moment the second spinner joins: six quick bells running up the scale over a rising rush of air.
@@ -112,6 +114,22 @@ def tilt(step, steps, path):
     return _write(out, path)
 
 
+def menu(step, steps, path):
+    notes = {1: ((587.3, 0.0),), 2: ((587.3, 0.0), (880.0, 0.075)), 3: ((659.3, 0.0), (440.0, 0.075))}[step]
+    count = int(RATE * (0.11 if step == 1 else 0.26))
+    out = [0.0] * count
+    for freq, start in notes:
+        first = int(RATE * start)
+        for n in range(first, count):
+            t = (n - first) / RATE
+            attack = min(1.0, t / 0.004)                    # no click: it swells in over four thousandths of a second
+            body = math.sin(2 * math.pi * freq * t) + 0.22 * math.sin(2 * math.pi * freq * 2 * t) * math.exp(-t * 60)
+            out[n] += attack * math.exp(-t * (38 if step == 1 else 22)) * body
+    for n in range(count):
+        out[n] *= min(1.0, (count - n) / 300.0)
+    return _write(out, path)
+
+
 def duo(step, steps, path):
     semis = SCALE[(step - 1) % 5] + 12 * ((step - 1) // 5)
     f0 = 740.0 * 2 ** ((semis + 7) / 12.0)                  # a fifth over the spin's own note
@@ -149,7 +167,7 @@ def stack(step, steps, path):
     return _write(out, path)
 
 
-MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt}
+MADE = {"spin": spin, "pop": pop, "duo": duo, "stack": stack, "warn": warn, "tilt": tilt, "menu": menu}
 
 
 def make(spec, path):

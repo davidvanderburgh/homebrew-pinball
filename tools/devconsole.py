@@ -39,7 +39,7 @@ KEPT = 3000                     # log lines kept for the page
 #: the cabinet's switches, in the order the emulator's key panel lists them; the rest are PLAYFIELD
 CABINET = ("service", "start", "coin", "launch", "tilt", "door")
 SHOWN = {"LEFT": "Left", "RIGHT": "Right", "UP": "Up", "DOWN": "Down", "SPACE": "Space", "ENTER": "Enter",
-         "BACKSPACE": "Bksp", "SEMICOLON": ";", "COMMA": ",", "PERIOD": ".", "SLASH": "/", "APOSTROPHE": "'"}
+         "BACKSPACE": "Bksp", "ESCAPE": "Esc", "MINUS": "-", "EQUAL": "=", "SEMICOLON": ";", "COMMA": ",", "PERIOD": ".", "SLASH": "/", "APOSTROPHE": "'"}
 
 
 class Log:
@@ -367,6 +367,7 @@ PAGE = r"""<!doctype html>
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+[hidden] { display: none !important; }      /* a hidden button stays hidden: .btn's own display would show it */
 body { font-family: var(--sans); font-size: 13px; line-height: 1.4; overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; }
 #app { height: 100%; display: flex; flex-direction: column; position: relative; border-top: 4px solid var(--rig-c); }
 button { font: inherit; color: inherit; }
@@ -427,6 +428,13 @@ input.sel { height: 28px; border-radius: 6px; border: 1px solid var(--line-2); b
 .kp-door .k { color: var(--key); font-weight: 500; }
 .kp-door .t { flex: 1; text-align: center; color: #d8d8d8; }
 .kp-door.open { background: #33270f; border-color: #c07000; }
+.kp-svc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+.kp-svc .b { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.kp-svc .o { width: 32px; height: 32px; border-radius: 50%; border: 3px solid; display: flex; align-items: center; justify-content: center; font: 600 13px var(--mono); color: #fff; }
+.kp-svc .b.down .o { border-width: 5px; }
+.kp-svc .o.made { border-color: #ffd400 !important; }
+.kp-svc .cap { font: 10.5px var(--mono); }
+.kp-svc .ks { font: 10.5px var(--mono); color: var(--key); }
 .kp-ball { font: 12.5px var(--mono); color: #e8e8ea; }
 .kp-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .kp-btns .btn { background: #33507a; border-color: #456ba1; color: #eaf2ff; }
@@ -512,7 +520,13 @@ function holdWith(target, ev, down, up) {
 const stays = (s) => s.holds || s.by === "drain" || s.stays;      // a ball lands there and stays until the game moves it
 
 // ---- the key panel: BALLS, the coin door, then KEYBOARD ----------------------
-let rowEls = [], ballEl, dotEls = [], drainBtn, noteEl, doorEl, doorTxt, capEl;
+let rowEls = [], ballEl, dotEls = [], drainBtn, noteEl, doorEl, doorTxt, capEl, svcEls = [];
+// The coin door's buttons, drawn as the Spike 2 emulator's playfield draws them: green BACK, red - and +, black
+// SELECT, each held for as long as the mouse is. Here - and + are the flippers, which this game's menu moves with.
+const SVC = [{key: "BACKSPACE", sub: "BACK", glyph: "", fill: "#1f9d4e", ring: "#0d5c2a", fg: "#dff5e6", keys: "Bksp/Esc"},
+             {key: "LEFT", sub: "< -", glyph: "-", fill: "#d43535", ring: "#7a1717", fg: "#ffffff", keys: "-"},
+             {key: "RIGHT", sub: "+ >", glyph: "+", fill: "#d43535", ring: "#7a1717", fg: "#ffffff", keys: "="},
+             {key: "ENTER", sub: "SELECT", glyph: "", fill: "#1c1c1c", ring: "#777", fg: "#d8d8d8", keys: "Enter"}];
 function btn(label, fn) { const b = el("button", "btn", label); b.onclick = () => { fn(); b.blur(); }; return b; }
 function build() {
   const root = $("panel"); root.innerHTML = "";
@@ -538,12 +552,30 @@ function build() {
     doorEl.onclick = () => api("door", L.door_switch);
     root.append(doorEl);
   }
+  // SERVICE
+  svcEls = [];
+  if (SVC.every(s => L.keys[s.key])) {
+    const sv = el("div", "kp-sec"), g = el("div", "kp-svc");
+    sv.append(el("div", "kp-group", "SERVICE  -  click and hold"));
+    for (const s of SVC) {
+      const name = L.keys[s.key][0], b = el("div", "b"), o = el("div", "o", s.glyph);
+      o.style.background = s.fill; o.style.borderColor = s.ring;
+      const cap = el("div", "cap", s.sub); cap.style.color = s.fg;
+      b.append(o, cap, el("div", "ks", s.keys));
+      b.addEventListener("pointerdown", ev => { if (ev.button !== 0) return;
+        holdWith(b, ev, () => { b.classList.add("down"); sw(name, "on"); }, () => { b.classList.remove("down"); sw(name, "off"); }); });
+      g.append(b);
+      svcEls.push({o, name});
+    }
+    sv.append(g, el("div", "kp-hint", "press SELECT for the service menu"));
+    root.append(sv);
+  }
   // KEYBOARD
   const kb = el("div", "kp-sec"), head = el("div", "kp-head");
   head.append(el("span", "h", "KEYBOARD"), el("span", "s", "works here and in the game window"));
   kb.append(head);
   let section = null;
-  rowEls = L.rows.map(r => {
+  rowEls = L.rows.filter(r => !(svcEls.length && /service/.test(r.name))).map(r => {      // the service buttons are drawn above
     if (r.cabinet !== section) { section = r.cabinet; kb.append(el("div", "kp-group", r.cabinet ? "CABINET" : "PLAYFIELD")); }
     const row = el("div", "kp-row click"), d = el("span", "d"), k = el("span", "k", r.keys), l = el("span", "l", r.label), x = el("span", "x", "");
     row.append(d, k, l, x);
@@ -592,7 +624,7 @@ $("pf").addEventListener("pointerleave", () => { $("tip").hidden = true; });
 
 // ---- the keyboard, with this window focused -----------------------------------
 const typing = e => { const t = e.target; return t && t.tagName === "INPUT" && t.type === "text"; };
-const CODES = {ArrowLeft: "LEFT", ArrowRight: "RIGHT", ArrowUp: "UP", ArrowDown: "DOWN", Slash: "SLASH", Space: "SPACE", Period: "PERIOD", Comma: "COMMA", Semicolon: "SEMICOLON", Quote: "APOSTROPHE", Enter: "ENTER", NumpadEnter: "ENTER", Backspace: "BACKSPACE"};
+const CODES = {ArrowLeft: "LEFT", ArrowRight: "RIGHT", ArrowUp: "UP", ArrowDown: "DOWN", Slash: "SLASH", Space: "SPACE", Period: "PERIOD", Comma: "COMMA", Semicolon: "SEMICOLON", Quote: "APOSTROPHE", Enter: "ENTER", NumpadEnter: "ENTER", Backspace: "BACKSPACE", Escape: "ESCAPE", Minus: "MINUS", Equal: "EQUAL"};
 // the key the layout typed, not where it sits on a US board: a typed letter or digit wins
 function keyName(e) { const k = e.key || ""; if (/^[a-z]$/i.test(k)) return k.toUpperCase(); if (/^\d$/.test(k)) return k; if (CODES[e.code]) return CODES[e.code]; if (/^F\d+$/.test(e.code)) return e.code; return ""; }
 let held = {};
@@ -638,6 +670,7 @@ async function tick() {
     // the key panel
     const on = new Set(s.on || []);
     rowEls.forEach(r => r.d.classList.toggle("on", on.has(r.name)));
+    svcEls.forEach(s => s.o.classList.toggle("made", on.has(s.name)));
     if (ballEl) ballEl.textContent = s.ball || "";
     (s.dots || []).forEach((made, i) => { if (dotEls[i]) dotEls[i].classList.toggle("on", !!made); });
     if (drainBtn) drainBtn.disabled = !s.drain;

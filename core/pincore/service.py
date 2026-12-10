@@ -194,7 +194,6 @@ class Volume(Screen):
             level = max(0, min(100, self.level() + (self.STEP if key == "right" else -self.STEP)))
             self.machine.variables.configure_machine_var(name="master_volume", persist=True)
             self.machine.variables.set_machine_var("master_volume", level / 100.0)
-            self.machine.events.post("fx", group="menu_move")       # so the new volume is heard
         elif key in ("back", "enter", "start"):
             self.menu.pop()
 
@@ -538,6 +537,8 @@ class Service(CustomCode):
         if self.open or self.closing:
             return
         self.machine.service.start_service()        # ends a game in progress and stops every mode
+        self.machine.events.post("music_stop")      # and nothing plays over the menu
+        self.machine.events.post("fx", group="menu_select")
         self.push(Main(self))
 
     def close(self):
@@ -590,6 +591,8 @@ class Service(CustomCode):
             if key == "enter":
                 self.start()
             return
+        # a soft sound for every press, so the menu answers the hand (and a new volume is heard at once)
+        self.machine.events.post("fx", group={"enter": "menu_select", "start": "menu_select", "back": "menu_back"}.get(key, "menu_move"))
         self.stack[-1].key(key)
         if self.open:
             self.show()

@@ -59,6 +59,9 @@ sound_player:
   play_stack_1: {stack_1: {bus: effects}}
   play_warn_1: {warn_1: {bus: effects}}
   play_tilt_1: {tilt_1: {bus: effects}}
+  play_menu_move_1: {menu_move_1: {bus: effects}}
+  play_menu_select_1: {menu_select_1: {bus: effects}}
+  play_menu_back_1: {menu_back_1: {bus: effects}}
   play_scoop_1: {scoop_1: {bus: effects}}
   play_scoop_2: {scoop_2: {bus: effects}}
   play_stage_1: {stage_1: {bus: effects}}
@@ -155,3 +158,16 @@ sound_player:
   play_groan_6: {groan_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_groan_7: {groan_7: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_groan_8: {groan_8: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  music_stop:
+    music_main: {action: stop, bus: music}
+    music_attract: {action: stop, bus: music}
+    music_ready: {action: stop, bus: music}
+    music_bed_1: {action: stop, bus: music}
+    music_bed_2: {action: stop, bus: music}
+    music_bed_3: {action: stop, bus: music}
+    music_bed_4: {action: stop, bus: music}
+    music_bed_5: {action: stop, bus: music}
+    music_bed_6: {action: stop, bus: music}
+    music_bed_7: {action: stop, bus: music}
+  attract_music_off:
+    music_attract: {action: stop, bus: music}

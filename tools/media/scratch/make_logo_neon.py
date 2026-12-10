@@ -62,11 +62,7 @@ letter = Image.new("RGBA", SIZE, (0, 0, 0, 0))
 tube(letter, "a", ROUND, 330, A_AT, PINK, turn=A_TURN)
 dark = Image.new("RGBA", SIZE, (0, 0, 0, 0))
 tube(dark, "a", ROUND, 330, A_AT, PINK, lit=False, turn=A_TURN)
-HANG = (A_AT[0] + 4, A_AT[1] - 16)                      # the one nail still holding the letter, inside it near the top
-for layer in (dark, letter):                             # the nail's head, on both: it turns on the spot
-    nail = ImageDraw.Draw(layer)
-    nail.ellipse((HANG[0] - 9, HANG[1] - 9, HANG[0] + 9, HANG[1] + 9), fill=(88, 94, 106), outline=(20, 22, 28), width=2)
-    nail.ellipse((HANG[0] - 5, HANG[1] - 6, HANG[0] + 1, HANG[1]), fill=(200, 206, 216))
+HANG = (A_AT[0] + 4, A_AT[1] - 16)                      # where the one nail still holding the letter is: inside it near the top. Not drawn
 
 both = Image.alpha_composite(sign, letter)
 box = both.getbbox()

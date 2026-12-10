@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The machine's own PC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --night:#0d1a45; --panel:#13235c; --line:#2a3f86; --cream:#fff7d6; --soft:#b9c6e8; --orange:#ff9433; --teal:#2fb7ac; --aqua:#73e6eb; --gold:#ffdb4d; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { background:var(--night); color:var(--cream); font:17px/1.5 "Segoe UI", system-ui, sans-serif; margin:0; padding:28px 20px 60px; }
+main { max-width:1040px; margin:auto; }
+h1 { color:var(--orange); font-size:40px; line-height:1.1; margin:0 0 6px; text-wrap:balance; }
+h2 { color:var(--aqua); margin:44px 0 12px; border-bottom:2px solid var(--teal); padding-bottom:4px; }
+h3 { color:var(--gold); margin:0 0 4px; font-size:20px; }
+p { margin:8px 0; max-width:68ch; }
+a { color:var(--aqua); } a:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+.sub { color:var(--soft); margin-bottom:22px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; }
+a.card { display:block; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; color:var(--cream); text-decoration:none; }
+a.card:hover { border-color:var(--teal); }
+a.card span { color:var(--soft); font-size:15px; display:block; }
+ol.steps { list-style:none; counter-reset:step; padding:0; margin:14px 0; display:grid; gap:12px; }
+ol.steps li { counter-increment:step; background:var(--panel); border-radius:10px; padding:14px 18px 14px 62px; position:relative; }
+ol.steps li::before { content:counter(step); position:absolute; left:16px; top:14px; width:32px; height:32px; border-radius:50%; background:var(--teal); color:var(--night); font-weight:700; display:grid; place-items:center; }
+ol.steps p { margin:4px 0; }
+code, kbd { font:15px Consolas, "Cascadia Mono", monospace; background:#0a1436; border:1px solid var(--line); border-radius:5px; padding:1px 6px; color:var(--gold); }
+.btn { display:inline-block; background:var(--orange); color:var(--night); font-weight:700; padding:9px 16px; border-radius:20px; text-decoration:none; margin:6px 8px 2px 0; }
+.btn.alt { background:transparent; color:var(--aqua); border:2px solid var(--teal); }
+img { max-width:100%; height:auto; border-radius:10px; border:1px solid var(--line); display:block; }
+figure { margin:16px 0; } figcaption { color:var(--soft); font-size:15px; margin-top:6px; }
+.wide { overflow-x:auto; }
+table { border-collapse:collapse; background:var(--panel); } td, th { border:1px solid var(--line); padding:7px 12px; text-align:left; }
+th { background:var(--teal); color:var(--night); }
+.note { border-left:4px solid var(--orange); background:var(--panel); padding:10px 16px; border-radius:0 10px 10px 0; margin:14px 0; }
+footer { margin-top:50px; color:var(--soft); font-size:15px; }
+ul { max-width:68ch; }
+</style></head><body><main>
+
+<h1>The machine's own PC</h1>
+<div class="sub">Setting up the mini PC inside the Jetsons so it boots straight into the game. <a href="../">Back to the front page</a></div>
+
+<p>The PC runs Debian Linux with no desktop. You install Debian from a USB stick, run one script, and from then on the PC starts the game full-screen every time it gets power. Each start checks for a newer version of the game and for new clips and sounds first.</p>
+
+<div class="note"><b>This erases Windows.</b> The install wipes the PC's drive. Nothing on it is needed for the game.</div>
+
+<h2>What you need</h2>
+<ul>
+  <li>The mini PC, its HDMI screen and a USB keyboard.</li>
+  <li>A USB stick of 2 GB or more. It gets erased.</li>
+  <li>Internet for the PC: a network cable is easiest, Wi-Fi works too.</li>
+  <li>The media key David sent, for the clips and sounds.</li>
+</ul>
+
+<h2>Set it up</h2>
+<ol class="steps">
+  <li><h3>Make the Debian stick</h3>
+    <p>On your own PC, download the small installer image for 64-bit PCs (the file ends in <code>amd64-netinst.iso</code>) from <a href="https://www.debian.org/distrib/netinst">debian.org</a>. Write it to the USB stick with <a href="https://rufus.ie">Rufus</a> or <a href="https://etcher.balena.io">balenaEtcher</a>.</p></li>
+  <li><h3>Set the PC to switch on with the machine</h3>
+    <p>Start the mini PC and press <kbd>Del</kbd> until its setup screen shows. Find the setting for what happens after a power loss (often called <b>AC Power Loss</b> or <b>Restore on AC Power Loss</b>) and set it to <b>Power On</b>. Save and exit. Now the machine's power switch turns the PC on.</p></li>
+  <li><h3>Install Debian</h3>
+    <p>Plug in the stick and start the PC. Press <kbd>F7</kbd> for the boot menu and pick the stick. Choose <b>Install</b> and answer the questions. These are the answers that matter:</p>
+    <p><b>Network:</b> pick the cable, or your Wi-Fi and its password.<br>
+       <b>Root password:</b> set one and write it down.<br>
+       <b>Disk:</b> Guided, use entire disk, all files in one partition.<br>
+       <b>Software selection:</b> untick the desktop environment and GNOME. Tick only <b>SSH server</b> and <b>standard system utilities</b>.</p>
+    <p>When it finishes, pull the stick out and let the PC restart.</p></li>
+  <li><h3>Run the setup script</h3>
+    <p>At the <code>login:</code> prompt, log in as <code>root</code> with the password you set. Type these two lines:</p>
+    <p><code>wget https://raw.githubusercontent.com/davidvanderburgh/homebrew-pinball/main/tools/install/machine.sh</code></p>
+    <p><code>bash machine.sh</code></p>
+    <p>It installs what the game needs, asks for the media key, and downloads the game, Python, Godot and the clips. That takes about ten minutes.</p>
+    <p>The media key is long. To paste it and not type it, do this step from your own PC: open PowerShell there, type <code>ssh yourname@jetsons</code> (the user and the PC name you chose in the install), then <code>su -</code> and the root password. Now you can paste the two lines and the key.</p></li>
+  <li><h3>Restart</h3>
+    <p>Type <code>reboot</code>. The PC starts, shows a few lines while it checks for updates, and then the game fills the screen.</p></li>
+</ol>
+
+<h2>With and without the FAST boards</h2>
+<p>If the FAST Neuron is plugged into a USB port when the game starts, the game drives the real machine. If it is not, the game runs without boards and the keyboard plays it, with the same keys as on a Windows PC (<kbd>1</kbd> start, <kbd>Space</kbd> launch, the arrow keys for the flippers). So you can check the PC, the screen and the sound before any wiring is done.</p>
+
+<h2>Day to day</h2>
+<div class="wide"><table>
+<tr><th>You want to</th><th>Do this</th></tr>
+<tr><td>Switch the machine off</td><td>Press the PC's power button once. It shuts down cleanly in a few seconds. Then cut the power.</td></tr>
+<tr><td>Get the newest version</td><td>Restart the PC, or press <kbd>Esc</kbd> on the keyboard. The game closes, updates and starts again.</td></tr>
+<tr><td>Type commands on the machine</td><td>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F2</kbd> and log in as root. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F1</kbd> goes back to the game.</td></tr>
+</table></div>
+<p>Cutting the power without the button will not break the install: the disk repairs itself at the next start. A score saved in that same second can be lost, so use the button when you can.</p>
+<p>With no internet the game still starts. It waits a few seconds for the network, says it could not check for updates, and runs the version it has.</p>
+
+<h3>Commands</h3>
+<p>Log in as root to use these.</p>
+<div class="wide"><table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>jetsons update</code></td><td>Closes the game, fetches the newest version and media, starts it again.</td></tr>
+<tr><td><code>jetsons stop</code> and <code>jetsons start</code></td><td>Stops and starts the game.</td></tr>
+<tr><td><code>jetsons log</code></td><td>Shows what the last start and the game wrote. Send this to David when something is wrong.</td></tr>
+<tr><td><code>jetsons key</code></td><td>Asks for the media key again.</td></tr>
+<tr><td><code>jetsons sound</code></td><td>Lists the sound outputs. <code>jetsons sound 52</code> picks the one numbered 52.</td></tr>
+<tr><td><code>jetsons volume 80</code></td><td>Sets the volume, 0 to 100.</td></tr>
+<tr><td><code>jetsons hardware real</code></td><td>Always use the FAST boards. <code>virtual</code> never does. <code>auto</code> (the default) uses them when they are plugged in.</td></tr>
+</table></div>
+
+<h2>Not tried on the real PC yet</h2>
+<p>All of this was tested on a PC without the mini PC or the FAST boards: the script on a fresh Debian 13, the game starting full-screen with the clips playing, updates, and starting with no network. Three things wait for the real hardware:</p>
+<ul>
+  <li><b>The FAST boards over USB.</b> The game finds them by itself. If it does not, send David the output of <code>jetsons log</code>.</li>
+  <li><b>Sound.</b> If there is none, or it comes out of the wrong socket, use <code>jetsons sound</code> to pick the output.</li>
+  <li><b>The picture on your screen.</b> If the screen stays black after the update lines, send David the output of <code>jetsons log</code>.</li>
+</ul>
+
+<footer>A home project for one machine. Not connected to Spooky Pinball, FAST Pinball or the owners of The Jetsons.</footer>
+</main></body></html>

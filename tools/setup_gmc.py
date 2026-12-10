@@ -46,6 +46,8 @@ def link(game_folder):
     link_path = game_folder / "addons"
     if link_path.exists():
         return
+    if link_path.is_symlink():      # a link left pointing nowhere, from a folder that moved
+        link_path.unlink()
     target = ROOT / "core" / "addons"
     if os.name == "nt":       # a junction needs no admin rights
         subprocess.check_call(["cmd", "/c", "mklink", "/J", str(link_path), str(target)],

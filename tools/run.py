@@ -4,6 +4,7 @@
     python tools/run.py jetsons --no-display MPF alone (no window)
     python tools/run.py jetsons --real       the FAST boards, not virtual hardware
     python tools/run.py jetsons --headless   the display without a window (for checks)
+    python tools/run.py jetsons --fullscreen the display over the whole screen (the machine's own PC)
     python tools/run.py jetsons -- -v        anything after -- goes to mpf
 
 With the display up, the keys in machines/<game>/gmc.cfg stand in for the
@@ -20,7 +21,10 @@ from assemble import ROOT, assemble
 
 
 def godot():
-    """The Godot program: $GODOT, one on the PATH, or winget's install."""
+    """The Godot program: $GODOT, one on the PATH, or winget's install.
+
+    The installed copies (tools/install/update.ps1 and update.sh) set $GODOT to the build they pinned.
+    """
     found = os.environ.get("GODOT") or shutil.which("godot") or shutil.which("godot4")
     if not found and os.name == "nt":
         hits = sorted(p for p in glob.glob(os.path.expandvars(
@@ -62,6 +66,8 @@ def main(argv):
         show = [godot(), "--path", str(project)]
         if "--headless" in rest:
             show.append("--headless")
+        if "--fullscreen" in rest:
+            show.append("--fullscreen")
         display = subprocess.Popen(show)
         time.sleep(3)               # the display listens before MPF calls it
     field = None
@@ -69,8 +75,22 @@ def main(argv):
         field = subprocess.Popen([sys.executable, str(ROOT / "tools" / "pfview.py"), game])
         cmd += ["-c", "config,playfield_view"]
         time.sleep(1)
+    game_proc = subprocess.Popen(cmd + extra)
     try:
-        return subprocess.call(cmd + extra)
+        while game_proc.poll() is None:
+            if display and display.poll() is not None:      # Esc, or the display fell over: the game ends with it
+                break
+            time.sleep(0.5)
+        return game_proc.wait(timeout=5)                    # MPF ends by itself when its display says goodbye
+    except subprocess.TimeoutExpired:
+        game_proc.terminate()
+        return 1
+    except KeyboardInterrupt:       # Ctrl+C, or the machine PC stopping its service: MPF got it too
+        try:
+            return game_proc.wait(timeout=10)               # let it save and close its boards
+        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            game_proc.terminate()
+            return 1
     finally:
         if display and display.poll() is None:
             display.terminate()

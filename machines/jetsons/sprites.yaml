@@ -1,0 +1,17 @@
+# Characters' animation for the video modes, cut out of the show (tools/media/sprites.py).
+astro_run:                          # Astro on the treadmill, from the closing credits: for WALKIES
+  from: [S01E04, 1501.25, 1.0]
+  every: 2
+  colour: [119, 131, 148]
+  near: 34
+  tint: [12, 40]
+  also: [[43, 73, 82]]              # his collar
+  head: 60
+  where: [40, 150, 260, 330]
+  keep: [0, 60, 316, 400]
+  drop: [[75, 60, 195, 150], [0, 60, 28, 140], [258, 60, 316, 112]]      # a cloud of his colour, round his tail and ears
+  tall: 220
+  stout: 9
+  reach: 8
+  safe: [[10, 90, 90, 220], [205, 62, 262, 150]]       # his tail, his ears
+  fill: true

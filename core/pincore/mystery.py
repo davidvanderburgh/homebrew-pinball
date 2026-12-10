@@ -36,8 +36,8 @@ the awards and lands on one, drawn by weight. Then the award happens.
          video                           the video mode
 
 VIDEO MODES. The display plays them and says how it went; this keeps the score and lets the ball go.
-  `video: {games: [{id, name, for: [who, ...]}, ...]}`: the game for the running episode's character is played,
-  or any of them when there is none. video_try_<id> starts one for trying out. A game's `music` is its own
+  `video: {games: [{id, name}, ...]}`: they are played in turn from a shuffled playlist, so the one that
+  starts is never the one played last time. video_try_<id> starts one for trying out. A game's `music` is its own
   music, and its effects are the sounds video_<id>_move, _star, _points, _crash and _win where it has them.
   player values: video_on is 1 while one runs, video_game and video_name say which; video_lane (0 top) moves
   with the flippers, and video_left and video_right count every press.
@@ -302,14 +302,25 @@ class Mystery:
 
     # ---- the video modes ----
     def _video_game(self, wanted=None):
-        """Which video mode: the one asked for, else the one for the running episode's character, else any."""
+        """Which video mode: the one asked for, else the next of a shuffled playlist. Every game comes up once
+        before any comes round again, and the same one never plays twice running. The playlist is the
+        machine's, not a player's: it is whoever is watching that should not see a repeat."""
         games = (self.settings.get("video") or {}).get("games") or [{"id": "rush", "name": "VIDEO MODE"}]
+        machine = self.mode.machine
         if wanted:
-            return next((g for g in games if g["id"] == wanted), games[0])
-        running = self.mode._running()
-        who = next((e["who"] for e in self.mode.episodes if running in e["modes"]), None)
-        mine = [g for g in games if who in (g.get("for") or [])]
-        return mine[0] if mine else games[dice(self.mode.machine).randrange(len(games))]
+            chosen = next((g for g in games if g["id"] == wanted), games[0])
+        else:
+            deck = getattr(machine, "_pincore_video_deck", None)
+            if not deck:
+                deck = [g["id"] for g in games]
+                dice(machine).shuffle(deck)
+                if len(deck) > 1 and deck[-1] == getattr(machine, "_pincore_video_last", None):
+                    deck.insert(0, deck.pop())               # the new round would open with the last one played: move it back
+            pick = deck.pop()
+            chosen = next(g for g in games if g["id"] == pick)
+            machine._pincore_video_deck = deck
+        machine._pincore_video_last = chosen["id"]
+        return chosen
 
     def _video_fx(self, what):
         """A video mode's effect: the running game's own (video_<game>_<what>) if it has one, else the plain one."""

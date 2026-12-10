@@ -1,11 +1,11 @@
 extends Control
 ## The video modes: four small games on the television, each with one of the family.
 ##
-##   rush    RUSH HOUR         George flies to work against the traffic. Flippers: up and down a lane.
-##   shop    SHOPPING SPREE    Jane grabs what goes by on the shelves. Each flipper throws a grab from its side.
+##   rush    RUSH HOUR         Flying to work against the traffic, fast. Flippers: up and down a lane.
+##   shop    SHOPPING SPREE    Jane buys what goes by on the belt. Each flipper throws a dollar from its till.
 ##   shoot   TARGET PRACTICE   Elroy shoots the drones that pop up, left flipper left and right flipper right,
-##                             and must not shoot his friends.
-##   run     WALKIES           Astro on the treadmill. Either flipper jumps.
+##                             and must not shoot his friends. A drone's value is shown on it, and falls fast.
+##   run     WALKIES           Astro on the treadmill. Either flipper jumps, twice for a double jump.
 ##
 ## The game (core/pincore/mystery.py) starts and ends one through the player value video_on, and says
 ## which with video_game. It counts the flippers (video_left, video_right) and keeps a lane (video_lane).
@@ -19,8 +19,8 @@ const LONG := 22.0
 const CREAM := Color(1.0, 0.97, 0.84)
 const GOLD := Color(1.0, 0.86, 0.3)
 const NAVY := Color(0.03, 0.06, 0.2)
-const HOW := {"rush": "FLIPPERS: UP AND DOWN", "shop": "EACH FLIPPER GRABS FROM ITS SIDE",
-			  "shoot": "LEFT FLIPPER LEFT, RIGHT FLIPPER RIGHT.  NOT YOUR FRIENDS!", "run": "EITHER FLIPPER JUMPS"}
+const HOW := {"rush": "FLIPPERS: UP AND DOWN", "shop": "EACH FLIPPER THROWS A DOLLAR.  BUY EVERYTHING BUT THE BILLS!",
+			  "shoot": "LEFT FLIPPER LEFT, RIGHT FLIPPER RIGHT.  NOT YOUR FRIENDS!", "run": "EITHER FLIPPER JUMPS.  AGAIN IN THE AIR FOR A DOUBLE.  DUCK UNDER THE DRONES!"}
 
 var running := false
 var _game := ""
@@ -239,7 +239,9 @@ func end() -> void:
 func _process(delta: float) -> void:
 	if not running:
 		return
-	var drift := 60.0 if _game in ["shop", "shoot"] else 260.0
+	var drift: float = 60.0 if _game in ["shop", "shoot"] else 260.0
+	if _game == "rush":
+		drift = 420.0
 	for sky in _sky:
 		sky.position.x -= drift * delta
 		if sky.position.x <= -1280.0:
@@ -290,10 +292,6 @@ func _rush_begin() -> void:
 	car.get_parent().remove_child(car)
 	car.position = Vector2(0.0, 6.0)
 	_me.add_child(car)
-	var george := _face("george", 62.0, Vector2.ZERO)     # George's head where the dome is
-	george.get_parent().remove_child(george)
-	george.position = Vector2(car.size.x / 2.0 - 31.0, -22.0)
-	_me.add_child(george)
 	_state["streak"] = 0
 
 
@@ -304,18 +302,18 @@ func _rush_tick(delta: float, pace: float, _l: bool, _r: bool) -> void:
 	_me.position.y = lerpf(_me.position.y, want, minf(1.0, delta * 14.0))
 	_next -= delta
 	if _next <= 0.0 and _time < LONG - 1.2:
-		var speed := lerpf(430.0, 900.0, pace)
+		var speed := lerpf(600.0, 1250.0, pace)
 		var first := randi() % 3
 		_rush_spawn("car", first, speed)
 		if pace > 0.3 and randf() < 0.45:                 # two abreast: only one lane is clear
 			_rush_spawn("car", (first + 1 + randi() % 2) % 3, speed)
 		elif pace > 0.15 and randf() < 0.3:               # Cogswell: he swerves at you
 			_rush_spawn("rival", (first + 1) % 3, speed * 0.9)
-		_next = lerpf(1.0, 0.5, pace) * randf_range(0.85, 1.15)
+		_next = lerpf(0.72, 0.36, pace) * randf_range(0.85, 1.15)
 	_next2 -= delta
 	if _next2 <= 0.0 and _time < LONG - 1.0:
-		_rush_spawn("star", randi() % 3, lerpf(340.0, 620.0, pace))
-		_next2 = randf_range(0.7, 1.3)
+		_rush_spawn("star", randi() % 3, lerpf(480.0, 860.0, pace))
+		_next2 = randf_range(0.5, 1.0)
 	var me := Rect2(_me.position + Vector2(24.0, 30.0), Vector2(170.0, 60.0))
 	for n in range(_things.size() - 1, -1, -1):
 		var thing: Dictionary = _things[n]
@@ -326,7 +324,7 @@ func _rush_tick(delta: float, pace: float, _l: bool, _r: bool) -> void:
 		if thing["kind"] == "rival" and not thing["swerved"] and node.position.x < size.x * 0.62:
 			thing["swerved"] = true                        # he comes across to the lane you are in
 			thing["lane"] = lane
-			create_tween().tween_property(node, "position:y", LANES[lane] - node.size.y / 2.0, 0.28).set_trans(Tween.TRANS_SINE)
+			create_tween().tween_property(node, "position:y", LANES[lane] - node.size.y / 2.0, 0.22).set_trans(Tween.TRANS_SINE)
 		if node.position.x < -node.size.x - 20.0:
 			if thing["kind"] == "star":
 				_state["streak"] = 0                      # one got away: the run of stars is over
@@ -353,7 +351,7 @@ func _rush_tick(delta: float, pace: float, _l: bool, _r: bool) -> void:
 
 func _rush_spawn(kind: String, lane: int, speed: float) -> void:
 	for thing in _things:
-		if int(thing["lane"]) == lane and thing["node"].position.x > size.x - 340.0:
+		if int(thing["lane"]) == lane and thing["node"].position.x > size.x - 260.0:
 			return
 	var at := Vector2(size.x + 140.0, LANES[lane])
 	var node: Control
@@ -363,11 +361,8 @@ func _rush_spawn(kind: String, lane: int, speed: float) -> void:
 	else:
 		var art: String = ["car_family", "car_sport", "car_bus", "car_scooter"][randi() % 4]
 		node = _picture("res://art/%s.png" % art, 96.0, at, true)
-		if kind == "rival":
-			var boss := _face("cogswell", 60.0, Vector2.ZERO)
-			boss.get_parent().remove_child(boss)
-			boss.position = Vector2(node.size.x / 2.0 - 30.0, -34.0)
-			node.add_child(boss)
+		if kind == "rival":                               # the one that swerves at you: it is red-hot
+			node.modulate = Color(1.0, 0.55, 0.5)
 	_layer.move_child(node, 2)                            # under George's car
 	_things.append({"node": node, "lane": lane, "kind": kind, "speed": speed, "swerved": false})
 
@@ -377,72 +372,180 @@ func _rush_won() -> bool:
 
 
 # ---- SHOPPING SPREE: Jane ---------------------------------------------------------------------------------
-const SHELVES := [150.0, 270.0]
-const GOODS := [["vm_hat", 300000], ["vm_shoe", 400000], ["vm_gift", 500000]]
+## One conveyor belt of things with their prices on them, going left to right. Each flipper throws a dollar
+## straight up from its till at the ring above it: a dollar that meets a thing buys it, and it flies up to
+## the shopping list. A red BILL is not for buying: that till is shut for a moment. Fill the list to win.
+const BELT := 300.0               # the belt's top: things stand on it
+const LIST := 8
+const GOODS := [["vm_hat", 300000], ["vm_shoe", 400000], ["vm_bag", 400000], ["vm_gift", 500000]]
+const DOLLAR := Color(0.36, 0.78, 0.45)
+
+func _tag(words: String, color: Color, points: int = 26) -> Label:
+	var tag := Label.new()
+	tag.text = words
+	tag.add_theme_font_override("font", _font)
+	tag.add_theme_font_size_override("font_size", points)
+	tag.add_theme_color_override("font_color", color)
+	tag.add_theme_color_override("font_outline_color", NAVY)
+	tag.add_theme_constant_override("outline_size", 8)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return tag
+
+
+func _dollar(at: Vector2) -> Panel:
+	var note := Panel.new()
+	var look := StyleBoxFlat.new()
+	look.bg_color = DOLLAR
+	look.set_corner_radius_all(6)
+	look.set_border_width_all(3)
+	look.border_color = CREAM
+	note.add_theme_stylebox_override("panel", look)
+	note.size = Vector2(84.0, 44.0)
+	note.pivot_offset = note.size / 2.0
+	note.position = at - note.size / 2.0
+	var sign := _tag("$", CREAM, 30)
+	sign.size = note.size
+	note.add_child(sign)
+	_layer.add_child(note)
+	return note
+
 
 func _shop_begin() -> void:
-	for y in SHELVES:
-		_block(Color(1.0, 0.97, 0.84, 0.85), Rect2(0.0, float(y) + 46.0, size.x, 8.0))
+	_block(Color(0.03, 0.06, 0.2, 0.75), Rect2(0.0, BELT, size.x, 30.0))            # the belt
+	_block(CREAM, Rect2(0.0, BELT - 4.0, size.x, 6.0))
+	_state["marks"] = []
+	for n in range(10):
+		_state["marks"].append(_block(Color(1, 1, 1, 0.3), Rect2(n * 100.0, BELT + 11.0, 36.0, 8.0)))
+	_state["rings"] = []
+	_state["tills"] = []
 	for x in _sides:
-		_block(Color(1, 1, 1, 0.1), Rect2(float(x) - 3.0, 90.0, 6.0, size.y - 220.0))
-	_me = _face("jane", 130.0, Vector2(size.x / 2.0, size.y - 105.0))
-	_state["grabs"] = [null, null]
-	_state["stuck"] = 0.0
+		for y in range(int(BELT) + 44, int(size.y) - 150, 22):                      # a dotted line: where the dollar goes
+			_block(Color(1, 1, 1, 0.22), Rect2(float(x) - 2.0, float(y), 4.0, 10.0))
+		var ring := Panel.new()                                                     # where a thing must be to be bought
+		var look := StyleBoxFlat.new()
+		look.bg_color = Color(1.0, 0.86, 0.3, 0.1)
+		look.set_corner_radius_all(70)
+		look.set_border_width_all(5)
+		look.border_color = GOLD
+		ring.add_theme_stylebox_override("panel", look)
+		ring.size = Vector2(140.0, 140.0)
+		ring.pivot_offset = ring.size / 2.0
+		ring.position = Vector2(float(x) - 70.0, BELT - 132.0)
+		_layer.add_child(ring)
+		_state["rings"].append(ring)
+		_state["tills"].append(_dollar(Vector2(float(x), size.y - 96.0)))           # the till: a dollar waiting
+	_me = _face("jane", 110.0, Vector2(size.x / 2.0, size.y - 100.0))
+	_state["slots"] = []                                                            # the shopping list, along the top
+	var first := size.x / 2.0 - LIST * 31.0
+	for n in range(LIST):
+		var slot := Panel.new()
+		var look := StyleBoxFlat.new()
+		look.bg_color = Color(0.03, 0.06, 0.2, 0.7)
+		look.set_corner_radius_all(10)
+		look.set_border_width_all(3)
+		look.border_color = Color(1.0, 0.97, 0.84, 0.6)
+		slot.add_theme_stylebox_override("panel", look)
+		slot.size = Vector2(54.0, 54.0)
+		slot.position = Vector2(first + n * 62.0, BELT - 215.0)
+		_layer.add_child(slot)
+		_state["slots"].append(slot)
+	_state["flying"] = [null, null]           # each till's dollar in the air
+	_state["shut"] = [0.0, 0.0]               # seconds each till stays shut after a bill
 	_state["got"] = 0
 
 
 func _shop_tick(delta: float, pace: float, pressed_left: bool, pressed_right: bool) -> void:
-	_state["stuck"] = maxf(0.0, float(_state["stuck"]) - delta)
-	_me.modulate = Color(1.0, 0.6, 0.6) if float(_state["stuck"]) > 0.0 else Color(1, 1, 1)
+	var speed := lerpf(250.0, 520.0, pace)
+	for mark in _state["marks"]:
+		mark.position.x += speed * delta
+		if mark.position.x > size.x:
+			mark.position.x -= 1000.0
 	for side in range(2):
+		_state["shut"][side] = maxf(0.0, float(_state["shut"][side]) - delta)
+		var shut := float(_state["shut"][side]) > 0.0
+		var till: Control = _state["tills"][side]
+		till.modulate = Color(1.0, 0.4, 0.4, 0.6) if shut else (Color(1, 1, 1, 0.35) if _state["flying"][side] != null else Color(1, 1, 1))
+		var ring: Control = _state["rings"][side]
+		ring.scale = Vector2.ONE * (1.0 + 0.04 * sin(_time * 6.0))
 		var pressed := pressed_left if side == 0 else pressed_right
-		if pressed and _state["grabs"][side] == null and float(_state["stuck"]) <= 0.0:
-			_state["grabs"][side] = _picture("res://art/vm_bag.png", 70.0, Vector2(_sides[side], size.y - 150.0))
-		var grab: Control = _state["grabs"][side]
-		if grab == null:
+		if pressed and not shut and _state["flying"][side] == null:
+			_state["flying"][side] = _dollar(Vector2(_sides[side], size.y - 96.0))
+		var note: Control = _state["flying"][side]
+		if note == null:
 			continue
-		grab.position.y -= 1000.0 * delta
-		var hit := Rect2(grab.position, grab.size)
+		note.position.y -= 1300.0 * delta
+		if note.position.y > BELT - 110.0:
+			continue
+		var bought := false                                 # it is at the ring: is anything in it?
 		for n in range(_things.size() - 1, -1, -1):
 			var thing: Dictionary = _things[n]
 			var node: Control = thing["node"]
-			if not hit.intersects(Rect2(node.position + node.size * 0.1, node.size * 0.8)):
+			if absf(node.position.x + node.size.x / 2.0 - float(_sides[side])) > 62.0:
 				continue
+			bought = true
 			if int(thing["worth"]) > 0:
-				_state["got"] = int(_state["got"]) + 1
-				_pay(int(thing["worth"]), node.position)
-			else:                                           # the bill: the card is declined for a while
-				_state["stuck"] = 1.6
-				_strike("DECLINED!")
-			_gone(n)
-			grab.queue_free()
-			_state["grabs"][side] = null
+				_shop_buy(n)
+			else:                                           # the bill: this till is shut for a while
+				_state["shut"][side] = 1.8
+				_strike("NOT THE BILL!")
+				_gone(n)
 			break
-		if _state["grabs"][side] != null and grab.position.y < 60.0:
-			grab.queue_free()
-			_state["grabs"][side] = null
+		if not bought:
+			_float("MISSED", Vector2(_sides[side], BELT - 120.0), CREAM)
+		note.queue_free()
+		_state["flying"][side] = null
 	_next -= delta
 	if _next <= 0.0 and _time < LONG - 1.0:
-		var shelf := randi() % 2
-		var way := 1.0 if shelf == 0 else -1.0             # the top shelf runs right, the lower one left
-		var pick: Array = ["vm_bill", 0] if randf() < 0.22 else GOODS[randi() % GOODS.size()]
-		var node := _picture("res://art/%s.png" % pick[0], 84.0, Vector2(-70.0 if way > 0.0 else size.x + 70.0, SHELVES[shelf]))
-		_things.append({"node": node, "worth": int(pick[1]), "speed": way * lerpf(230.0, 470.0, pace) * randf_range(0.85, 1.2)})
-		_next = lerpf(0.75, 0.38, pace)
+		var bill := randf() < lerpf(0.2, 0.34, pace)
+		var pick: Array = ["vm_bill", 0] if bill else GOODS[randi() % GOODS.size()]
+		var node := _picture("res://art/%s.png" % pick[0], 96.0, Vector2(-80.0, BELT - 54.0))
+		var tag := _tag("BILL" if bill else _commas(int(pick[1])), Color(1.0, 0.4, 0.35) if bill else GOLD)
+		tag.size = Vector2(200.0, 30.0)
+		tag.position = Vector2(node.size.x / 2.0 - 100.0, node.size.y + 36.0)
+		node.add_child(tag)
+		if bill:
+			node.modulate = Color(1.0, 0.62, 0.6)
+		_things.append({"node": node, "worth": int(pick[1])})
+		_next = lerpf(0.95, 0.5, pace) * randf_range(0.85, 1.2)
 	for n in range(_things.size() - 1, -1, -1):
 		var node: Control = _things[n]["node"]
-		node.position.x += float(_things[n]["speed"]) * delta
-		if node.position.x < -200.0 or node.position.x > size.x + 200.0:
+		node.position.x += speed * delta
+		if node.position.x > size.x + 40.0:
 			_gone(n)
-	_count.text = "%s   %d OF 8" % [_commas(_score), int(_state["got"])]
+	_count.text = _commas(_score)
+	if int(_state["got"]) >= LIST:
+		_finish(true, "ALL BOUGHT!")
+
+
+## A thing was bought: it is paid for, and flies up to the next place on the shopping list.
+func _shop_buy(n: int) -> void:
+	var thing: Dictionary = _things[n]
+	var node: Control = thing["node"]
+	_things.remove_at(n)
+	_pay(int(thing["worth"]), node.position + Vector2(node.size.x / 2.0, -10.0))
+	for child in node.get_children():
+		child.queue_free()                                  # its price tag stays behind
+	var slot: Control = _state["slots"][mini(LIST - 1, int(_state["got"]))]
+	_state["got"] = int(_state["got"]) + 1
+	var fly := create_tween().set_parallel(true)
+	fly.tween_property(node, "position", slot.position + slot.size / 2.0 - node.size / 2.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fly.tween_property(node, "scale", Vector2.ONE * (44.0 / node.size.y), 0.3)
 
 
 func _shop_won() -> bool:
-	return int(_state["got"]) >= 8
+	return int(_state["got"]) >= LIST
 
 
 # ---- TARGET PRACTICE: Elroy ----------------------------------------------------------------------------------
 const FRIENDS := ["astro", "orbitty", "judy", "rosie"]
+const DRONE_MOST := 1000000      # what a drone is worth the moment it appears
+const DRONE_LEAST := 50000       # and just before it gets away
+
+## What a drone is worth now: most of it goes in the first half of its time on show.
+func _drone_worth(shown: Dictionary) -> int:
+	var part := clampf(float(shown["left"]) / float(shown["long"]), 0.0, 1.0)
+	return int(round(lerpf(DRONE_LEAST, DRONE_MOST, part * part) / 10000.0)) * 10000
 
 func _shoot_begin() -> void:
 	for x in _sides:
@@ -480,12 +583,14 @@ func _shoot_tick(delta: float, pace: float, pressed_left: bool, pressed_right: b
 					_strike("NOT %s!" % str(shown["who"]).to_upper())
 				else:
 					_state["hits"] = int(_state["hits"]) + 1
-					_pay(200000 + int(300000.0 * clampf(float(shown["left"]) / float(shown["long"]), 0.0, 1.0)), Vector2(_sides[side], 220.0))
+					_pay(_drone_worth(shown), Vector2(_sides[side], 220.0))
 				shown["node"].queue_free()
 				_state["up"][side] = null
 				shown = null
 		if shown != null:
 			shown["left"] = float(shown["left"]) - delta
+			if shown["tag"] != null:
+				shown["tag"].text = _commas(_drone_worth(shown))
 			if float(shown["left"]) <= 0.0:
 				if not shown["friend"]:
 					_strike("IT GOT AWAY!")
@@ -502,7 +607,20 @@ func _shoot_tick(delta: float, pace: float, pressed_left: bool, pressed_right: b
 			node.scale = Vector2.ONE * 0.2
 			create_tween().tween_property(node, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			var long := lerpf(1.15, 0.6, pace)
-			_state["up"][side] = {"node": node, "friend": friend, "who": who, "left": long, "long": long}
+			var tag: Label = null
+			if not friend:                                  # its value, on it, running down
+				tag = Label.new()
+				tag.add_theme_font_override("font", _font)
+				tag.add_theme_font_size_override("font_size", 34)
+				tag.add_theme_color_override("font_color", GOLD)
+				tag.add_theme_color_override("font_outline_color", NAVY)
+				tag.add_theme_constant_override("outline_size", 10)
+				tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				tag.size = Vector2(260.0, 44.0)
+				tag.position = Vector2(node.size.x / 2.0 - 130.0, node.size.y - 6.0)
+				tag.text = _commas(DRONE_MOST)
+				node.add_child(tag)
+			_state["up"][side] = {"node": node, "friend": friend, "who": who, "left": long, "long": long, "tag": tag}
 		_next = lerpf(0.75, 0.34, pace) * randf_range(0.8, 1.25)
 	_count.text = "%s   %s" % [_commas(_score), "X".repeat(_strikes)]
 	if _strikes >= 3:
@@ -514,7 +632,17 @@ func _shoot_won() -> bool:
 
 
 # ---- WALKIES: Astro ---------------------------------------------------------------------------------------------
+## Astro on the treadmill, and it only gets faster. Either flipper jumps, and again in the air for a second,
+## higher jump. Three things come along the belt:
+##   a hurdle or a robot vacuum   one jump clears it
+##   a stack of two hurdles       only a double jump clears it
+##   a drone, at jumping height   stay on the ground: jumping into it is a stumble
+## A bone is worth a star. Three stumbles and he is dog tired.
+##
+## Astro himself: the frames res://thumbs/sprites/astro_run_<n>.png (the show's own animation, cut out by
+## tools/media/sprites.py, private media) played as a run cycle. Without them, his face.
 const FLOOR := 470.0
+const GRAVITY := 2700.0
 
 func _run_begin() -> void:
 	_block(Color(0.75, 0.2, 0.25), Rect2(0.0, FLOOR + 44.0, size.x, 26.0))          # the treadmill's belt
@@ -522,36 +650,64 @@ func _run_begin() -> void:
 	_state["marks"] = []
 	for n in range(9):                                      # marks on the belt, so it is seen to move
 		_state["marks"].append(_block(Color(1, 1, 1, 0.35), Rect2(n * 110.0, FLOOR + 52.0, 40.0, 8.0)))
-	_me = _face("astro", 120.0, Vector2(190.0, FLOOR - 20.0))
-	_state["up"] = 0.0                                      # how far through a jump: 0 on the ground
+	_state["frames"] = []
+	var n := 0
+	while ResourceLoader.exists("res://thumbs/sprites/astro_run_%d.png" % n):
+		_state["frames"].append(load("res://thumbs/sprites/astro_run_%d.png" % n))
+		n += 1
+	if _state["frames"].is_empty():
+		_me = _face("astro", 120.0, Vector2(190.0, FLOOR - 20.0))
+	else:
+		_me = _picture("res://thumbs/sprites/astro_run_0.png", 170.0, Vector2(190.0, FLOOR - 45.0))
+	_state["tall"] = _me.size.y
+	_state["high"] = 0.0                                    # how far off the ground
+	_state["rise"] = 0.0                                    # and how fast he is going up
+	_state["jumps"] = 0                                     # jumps since he last stood on the belt
 	_state["got"] = 0
 
 
 func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: bool) -> void:
-	var speed := lerpf(420.0, 880.0, pace)
+	var speed := lerpf(560.0, 1080.0, pace)
 	for mark in _state["marks"]:
 		mark.position.x -= speed * delta
 		if mark.position.x < -50.0:
 			mark.position.x += 990.0
-	if (pressed_left or pressed_right) and float(_state["up"]) <= 0.0:
-		_state["up"] = 0.0001
-	if float(_state["up"]) > 0.0:
-		_state["up"] = float(_state["up"]) + delta / 0.62
-		if float(_state["up"]) >= 1.0:
-			_state["up"] = 0.0
-	var lift := sin(PI * float(_state["up"])) * 190.0
-	_me.position.y = FLOOR - 80.0 - lift
-	_me.rotation = sin(_time * 14.0) * 0.08 if lift < 1.0 else float(_state["up"]) * TAU
+	if (pressed_left or pressed_right) and int(_state["jumps"]) < 2:
+		_state["rise"] = 900.0 if int(_state["jumps"]) == 0 else 820.0
+		_state["jumps"] = int(_state["jumps"]) + 1
+	if int(_state["jumps"]) > 0:
+		_state["high"] = float(_state["high"]) + float(_state["rise"]) * delta
+		_state["rise"] = float(_state["rise"]) - GRAVITY * delta
+		if float(_state["high"]) <= 0.0:
+			_state["high"] = 0.0
+			_state["jumps"] = 0
+	var high := float(_state["high"])
+	var tall := float(_state["tall"])
+	_me.position.y = FLOOR + 40.0 - tall - high
+	var frames: Array = _state["frames"]
+	if not frames.is_empty():                               # the run cycle, quicker as the belt is; legs tucked in the air
+		(_me as TextureRect).texture = frames[int(_time * lerpf(12.0, 20.0, pace)) % frames.size()] if high <= 0.0 else frames[0]
+		_me.rotation = clampf(-float(_state["rise"]) * 0.0003, -0.25, 0.25) if high > 0.0 else 0.0
+	else:
+		_me.position.y += sin(_time * 22.0) * 4.0 if high <= 0.0 else 0.0
 	_next -= delta
 	if _next <= 0.0 and _time < LONG - 1.0:
-		var hurdle := randf() < 0.55
-		var node := _picture("res://art/%s.png" % ("vm_hurdle" if hurdle else "vm_vacuum"), 92.0 if hurdle else 70.0,
-				Vector2(size.x + 80.0, FLOOR - 6.0 if hurdle else FLOOR + 6.0))
-		_things.append({"node": node, "kind": "block"})
-		if randf() < 0.6:                                   # a bone over it, for jumping at the right moment
-			_things.append({"node": _picture("res://art/vm_bone.png", 44.0, Vector2(size.x + 80.0, FLOOR - 200.0)), "kind": "bone"})
-		_next = lerpf(1.25, 0.62, pace) * randf_range(0.85, 1.25)
-	var me := Rect2(_me.position + Vector2(24.0, 24.0), _me.size - Vector2(48.0, 40.0))
+		var roll := randf()
+		var x := size.x + 90.0
+		if roll < lerpf(0.15, 0.3, pace):                   # a drone at jumping height
+			_things.append({"node": _picture("res://art/vm_drone.png", 70.0, Vector2(x, FLOOR - 165.0)), "kind": "block"})
+		elif roll < lerpf(0.3, 0.6, pace):                  # two hurdles, one on the other
+			_things.append({"node": _picture("res://art/vm_hurdle.png", 92.0, Vector2(x, FLOOR - 6.0)), "kind": "block"})
+			_things.append({"node": _picture("res://art/vm_hurdle.png", 92.0, Vector2(x, FLOOR - 92.0)), "kind": "block"})
+			_things.append({"node": _picture("res://art/vm_bone.png", 44.0, Vector2(x, FLOOR - 250.0)), "kind": "bone"})
+		else:
+			var hurdle := randf() < 0.5
+			_things.append({"node": _picture("res://art/%s.png" % ("vm_hurdle" if hurdle else "vm_vacuum"), 92.0 if hurdle else 70.0,
+					Vector2(x, FLOOR - 6.0 if hurdle else FLOOR + 6.0)), "kind": "block"})
+			if randf() < 0.6:
+				_things.append({"node": _picture("res://art/vm_bone.png", 44.0, Vector2(x, FLOOR - 170.0)), "kind": "bone"})
+		_next = lerpf(1.0, 0.6, pace) * randf_range(0.85, 1.3)
+	var me := Rect2(_me.position + _me.size * Vector2(0.25, 0.2), _me.size * Vector2(0.5, 0.7))
 	for n in range(_things.size() - 1, -1, -1):
 		var thing: Dictionary = _things[n]
 		var node: Control = thing["node"]
@@ -561,11 +717,17 @@ func _run_tick(delta: float, pace: float, pressed_left: bool, pressed_right: boo
 			continue
 		if not me.intersects(Rect2(node.position + node.size * 0.18, node.size * 0.64)):
 			continue
+		if thing["kind"] == "down":
+			continue
 		if thing["kind"] == "bone":
 			_state["got"] = int(_state["got"]) + 1
 			_star(node.position)
 		else:
 			_strike("OOF!")
+			for other in _things:                           # the other half of a stack is knocked over with it: one stumble, not two
+				if other["kind"] == "block" and absf(other["node"].position.x - node.position.x) < 60.0:
+					other["kind"] = "down"
+					other["node"].modulate.a = 0.35
 		_gone(n)
 	_count.text = "%s   %s" % [_commas(_score), "X".repeat(_strikes)]
 	if _strikes >= 3:

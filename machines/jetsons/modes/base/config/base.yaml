@@ -102,17 +102,17 @@ mode_settings:
     lit_by: jane_complete
     shot: saucer
     light: l_saucer_arrow
-    # Four video modes. The one for the running episode's character plays; with none, any of them.
+    # Four video modes, played in turn from a shuffled playlist: never the one played last time.
     video:
       lanes: 3
       star: 250000
       finish: 3000000
       longest: 34
       games:
-        - {id: rush, name: RUSH HOUR, who: george, for: [george]}
-        - {id: shop, music: music_video_shop, name: SHOPPING SPREE, who: jane, for: [jane, judy]}
-        - {id: shoot, music: music_video_shoot, name: TARGET PRACTICE, who: elroy, for: [elroy, orbitty]}
-        - {id: run, music: music_video_run, name: WALKIES, who: astro, for: [astro, rosie]}
+        - {id: rush, name: RUSH HOUR, who: george}
+        - {id: shop, music: music_video_shop, name: SHOPPING SPREE, who: jane}
+        - {id: shoot, music: music_video_shoot, name: TARGET PRACTICE, who: elroy}
+        - {id: run, music: music_video_run, name: WALKIES, who: astro}
     awards:
       - {kind: video, weight: 4, name: VIDEO MODE, line: PUT THE BALL DOWN AND PICK UP THE FLIPPERS}
       - {kind: letter, weight: 4, name: A FREE LETTER, line: GEORGE WILL NEVER NOTICE}

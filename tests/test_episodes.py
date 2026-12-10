@@ -1117,7 +1117,7 @@ class TestLanesMysteryAndVideo(EpisodeCase):
         self.hit_switch_and_run("s_saucer", 6)
         self.assertEqual(1, self.player["video_on"])
         self.assertEqual(1, self.machine.ball_devices["bd_saucer"].balls)       # the ball waits in the saucer
-        self.assertEqual("shop", self.player["video_game"])                    # Jane's episode is on: hers
+        self.assertIn(self.player["video_game"], ("rush", "shop", "shoot", "run"))
         self.assertEqual(1, self.player["video_lane"])
         self.tap("s_flipper_left", 0.1)
         self.assertEqual(0, self.player["video_lane"])
@@ -1149,6 +1149,25 @@ class TestLanesMysteryAndVideo(EpisodeCase):
         self.advance_time_and_run(40)
         self.assertEqual(0, self.player["video_on"])
         self.assertEqual(0, self.machine.ball_devices["bd_saucer"].balls)
+
+
+class TestVideoPlaylist(EpisodeCase):
+    def test_every_game_comes_up_before_any_repeats_and_never_twice_running(self):
+        self.begin(1)
+        mystery = self.machine.modes["base"].mystery
+        played = [mystery._video_game()["id"] for _ in range(40)]
+        for n in range(0, 40, 4):
+            self.assertEqual({"rush", "shop", "shoot", "run"}, set(played[n:n + 4]))
+        for one, next_one in zip(played, played[1:]):
+            self.assertNotEqual(one, next_one)
+
+    def test_one_tried_from_the_console_is_not_played_again_next(self):
+        self.begin(1)
+        mystery = self.machine.modes["base"].mystery
+        for _ in range(12):
+            self.machine._pincore_video_deck = []
+            tried = mystery._video_game("shoot")["id"]
+            self.assertNotEqual(tried, mystery._video_game()["id"])
 
 
 class TestMysteryGivesWayToAMultiball(EpisodeCase):

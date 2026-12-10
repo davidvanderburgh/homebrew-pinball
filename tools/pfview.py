@@ -41,6 +41,7 @@ PAPER, GRID, GRID_MAJOR = (16, 16, 16), (22, 23, 25), (31, 33, 36)
 EDGE, INK, DIM, FAINT = (139, 145, 150), (233, 234, 231), (139, 145, 150), (70, 76, 83)
 CORAL, YELLOW, STEEL = (240, 112, 95), (126, 203, 255), (210, 214, 218)
 AMBER, FIRE, FILL, HOLE, KEY_DIM = (232, 163, 61), (236, 72, 200), (27, 30, 34), (6, 6, 6), (62, 104, 134)
+COIL, COIL_HOT, COIL_EDGE = (255, 64, 64), (255, 0, 192), (255, 128, 255)      # a coil: a red square, magenta while it fires
 RING, MADE = (42, 140, 255), (0, 200, 83)      # a switch: a blue ring, with a green dot while it is made
 FAST, SLOW = 300.0, 170.0           # map units a second: a shot, and a ball rolling back to a flipper
 
@@ -101,6 +102,22 @@ class Field:
         self.shaking = 0            # until when the shaker motor runs
         self.log = devconsole.Log() # everything the game says, for the dev console
         self.static = self._static()
+        # Coils. MPF does not report a coil firing, so each is shown firing with what makes it fire:
+        # a slingshot's, pop bumper's or flipper's own switch, a ball device ejecting, the shaker running.
+        devices = YAML(typ="safe").load((ROOT / "machines" / game / "config" / "devices.yaml").read_text()) or {}
+        self.coil_names = {name: (spec or {}).get("label", name) for name, spec in (devices.get("coils") or {}).items()}
+        self.coil_shakes = {name for name, spec in (devices.get("coils") or {}).items() if "shaker" in str((spec or {}).get("tags", ""))}
+        self.coil_pulse, self.coil_hold, self.coil_event = {}, {}, {}      # switch: coils pulsed on closing; switch: coils on while closed; event: coil
+        for spec in (devices.get("autofire_coils") or {}).values():
+            self.coil_pulse.setdefault(spec["switch"], []).append(spec["coil"])
+        for spec in (devices.get("flippers") or {}).values():
+            self.coil_pulse.setdefault(spec["activation_switch"], []).append(spec["main_coil"])
+            if spec.get("hold_coil"):
+                self.coil_hold.setdefault(spec["activation_switch"], []).append(spec["hold_coil"])
+        for name, spec in (devices.get("ball_devices") or {}).items():
+            if spec.get("eject_coil"):
+                self.coil_event["balldevice_%s_ball_eject_attempt" % name] = spec["eject_coil"]
+        self.fired = {}             # coil: when it last fired
         self._glows = {}            # pixel radius: the soft round mask a lit lamp's glow is pasted through
         self._washed = (None, None) # the general lighting as it was last drawn, and the picture with it on
 
@@ -128,6 +145,9 @@ class Field:
         self.switches[name] = on
         if bool(was) != bool(on):
             self.log.add("switch", name, "closed" if on else "open")
+            if on:
+                for coil in self.coil_pulse.get(name, ()):
+                    self.fired[coil] = time.monotonic()
         spot = (self.map.get("switches") or {}).get(name)
         if not spot:
             return
@@ -158,6 +178,16 @@ class Field:
                     self.go(kick, FAST, "rest")
                 else:
                     self.rest()
+
+    def event(self, name):
+        """A game event: a ball device ejecting fires its coil."""
+        if name in self.coil_event:
+            self.fired[self.coil_event[name]] = time.monotonic()
+
+    def firing(self, coil, now):
+        if now - self.fired.get(coil, 0) < 0.25 or (coil in self.coil_shakes and now < self.shaking):
+            return True
+        return any(self.switches.get(switch, 0) for switch, coils in self.coil_hold.items() if coil in coils)
 
     def go(self, points, speed, then=None):
         """Run the ball along these points; `then` is what follows: rest (roll to a flipper), gone, or nothing."""
@@ -547,6 +577,10 @@ class Field:
                 self.circle(d, at, 0.8, fill=MADE)
             if made and (spot.get("holds") or spot.get("by") in ("drain", "lane")):      # a ball sits on it
                 self.circle(d, (at[0] + 2.6, at[1] - 2.2), 1.5, fill=STEEL, outline=PAPER)
+        for name, spot in (m.get("coils") or {}).items():      # coils, as the Spike 2 playfield draws them
+            x, y = self.xy(spot["at"])
+            h, hot = self.u(1.4), self.firing(name, now)
+            d.rectangle((x - h, y - h, x + h, y + h), fill=COIL_HOT if hot else None, outline=COIL_EDGE if hot else COIL, width=int((2.0 if hot else 1.4) * S))
         for side, flip in m["flippers"].items():
             up = self.switches.get("s_flipper_" + side, 0) or now - self.flipped.get(side, 0) < 0.18
             self.flipper(d, flip, side, up)
@@ -612,6 +646,8 @@ async def game_link(reader, writer, field):
         elif command == "goodbye":
             break
         else:
+            if command == "monitored_event":
+                field.event(params.get("event_name", ""))
             devconsole.heard(field.log, command, params)
     field.log.send = None
     field.note = "game ended"

@@ -161,6 +161,8 @@ def layout(field, game):
     return {"game": game, "title": "The %s: virtual playfield" % game.title(), "rows": rows, "switches": switches,
             "trough": list(range(1, len(trough) + 1)), "door": door["keys"] if door else "",
             "door_switch": door["name"] if door else "", "keys": board,
+            "coils": [{"name": name, "at": spot["at"], "label": field.coil_names.get(name, name)}
+                      for name, spot in (field.map.get("coils") or {}).items()],
             "version": version()}
 
 
@@ -531,18 +533,18 @@ function build() {
 })();
 
 // ---- the playfield: a switch is pressed where it is drawn ---------------------
-function nearest(e) {
+function nearest(e, among) {
   const r = $("pf").getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 540 - 20) / 500 * 100, y = ((e.clientY - r.top) / r.height * 1080 - 20) / 1040 * 200;
   let best = null, gap = 5;
-  for (const s of L.switches) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < gap) { gap = d; best = s; } }
+  for (const s of among || L.switches) { const d = Math.hypot(s.at[0] - x, s.at[1] - y); if (d < gap) { gap = d; best = s; } }
   return best;
 }
 $("pf").addEventListener("pointerdown", e => { if (e.button !== 0) return; const s = nearest(e); if (!s) return;
   if (stays(s)) sw(s.name, "on"); else holdWith($("pf"), e, () => sw(s.name, "on"), () => sw(s.name, "off")); });
-$("pf").addEventListener("pointermove", e => { const s = nearest(e), tip = $("tip");
+$("pf").addEventListener("pointermove", e => { const s = nearest(e), c = s ? null : nearest(e, L.coils || []), tip = $("tip");
   $("pf").style.cursor = s ? "pointer" : "default";
-  if (!s) { tip.hidden = true; return; }
-  tip.textContent = s.label + "\n" + s.name + (s.keys ? "   key " + s.keys : "");
+  if (!s && !c) { tip.hidden = true; return; }
+  tip.textContent = s ? s.label + "\n" + s.name + (s.keys ? "   key " + s.keys : "") : c.label + "\n" + c.name + "   coil";
   tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + "px"; tip.style.top = (e.clientY + 16) + "px"; });
 $("pf").addEventListener("pointerleave", () => { $("tip").hidden = true; });
 

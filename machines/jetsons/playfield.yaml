@@ -13,6 +13,7 @@
 # switches  `by` is how a ball gets there: a flipper (left / right), fall, bounce, pass (it is on a path and
 #           only blinks), lane, drain. `path` is the path the ball then follows (`back: true` for the other
 #           way along it); `kick` the path it leaves a scoop or saucer by.
+# coils     a red square where each coil is, beside the switch or mechanism it works.
 # mechs     everything else drawn: `kind` picks the symbol.
 
 flippers:
@@ -133,6 +134,24 @@ switches:
 
 # lamps: where, and the short name drawn beside them. `plate` is a name plate, `disc` a large round insert
 # with its name inside, `aim` an arrow at that switch.
+coils:
+  c_pop_left:            {at: [52.2, 48.2]}
+  c_pop_right:           {at: [74.2, 48.2]}
+  c_pop_lower:           {at: [62.7, 59.7]}
+  c_sling_left:          {at: [18.5, 156.5]}
+  c_sling_right:         {at: [81.5, 156.5]}
+  c_flipper_left_main:   {at: [26.5, 171.5]}
+  c_flipper_left_hold:   {at: [26.5, 176]}
+  c_flipper_right_main:  {at: [73.5, 171.5]}
+  c_flipper_right_hold:  {at: [73.5, 176]}
+  c_scoop:               {at: [21.5, 112.5]}
+  c_saucer:              {at: [87.5, 59.5]}
+  c_up_post:             {at: [86.5, 27.5]}
+  c_trough_load:         {at: [38, 197]}
+  c_plunger:             {at: [97.2, 180]}
+  c_shaker:              {at: [69.5, 196.5]}
+  c_knocker:             {at: [6, 190]}
+
 lights:
   # the feature matrix between the slingshots, printed under the clearcoat: seven name plates round three
   # round inserts (Jet Screamer in the middle, the two multiballs under it)

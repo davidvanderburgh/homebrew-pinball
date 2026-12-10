@@ -276,6 +276,28 @@ class TestNetworkAndSystem(ServiceCase):
             power.assert_called_once_with("off")
 
 
+class TestInstallFromAStick(ServiceCase):
+
+    def test_the_row_is_not_there_on_a_pc_started_from_its_own_drive(self):
+        self.go("SYSTEM")
+        self.assertNotIn("INSTALL ON THIS PC'S OWN DRIVE", [r[0] for r in self.said["rows"]])
+
+    def test_started_from_a_stick_it_asks_then_copies(self):
+        os.environ["PINBALL_FAKE_STICK"] = "1"
+        self.addCleanup(os.environ.pop, "PINBALL_FAKE_STICK", None)
+        self.go("SYSTEM")
+        self.assertEqual("INSTALL ON THIS PC'S OWN DRIVE", self.said["rows"][0][0])
+        with patch.object(core()[1], "install", wraps=core()[1].install) as install:
+            self.green()
+            self.assertIn("THIS ERASES /dev/nvme0n1 476.9G", self.said["text"])
+            self.red()
+            install.assert_not_called()
+            self.green()
+            self.green()
+            install.assert_called_once()
+        self.assertIn("PULL THE USB STICK OUT", self.said["text"])
+
+
 class TestNmcli(ServiceCase):
 
     def test_a_colon_inside_a_network_name_is_kept(self):

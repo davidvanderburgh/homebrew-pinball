@@ -10,7 +10,8 @@
 #     game up to date (or starts what is here when there is no network), then shows it through cage,
 #     a compositor that does one thing: one program, full-screen. If the game ends it starts again;
 #   - the FAST boards' serial ports are open to that user, sound goes through PipeWire, the screen
-#     never blanks, and the PC's power button shuts down cleanly.
+#     never blanks, and the PC's power button shuts down cleanly;
+#   - the game's service menu may join a Wi-Fi network and restart or shut down the PC.
 # Safe to run again: it only brings each piece to the state written here. Run it again when David
 # says the machine setup changed (sudo bash /opt/jetsons/app/tools/install/machine.sh).
 #
@@ -35,7 +36,8 @@ apt-get update -q
 # cage and Xwayland put Godot on the screen; Mesa draws; PipeWire plays the sound; the rest are the
 # libraries Godot opens as it starts and the tools update.sh uses.
 apt-get install -y -q --no-install-recommends \
-    ca-certificates curl unzip tar sudo \
+    ca-certificates curl unzip tar sudo rsync gdisk dosfstools e2fsprogs \
+    network-manager polkitd \
     cage xwayland dbus-user-session libpam-systemd \
     libgl1 libegl1 libgles2 libgl1-mesa-dri libgbm1 \
     libx11-6 libxcursor1 libxinerama1 libxrandr2 libxi6 libxext6 libxrender1 libxkbcommon0 \
@@ -77,6 +79,30 @@ exec bash /opt/jetsons/app/tools/install/ctl.sh "$@"
 EOF
 chmod +x /usr/local/bin/jetsons
 
+# The one command the game may run as root: copying a system that was started from a USB stick onto
+# the PC's own drive. A root-owned copy, so the game's user cannot change what runs.
+if [ -f "$HERE/install_to_disk.sh" ]; then
+    install -m 755 -o root -g root "$HERE/install_to_disk.sh" /usr/local/sbin/jetsons-install
+else
+    curl -fsSL -o /usr/local/sbin/jetsons-install "https://raw.githubusercontent.com/$REPO/main/tools/install/install_to_disk.sh"
+    chmod 755 /usr/local/sbin/jetsons-install
+fi
+echo "$USER_NAME ALL=(root) NOPASSWD: /usr/local/sbin/jetsons-install" > /etc/sudoers.d/jetsons
+chmod 440 /etc/sudoers.d/jetsons
+
+# The service menu joins Wi-Fi networks and restarts or shuts down the PC as the game's user.
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/50-jetsons.rules <<'EOF2'
+polkit.addRule(function(action, subject) {
+    if (subject.user == "jetsons" && (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 ||
+            action.id.indexOf("org.freedesktop.login1.power-off") == 0 ||
+            action.id.indexOf("org.freedesktop.login1.reboot") == 0)) {
+        return polkit.Result.YES;
+    }
+});
+EOF2
+systemctl enable NetworkManager.service >/dev/null 2>&1 || true
+
 echo "Opening the FAST boards' serial ports to the game..."
 mkdir -p /etc/udev/rules.d
 cat > /etc/udev/rules.d/60-fast-pinball.rules <<'EOF'
@@ -111,6 +137,8 @@ StandardOutput=tty
 StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
+# with no graphics chip it can use (a virtual PC), draw in software and still come up
+Environment=WLR_RENDERER_ALLOW_SOFTWARE=1
 EnvironmentFile=-/etc/default/jetsons
 ExecStart=$ROOT/start
 Restart=always

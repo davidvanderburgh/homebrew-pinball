@@ -12,6 +12,8 @@ jetsons status            is it running, and which version
 jetsons log               what the last start and the game wrote
 jetsons key               enter the media key for the clips and sounds
 jetsons hardware <mode>   auto (FAST boards when plugged in), real (always) or virtual (never)
+jetsons wifi              list the Wi-Fi networks; "jetsons wifi <name> <password>" joins one
+jetsons install           copy a system started from a USB stick onto this PC's own drive
 jetsons sound             list the sound outputs; "jetsons sound <number>" picks one
 jetsons volume <0-100>    set the volume
 EOF
@@ -49,6 +51,14 @@ case "${1:-}" in
         case "${2:-}" in auto|real|virtual) ;; *) echo "jetsons hardware auto|real|virtual"; exit 1 ;; esac
         echo "JETSONS_HARDWARE=$2" > /etc/default/jetsons
         systemctl restart jetsons ;;
+    wifi)
+        need_root "$@"
+        if [ -n "${2:-}" ]; then
+            if [ -n "${3:-}" ]; then nmcli device wifi connect "$2" password "$3"; else nmcli device wifi connect "$2"; fi
+        else
+            nmcli device wifi list --rescan yes
+        fi ;;
+    install) need_root "$@"; shift; exec /usr/local/sbin/jetsons-install "$@" ;;
     sound)
         need_root "$@"
         if [ -n "${2:-}" ]; then as_game wpctl set-default "$2"; else as_game wpctl status; fi ;;

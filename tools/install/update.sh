@@ -220,6 +220,7 @@ args=("$GAME" --fullscreen)
 
 say "Starting the game ($hardware hardware)."
 export GODOT="$GODOT_BIN"
+export PINBALL_KIOSK=1         # the service menu may update, join Wi-Fi and shut the PC down (core/pincore/system.py)
 PINBALL_VERSION="$(read_state sha)"
 export PINBALL_VERSION
 cd "$APP" || exit 1

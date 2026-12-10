@@ -33,7 +33,8 @@ THE SCREENS
     Audits          MPF's auditor: games and balls, switches, shots, scores
     Tests           switches (live), coils (one pulse at a time), lights (one or all, four colours)
     Network         this PC's address, and joining a Wi-Fi network (pincore.system)
-    System          the version, update and restart, restart or shut down the PC
+    System          the version, update and restart, restart or shut down the PC; started from a USB
+                    stick, also copying the game onto the PC's own drive
 """
 import json
 
@@ -452,6 +453,22 @@ class Network(Items):
 class System(Items):
     title = "SYSTEM"
 
+    def opened(self):
+        self.drive = ""
+        self.menu.background(system.install_target, self._found, self)
+
+    def _found(self, drive):
+        self.drive = drive or ""
+
+    def _install(self):
+        wait = Message(self.menu, "INSTALL", "COPYING THE GAME ONTO THE PC'S OWN DRIVE. THIS TAKES A FEW MINUTES...", busy=True)
+        self.menu.push(wait)
+
+        def copied(answer):
+            self.menu.pop()
+            self.menu.push(Message(self.menu, "INSTALL", (answer or (False, "THE COPY DID NOT FINISH."))[1]))
+        self.menu.background(system.install, copied, wait)
+
     def _ask(self, title, text, action):
         if not (system.kiosk() or system.fake()):
             return lambda: self.menu.push(Message(self.menu, title, ONLY_MACHINE))
@@ -462,7 +479,10 @@ class System(Items):
         self.machine.delay.add(ms=1500, callback=action, name="pincore_service_leave")     # long enough to read
 
     def items(self):
-        return [("VERSION", system.version().upper(), None),
+        stick = [("INSTALL ON THIS PC'S OWN DRIVE", "",
+                  lambda: self.menu.push(Confirm(self.menu, "INSTALL", "THIS ERASES %s AND COPIES THE GAME ONTO IT, "
+                                                 "SO THE PC STARTS WITHOUT THE USB STICK." % self.drive, self._install)))] if self.drive else []
+        return stick + [("VERSION", system.version().upper(), None),
                 ("UPDATE AND RESTART THE GAME", "",
                  self._ask("UPDATE", "THE GAME CLOSES, FETCHES THE NEWEST VERSION AND STARTS AGAIN.",
                            lambda: self._leave("CLOSING THE GAME TO UPDATE...", self.machine.stop))),

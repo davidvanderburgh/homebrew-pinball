@@ -6,6 +6,7 @@ reached through nmcli, and power is systemd's. On any other PC there is nothing 
 
 PINBALL_KIOSK=1         set by the machine PC's starter: closing the game makes the PC start it again, updated
 PINBALL_FAKE_SYSTEM=1   made-up networks and no real commands, for tests and pictures
+PINBALL_FAKE_STICK=1    with that: as if the PC had been started from a USB stick
 """
 import os
 import shutil
@@ -111,6 +112,29 @@ def wifi_join(name, password=""):
     if "Secrets were required" in out or "password" in out.lower() or "802-11-wireless-security" in out:
         return False, "THE PASSWORD WAS NOT ACCEPTED"
     return False, "COULD NOT JOIN " + name.upper()
+
+
+INSTALL = "/usr/local/sbin/jetsons-install"       # tools/install/install_to_disk.sh, put there by machine.sh
+INSTALLED = "DONE. SHUT THE PC DOWN, PULL THE USB STICK OUT AND START IT AGAIN."
+
+
+def install_target():
+    """The PC's own drive, as 'name size model', when this system was started from a USB stick; else ''."""
+    if fake():
+        return "/dev/nvme0n1 476.9G" if os.environ.get("PINBALL_FAKE_STICK") == "1" else ""
+    if not kiosk() or not os.path.exists(INSTALL):
+        return ""
+    code, out = _run(["sudo", "-n", INSTALL, "--list", "--stick-only"], 20)
+    return out.strip().splitlines()[0].upper() if code == 0 and out.strip() else ""
+
+
+def install():
+    """Erase the PC's own drive and copy this system onto it. Returns (it worked, what to tell the operator)."""
+    if fake():
+        return True, INSTALLED
+    code, out = _run(["sudo", "-n", INSTALL, "--yes", "--stick-only"], 3600)
+    last = (out.strip().splitlines() or [""])[-1]
+    return (True, INSTALLED) if code == 0 else (False, "THE COPY DID NOT FINISH: " + last.upper())
 
 
 def power(what):

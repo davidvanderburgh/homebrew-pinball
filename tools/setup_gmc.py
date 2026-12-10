@@ -38,8 +38,7 @@ def fetch():
         out = dest / inside[len("addons/mpf-gmc/"):]
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(pack.read(item))
-    mark.write_text(RELEASE + "
-")
+    mark.write_text(RELEASE + "\n")
     return dest
 
 

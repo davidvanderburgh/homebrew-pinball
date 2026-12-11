@@ -33,7 +33,7 @@ void fragment() {
 	dir.x *= 0.5;
 	vec2 q = abs(uv - vec2(0.5)) * 2.0;
 	float rim = pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25);     // 0 in the middle, 1 along every edge
-	float edge = smoothstep(0.8, 1.0, rim);                // the band round the outside, where it is strongest
+	float edge = smoothstep(0.74, 1.0, rim);                // the band round the outside, where it is strongest
 	float wide = smoothstep(0.35, 1.0, rim);               // and a faint reach in toward the middle
 	// the band swims and turns about the middle; the rest only stirs, so every word stays readable
 	vec2 push = vec2(sin(uv.y * 31.0 + t * 3.1), cos(uv.x * 23.0 - t * 2.6)) * power * (0.0006 + 0.006 * edge);
@@ -53,7 +53,7 @@ void fragment() {
 	float arms = (sin(a * 6.0 + r * 16.0 - t * 4.2) * 0.5 + 0.5) * (sin(a * -4.0 + r * 29.0 + t * 2.4) * 0.5 + 0.5);
 	vec3 hue = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + r * 1.1 - t * 0.22 + a / 6.2832));
 	vec3 glow = mix(tint, hue, 0.5) * (arms * 1.5 + 0.12);
-	col += glow * (edge * 0.9 + wide * wide * 0.1) * power;
+	col += glow * (edge * 1.1 + wide * wide * 0.12) * power;
 	col += mix(tint, vec3(1.0), 0.4) * wave * 1.4;
 	col += vec3(1.0) * kick * 0.12;
 	COLOR = vec4(col, 1.0);
@@ -178,7 +178,7 @@ func _process(delta: float) -> void:
 	# the view itself: a slow sway and a breath while it runs, a jolt on every bang and strike
 	var sway := Vector2(sin(_time * 1.7), cos(_time * 2.3)) * 3.0 * _power
 	var shake := Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _jolt
-	var breath := 1.0 + 0.006 * _power * sin(_time * 2.9)
+	var breath := 1.0 + _power * (0.009 + 0.004 * sin(_time * 2.9))       # a little bigger throughout, so the sway never shows an edge
 	if busy or _jolt > 0.0:
 		_view.scale = _home_scale * breath
 		_view.position = _home + (sway + shake) * _home_scale.x - _view.size * _home_scale * (breath - 1.0) / 2.0

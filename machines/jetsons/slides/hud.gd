@@ -994,7 +994,7 @@ func _combo_read(p: Dictionary) -> void:
 		var last := str(p.get("combo_last", "")).split("|")
 		_ring(_combo, Color(1.0, 0.89, 0.36))
 		_event_all(0.5, Color(1.0, 0.89, 0.36))
-		if last.size() == 3:
+		if last.size() == 3 and not $View/TV/Card.visible:       # a card has the picture: its words are not written over
 			_float("%s  %sX" % [last[0], last[1]], _combo, Color(1.0, 0.89, 0.36), 44)
 	_combos = made
 

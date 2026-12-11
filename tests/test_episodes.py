@@ -1060,6 +1060,7 @@ class TestCombos(EpisodeCase):
             self.tap("s_ramp" if n % 2 == 0 else "s_elroy_loop", 0.3)
         self.assertEqual("SUPER COMBOS|10X FOR 30 SECONDS", self.player["super_last"])
         self.assertTrue(self.machine.modes["base"].supers.running("combos"))
+        self.assertEqual(10, self.player["combo_x"])    # the meter says what the next shot pays now
         self.advance_time_and_run(6)                    # the run is over, but in the super every one pays ten times
         self.assertEqual(0, self.player["combo"])
         self.assertEqual(75000, self.scored("s_ramp"))

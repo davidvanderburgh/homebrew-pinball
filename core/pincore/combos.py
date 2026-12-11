@@ -67,8 +67,8 @@ class Combos:
         mode.add_mode_event_handler("combo_settle", self._settle)
         mode.add_mode_event_handler("episode_won", self._award)
         self._awards = 0                      # episode awards paid since the last shot was settled
-        for event in ("super_started", "super_ended"):
-            mode.add_mode_event_handler(event, self._step_soon)
+        mode.add_mode_event_handler("super_started", self._super_began)
+        mode.add_mode_event_handler("super_ended", self._step_soon)
         self._break()
 
     # ---- what is going on ----
@@ -148,7 +148,7 @@ class Combos:
     # ---- the clock ----
     def _wait(self):
         player = self.mode.player
-        player["combo_x"] = min((player["combo"] or 0) + 1, self.most)
+        player["combo_x"] = max(min((player["combo"] or 0) + 1, self.most), self.mode.supers.times if self._super() else 0)
         player["combo_seconds"] = self.seconds
         player["combo_serial"] = (player["combo_serial"] or 0) + 1
         player["combo_held"] = 0
@@ -171,6 +171,12 @@ class Combos:
         self._step()
 
     # ---- the arrows ----
+    def _super_began(self, **kwargs):
+        if (self.mode.player["combo"] or 0) > 0 and self._super():      # the shot that is waiting is worth more now
+            self._wait()
+        else:
+            self._step()
+
     def _step_soon(self, **kwargs):
         self._step()
 

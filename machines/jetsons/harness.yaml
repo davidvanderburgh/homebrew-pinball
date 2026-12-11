@@ -257,7 +257,7 @@ sections:
     items:
       - "The machine has three beams: trough, trough jam and scoop. Each has an infrared LED and a receiver, on two wire pairs."
       - "<b>Receivers</b> wire like a switch: collector to a numbered input, emitter to G."
-      - "<b>The LEDs</b> are reused too, fed from a 12 V low-current header on the Playfield Interchange Board. No opto emitter board is needed. <b>Each LED needs a resistor in series for 12 V.</b> The Spooky board fed them 5 V through a resistor of its own, and that resistor leaves with the old board. About 1 kilohm, half a watt, gives roughly 10 mA; check the emitter's part number before settling on a value. Without a resistor the LED burns out at once."
+      - "<b>The LEDs</b> are reused too, fed from a 12 V low-current header on the Playfield Interchange Board. No opto emitter board is needed. <b>Each LED needs a resistor in series for 12 V.</b> The Spooky board fed them 5 V through a resistor of its own, and that resistor leaves with the old board. About 1 kilohm, half a watt, gives roughly 10 mA; check the emitter's part number before settling on a value. Without a resistor the LED burns out at once. Feeding them 5 V instead, as the old board did, is fine too: then each resistor is the same value as the one on the Spooky board."
       - "LED pairs: trough blue-red and black-red, jam blue-violet and black-violet, scoop gray-violet and white-violet. Which wire of each pair is the anode is not on Spooky's chart. Find it with a meter's diode test before connecting."
   - title: Coils
     items:
@@ -272,9 +272,10 @@ sections:
       - "<b>Inserts:</b> 38 FAST RGB insert LEDs and 3 more for the J-E-T letters on the back panel, chained with three wires (5 V, ground, data) from the expansion board's LED ports. At most 32 LEDs on one port. Arrows on each LED board show the direction. Spooky's push-in plastic lamp mounts are scrapped: each LED board is fixed straight to the underside of the playfield over its insert."
       - "<b>Suggested chains:</b> port 1 for the cluster between the slingshots and flippers, port 2 for the left side and centre shots, port 3 for the right side, port 4 for general illumination and the two flashers."
       - "<b>Wire each chain along the shortest path and write down the order.</b> We put the order into the game's config afterwards; nothing has to match a plan."
-      - "<b>General illumination:</b> today it is two strings of 5 V LEDs. The simple start is to leave them wired and feed them from a 12 V to 5 V converter, always on. The better finish is RGB: FAST GI LEDs on port 4. Ten came in the bundle; count the GI lamps on the playfield."
+      - "<b>General illumination:</b> today it is two strings of 5 V LEDs. The simple start is to leave them wired and feed them from a 12 V to 5 V converter, always on. The better finish, and the one David is hoping for, is RGB: FAST GI LEDs on port 4, so the whole playfield can change colour. Ten came in the bundle; count the GI lamps on the playfield."
       - "<b>Flashers</b> (ramp and scoop) are 12 V today. Replace each with two or three RGB LEDs at the end of the port 4 chain."
       - "<b>Cabinet side lighting</b> is 12 V analogue RGB, which no FAST board drives. Leave it unplugged, or later fit an RGB LED strip on one of the Neuron's own four LED ports."
+      - "<b>Backbox light strips</b> are being replaced. David asked for a strip the game can set LED by LED: a 5 V strip with a data wire (WS2812B type), on a spare LED port, so the backbox follows the playfield's colours. Check with FAST that the port drives that strip, and how many LEDs it allows. A long strip takes its 5 V from the supply side through its own fused wire, not from the port, with the grounds joined. If that is too much work, a plain strip on constant power is fine."
       - "<b>Start button lamp:</b> at the button, the white wire stays on one lamp lug and goes to L0. Move the other lamp lug off the black ground wire and onto 5 V (pin 10), using the gray-red wire if it reaches the button."
   - title: Power, PC, sound and topper
     items:
@@ -317,7 +318,8 @@ buy:
       - ["Resistors, about 1 kilohm, half a watt", 3, "One in series with each reused opto LED on 12 V. Confirm the value against the emitter's part number."]
       - ["Inline fuse holder and fuse", 1, "For the amplifier's wire from the 12 V supply. Size the fuse from the amp brick's label."]
       - ["5 x 20 mm slow-blow fuses, 2 A to 6 A", "a few of each", "For the filter board. FAST gives no values: start low and step up. The old board used 3 A per coil bank."]
-      - ["12 V to 5 V converter, 5 A", "0 or 1", "Only to keep the existing 5 V general illumination."]
+      - ["12 V to 5 V converter, 5 A", "0 or 1", "To keep the existing 5 V general illumination, or to feed a long backbox strip."]
+      - ["5 V RGB strip with a data wire (WS2812B type)", "to fit", "For the backbox, if the game is to run it. Ben's choice of length and LEDs per metre."]
   - group: 'Connectors, 0.156" (TE part numbers from FAST''s shop)'
     rows:
       - ["12-position housing, 1-770849-2", 3, "The three driver plugs."]

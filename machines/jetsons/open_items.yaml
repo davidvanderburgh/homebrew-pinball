@@ -131,10 +131,10 @@ groups:
         why: The plan showed the opto emitter board, a 12 V supply of 12.5 A, the PC and the amp on their own bricks, and the I/O boards under the playfield. Ben decided otherwise on all four.
         answer: Draft 2 of the wiring plan has the LRS-350-12, the reused optos, the PC and amp on the 12 V supply, the FAST boards in the cabinet, the knocker, the shaker, the LCD panel and the topper servo board.
       - who: Ben
-        state: open
+        state: waiting
         what: A resistor for each reused opto LED
-        why: The old board fed the three opto LEDs 5 V through its own resistors. On FAST's 12 V with no resistor an LED burns out at once.
-        next: Find the part number of the opto LEDs, or read the resistor value on the old board. The wiring plan suggests about 1 kilohm, half a watt, until that is known.
+        why: The old board fed the three opto LEDs 5 V through its own resistors. Those resistors leave with the old board, so each LED needs a new one, on 5 V or on 12 V. With none, an LED burns out at once.
+        next: Ben will sort it out when he wires them, and may feed them 5 V as the old board did. On 5 V the new resistor is the same value as the one on the old board. On 12 V the wiring plan suggests about 1 kilohm, half a watt.
       - who: Both
         state: open
         what: The order of the LEDs along each chain
@@ -151,15 +151,20 @@ groups:
         why: Ben's idea. It is the best known line in the show and the game did not use it.
         answer: Astro says it when a ball goes down an outlane during either of his episodes. Two takes from the show, played in turn.
       - who: Ben
-        state: waiting
+        state: done
         what: The sounds left over in Spooky's original game files
-        why: Ben found many unused sound files in the original Spooky package. David's copy of the stock code has 102 sound files, listed in the repo. The game uses its music and some effects. Only 6 of the 102 are speech.
-        next: Ben says how many sound files his package has. If it is more than 102, he copies the rest somewhere David can reach.
+        why: Ben remembered sound files in the original Spooky package that the old game never played.
+        answer: Ben checked and his package is the same as David's, so nothing is missing. Every sound in it is listed in the repo. Nearly all of it is music and short effects, with only a handful of spoken clips. The new game uses 37 of the files.
       - who: Both
         state: waiting
         what: General lighting, keep the old 5 V strings or go RGB now
         why: The game tints the general lighting by episode and pulses it during a super, which only shows with RGB.
-        next: Leaning to RGB. Ben will judge the FAST LEDs when they arrive, then decide where to buy the rest.
+        next: RGB, if it is not too much work. David asked for it so the whole playfield can change colour. Ben will judge the FAST LEDs when they arrive, then decide where to buy the rest.
+      - who: Ben
+        state: waiting
+        what: The backbox light strips, always on or run by the game
+        why: Ben has to replace them anyway. Always on is one wire to power. Run by the game means a strip with a data wire, so each LED can be set on its own.
+        next: David asked for LEDs the game can set one by one, unless it is too much work. Ben picks the strip and says how many LEDs it has. David then adds them to the game.
       - who: Both
         state: open
         what: Play it and tune the numbers

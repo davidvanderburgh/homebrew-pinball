@@ -299,7 +299,6 @@ sections:
   - title: To check on the machine first
     items:
       - "Which place in the trough each sensor reads. It holds three balls, on one opto and two reed switches."
-      - "What the right saucer on Spooky's chart really is. Ben found a stand-up target at the end of a tunnel there: which switch it is on, and whether the kick-out coil exists."
       - "Where the old board is mounted. If it is in the backbox, the playfield harness is far longer than it needs to be for boards under the playfield; shorten or coil it."
       - "Each coil wire's colour against the diagrams, by following it to its coil. The two sources for the orange bank disagree by one position."
       - "How the insert lamps are mounted, so we know whether FAST's insert LED boards fit the same holes."

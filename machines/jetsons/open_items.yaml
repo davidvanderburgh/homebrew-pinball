@@ -74,11 +74,11 @@ groups:
         what: Do the ramp, the two spinners and the scoop have switches of their own?
         why: Spooky's switch chart lists none for the ramp or the spinners. The new game scores all of them, and combos need the ramp, so any that are missing need a switch fitted.
         answer: Yes. Ben checked that the orbits, the ramp, the spinners and the scoop each have a switch of their own.
-      - who: Both
-        state: waiting
+      - who: Ben
+        state: done
         what: The right saucer, a hole that holds the ball or a stand-up target?
-        why: Ben found that the shot is a target at the end of a tunnel under a plastic. The ball bounces back out. The game was written as if the ball stops there, so it holds the ball for the mystery and the video mode, and starts the multiball from it.
-        next: David asked Ben whether anything holds the ball there. In a video of the original game a post seems to keep it at the C shot. Ben looks again and says what stops the ball, whether the kick-out coil on Spooky's chart (coil 19) is there, and which switch the target is on. The game stays as it is until then.
+        why: Ben first saw a target at the end of a tunnel there. The game holds the ball at that shot for the mystery and the video mode, and starts a multiball from it.
+        answer: It is a saucer. The stand-up target is a dummy that only stops the ball, the switch is in the saucer, and the kick-out coil is there under the playfield. The game is right as it is.
       - who: Ben
         state: open
         what: The wire colour on each coil of the first coil plug

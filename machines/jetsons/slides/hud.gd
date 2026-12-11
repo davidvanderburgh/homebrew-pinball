@@ -86,6 +86,13 @@ var _combo_serial := -1         # which run of the clock the bar is showing
 var _combo_left := 0.0          # seconds of it left
 var _combo_seconds := 5.0
 var _combos := ""               # "player:combos made" when last looked
+const JET := Color(0.3, 0.82, 1.0)      # the J-E-T letters' own blue
+var _jet_row: Control = null    # the left panel's J-E-T letters and the bonus multiplier
+var _jet_letters: Array = []
+var _jet_lit := [false, false, false]
+var _bonus_label: Label = null
+var _bonus_x := 1               # the bonus multiplier when last looked
+var _jet_sets := ""             # "player:J-E-T sets made" when last looked
 
 
 func _ready() -> void:
@@ -334,6 +341,8 @@ func _read() -> void:
 		hint.add_theme_font_size_override("font_size", hint_size)
 	$View/George/Hint.visible = skill_on
 	_times_label.visible = not skill_on
+	_jet_row.visible = not skill_on
+	_jet(p)
 	_locks_and_extra(p)
 	var skills := "%d:%d" % [_up, int(p.get("skill_count", 0))]
 	if _skills != "" and skills != _skills and skills.get_slice(":", 0) == _skills.get_slice(":", 0):
@@ -407,6 +416,99 @@ func _celebrate() -> void:
 		jump.parallel().tween_property(tv, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	var seat: Control = $View/Bar.get_node("P%d" % _up)
 	_pop(seat, 1.15, 0.8)
+
+
+## J-E-T, the three top lanes. The left panel shows the letters made so far and the bonus multiplier. All
+## three made: the letters slam onto the television one after another, the new multiplier lands under them,
+## and they fly off to the panel's own line, which jumps.
+func _jet(p: Dictionary) -> void:
+	var lit := str(p.get("top_lanes_lit", "0,0,0")).split(",")
+	for n in range(3):
+		var on: bool = n < lit.size() and lit[n] == "1"
+		var letter: Label = _jet_letters[n]
+		letter.add_theme_color_override("font_color", JET if on else BUTTON_OFF)
+		if on and not _jet_lit[n] and _jet_sets != "":
+			_pop(letter, 1.7, 0.5)
+			_ring(letter, JET)
+		_jet_lit[n] = on
+	var x := clampi(int(p.get("bonus_x", 1)), 1, 6)
+	_bonus_label.text = "BONUS  %dX" % x
+	_bonus_label.add_theme_color_override("font_color", GLASS_UP if x > 1 else DIM_TEXT)
+	var sets := "%d:%d" % [_up, int(p.get("top_lanes_sets", 0))]
+	var same: bool = _jet_sets != "" and sets.get_slice(":", 0) == _jet_sets.get_slice(":", 0)
+	if same and sets != _jet_sets and not _tilted and not _intro:
+		_jet_show(x)
+	elif same and x > _bonus_x:                      # raised some other way: the line jumps
+		_pop(_bonus_label, 1.3, 0.5)
+		_float("+%dX" % (x - _bonus_x), _bonus_label, GLASS_UP, 40)
+	_jet_sets = sets
+	_bonus_x = x
+
+
+func _jet_show(x: int) -> void:
+	var tv: Control = $View/TV
+	var middle: Vector2 = tv.global_position - $View.global_position + tv.size / 2.0
+	var home: Vector2 = _bonus_label.global_position - $View.global_position + _bonus_label.size / 2.0
+	var font: Font = $View/Worth/Main.get_theme_font("font")
+	_warp.pulse(JET, 1.8)
+	_event_all(1.6, JET)
+	var show := create_tween().set_parallel(true)
+	for n in range(3):
+		var letter := Label.new()
+		letter.text = "JET"[n]
+		letter.add_theme_font_override("font", font)
+		letter.add_theme_font_size_override("font_size", 300)
+		letter.add_theme_color_override("font_color", JET)
+		letter.add_theme_color_override("font_outline_color", NAVY)
+		letter.add_theme_constant_override("outline_size", 34)
+		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		letter.size = Vector2(280, 340)
+		letter.pivot_offset = letter.size / 2.0
+		letter.position = middle + Vector2(270.0 * (n - 1), -90.0) - letter.size / 2.0
+		letter.z_index = 45
+		letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		letter.scale = Vector2.ONE * 5.0
+		letter.rotation = 0.5 * (n - 1)
+		letter.modulate.a = 0.0
+		$View.add_child(letter)
+		var at := 0.16 * n
+		show.tween_property(letter, "modulate:a", 1.0, 0.1).set_delay(at)             # each slams down in turn
+		show.tween_property(letter, "scale", Vector2.ONE, 0.28).set_delay(at).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		show.tween_property(letter, "rotation", 0.0, 0.28).set_delay(at)
+		show.tween_callback(func() -> void:
+			_ring(letter, JET)
+			_ring(letter, CREAM)).set_delay(at + 0.24)
+		show.tween_property(letter, "position:y", letter.position.y - 26.0, 0.18).set_delay(0.8 + 0.07 * n).set_trans(Tween.TRANS_SINE)     # a little wave
+		show.tween_property(letter, "position:y", letter.position.y, 0.4).set_delay(0.98 + 0.07 * n).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		var away := 1.9 + 0.08 * n                                                     # then off to the panel's line
+		show.tween_property(letter, "position", home - letter.size / 2.0, 0.42).set_delay(away).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		show.tween_property(letter, "scale", Vector2.ONE * 0.1, 0.42).set_delay(away).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		show.tween_property(letter, "rotation", TAU, 0.42).set_delay(away)
+		show.tween_callback(letter.queue_free).set_delay(away + 0.43)
+	var words := Label.new()
+	words.text = "BONUS  %dX" % x
+	words.add_theme_font_override("font", font)
+	words.add_theme_font_size_override("font_size", 130)
+	words.add_theme_color_override("font_color", GLASS_UP)
+	words.add_theme_color_override("font_outline_color", NAVY)
+	words.add_theme_constant_override("outline_size", 22)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.size = Vector2(1000, 170)
+	words.pivot_offset = words.size / 2.0
+	words.position = middle + Vector2(0.0, 150.0) - words.size / 2.0
+	words.z_index = 45
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.scale = Vector2.ZERO
+	$View.add_child(words)
+	show.tween_property(words, "scale", Vector2.ONE, 0.6).set_delay(0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	show.tween_property(words, "modulate:a", 0.0, 0.3).set_delay(1.9)
+	show.tween_callback(words.queue_free).set_delay(2.25)
+	show.tween_callback(func() -> void:
+		_pop(_bonus_label, 1.6, 0.7)
+		_ring(_bonus_label, GLASS_UP)
+		_event("George", 0.8, GLASS_UP)).set_delay(2.4)
 
 
 ## A co-op game says so: a gold sign over the television, with the whole table's score.
@@ -733,7 +835,32 @@ func _panel() -> void:
 	hint.position = Vector2(INSET, 214.0)
 	hint.size = Vector2(WIDE, 62.0)
 	var font := hint.get_theme_font("font")
-	_times_label = _line(george, font, 34, GLASS_UP, 220.0, 50.0)
+	_times_label = _line(george, font, 28, GLASS_UP, 208.0, 38.0)
+	_jet_row = Control.new()                              # J E T, and what they have made the bonus
+	_jet_row.position = Vector2(INSET, 247.0)
+	_jet_row.size = Vector2(WIDE, 38.0)
+	george.add_child(_jet_row)
+	for n in range(3):
+		var letter := Label.new()
+		letter.text = "JET"[n]
+		letter.add_theme_font_override("font", font)
+		letter.add_theme_font_size_override("font_size", 30)
+		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		letter.position = Vector2(10.0 + 40.0 * n, 0.0)
+		letter.size = Vector2(36.0, 38.0)
+		letter.pivot_offset = letter.size / 2.0
+		_jet_row.add_child(letter)
+		_jet_letters.append(letter)
+	_bonus_label = Label.new()
+	_bonus_label.add_theme_font_override("font", font)
+	_bonus_label.add_theme_font_size_override("font_size", 28)
+	_bonus_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bonus_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bonus_label.position = Vector2(140.0, 0.0)
+	_bonus_label.size = Vector2(WIDE - 150.0, 38.0)
+	_bonus_label.pivot_offset = _bonus_label.size / 2.0
+	_jet_row.add_child(_bonus_label)
 	_rule(george, 290.0)
 
 	var head := _line(george, font, 26, TEAL, 298.0, 34.0)

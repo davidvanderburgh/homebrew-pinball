@@ -86,6 +86,7 @@ class Lanes:
             fx(self.mode.machine, "lit")
         if all(made):
             made = [0] * self.count
+            self.mode.player[self.var + "_sets"] = (self.mode.player[self.var + "_sets"] or 0) + 1     # for the display
             flash(self.mode.machine, list(self.settings.get("lights", [])), self.settings.get("color", "white"), times=4)
             self.mode.machine.events.post(self.settings.get("complete", "lanes_set_complete"))
         self.mode.player[self.var + "_made"] = made

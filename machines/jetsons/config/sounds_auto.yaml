@@ -104,6 +104,8 @@ sound_player:
   play_fanfare_1: {fanfare_1: {bus: effects}}
   play_bravo_1: {bravo_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_bravo_2: {bravo_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_ruhroh_1: {ruhroh_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
+  play_ruhroh_2: {ruhroh_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_george_1: {george_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_george_2: {george_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_george_3: {george_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
@@ -157,9 +159,6 @@ sound_player:
   play_orbitty_1: {orbitty_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_orbitty_2: {orbitty_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_orbitty_3: {orbitty_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
-  play_orbitty_4: {orbitty_4: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
-  play_orbitty_5: {orbitty_5: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
-  play_orbitty_6: {orbitty_6: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_cheer_1: {cheer_1: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_cheer_2: {cheer_2: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}
   play_cheer_3: {cheer_3: {bus: voice, ducking: {bus: music, attenuation: 0.7, attack: 0.08, release_point: 0.1, release: 0.5}}}

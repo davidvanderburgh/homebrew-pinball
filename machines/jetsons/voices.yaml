@@ -49,6 +49,7 @@ cheer:
   count: 16
 # for a miss, a drain or a stage lost
 groan:
+  sour: true
   match: "^(oh,? no|uh[- ]oh|oh,? dear|help|ouch|yikes|whoa|oh,? brother|good grief|not again)[!., ]*$"
   videos: "S01E|S02E"
   seconds: [0.4, 1.8]

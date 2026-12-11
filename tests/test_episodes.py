@@ -209,6 +209,29 @@ class TestAlwaysInAnEpisode(EpisodeCase):
         self.assertEqual(0, self.player["george_1"])
 
 
+class TestRemarks(EpisodeCase):
+
+    def heard(self):
+        heard = []
+        for name in ("ruhroh_1", "ruhroh_2"):
+            self.machine.events.add_handler("play_" + name, lambda name=name, **kwargs: heard.append(name))
+        return heard
+
+    def test_astro_says_ruh_roh_when_a_ball_goes_down_an_outlane_in_his_episode(self):
+        self.assertIn(self.begin(4), ("walkies", "catchase"))
+        heard = self.heard()
+        self.tap("s_outlane_left", 0.3)
+        self.assertEqual(1, len(heard))
+        self.tap("s_inlane_left", 0.3)                                       # an inlane is no trouble
+        self.assertEqual(1, len(heard))
+
+    def test_nobody_says_it_in_another_episode(self):
+        self.begin(0)
+        heard = self.heard()
+        self.tap("s_outlane_right", 0.3)
+        self.assertEqual([], heard)
+
+
 class TestBonus(EpisodeCase):
 
     def lamp(self, name):

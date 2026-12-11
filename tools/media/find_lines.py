@@ -19,6 +19,13 @@ from ruamel.yaml import YAML
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PAD = (0.15, 0.40)          # seconds kept before and after a line: the transcript's times clip word ends
+# Every voice but one marked `sour: true` is heard on good news (a stage made, a jackpot), so a line that
+# complains, worries, refuses or asks a question is left out of it.
+SOUR = re.compile(r"\?|\b(no|not|never|nobody|nothing|don't|doesn't|didn't|can't|won't|isn't|ain't|aren't|wasn't|shouldn't|couldn't|"
+                  r"wouldn't|late|mistaken|lost|lose|help|sorry|afraid|trouble|terrible|awful|wrong|worry|worried|stop|quit|"
+                  r"fired|hurt|sick|broke|broken|weight|disappear|uh-oh|ruh-roh|whoa|kidding|only|pest|swallowed|told you|hasn't|haven't|grouch|"
+                  r"disgusting|r?ugly|please|called up|kind of|envy|guess|still|anything|inspection|finished|got to go|to your room|hide|warmer|happened|wake up|"
+                  r"thought you|again|has her back|needs|while|ignorant|look out|hurry)\b|\.\.\.$|,$", re.I)
 SURE = -0.55                # how confident the transcriber was (0 is certain); below this a line is left out
 
 
@@ -35,6 +42,8 @@ def candidates(rows, spec):
         if spec.get("videos") and not re.search(spec["videos"], row["video"]):
             continue
         if not want.search(text) or (skip and skip.search(text)):
+            continue
+        if not spec.get("sour") and SOUR.search(text):
             continue
         key = re.sub(r"\W+", " ", text.lower()).strip()
         if key in seen or len(text.split()) > spec.get("words", 9):

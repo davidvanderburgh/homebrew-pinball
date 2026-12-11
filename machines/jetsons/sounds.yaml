@@ -133,63 +133,63 @@ effects:
 voice:
   bravo_1:            {stock: SFX/_FN/NAA.wav}
   bravo_2:            {stock: SFX/_FN/NBD.wav}
+  # Astro's "Ruh-roh", for a ball down an outlane in one of his episodes
+  ruhroh_1:           {show: [S01E14, 119.06, 120.05]}
+  ruhroh_2:           {show: [S01E24, 189.6, 192.37]}
   # --- found by tools/media/find_lines.py: do not edit below, re-run it ---
   george_1:              {show: [S01E01, 40.77, 43.24]}
-  george_2:              {show: [S01E03, 534.6, 536.81]}
-  george_3:              {show: [S01E05, 156.73, 158.14]}
-  george_4:              {show: [S01E09, 362.78, 365.59]}
-  george_5:              {show: [S01E11, 914.58, 917.11]}
-  george_6:              {show: [S01E14, 148.26, 150.43]}
-  george_7:              {show: [S01E16, 1172.33, 1175.46]}
-  george_8:              {show: [S01E19, 429.49, 431.58]}
-  george_9:              {show: [S01E21, 740.41, 742.58]}
-  george_10:             {show: [S01E23, 826.24, 828.35]}
-  jane_1:                {show: [S01E01, 179.43, 182.4]}
-  jane_2:                {show: [S01E02, 919.18, 921.59]}
-  jane_3:                {show: [S01E04, 1114.83, 1117.74]}
-  jane_4:                {show: [S01E07, 1180.47, 1183.66]}
-  jane_5:                {show: [S01E11, 379.6, 382.17]}
-  jane_6:                {show: [S01E14, 103.44, 106.13]}
-  jane_7:                {show: [S01E18, 402.37, 404.16]}
-  jane_8:                {show: [S01E21, 1311.95, 1314.52]}
-  judy_1:                {show: [S01E01, 125.01, 127.02]}
-  judy_2:                {show: [S01E02, 447.31, 450.78]}
-  judy_3:                {show: [S01E02, 621.27, 624.08]}
-  judy_4:                {show: [S01E02, 1462.07, 1464.88]}
+  george_2:              {show: [S01E02, 1430.85, 1432.86]}
+  george_3:              {show: [S01E05, 566.22, 568.69]}
+  george_4:              {show: [S01E10, 174.46, 177.53]}
+  george_5:              {show: [S01E13, 103.32, 106.19]}
+  george_6:              {show: [S01E15, 349.25, 351.64]}
+  george_7:              {show: [S01E18, 389.33, 391.1]}
+  george_8:              {show: [S01E20, 153.69, 156.12]}
+  george_9:              {show: [S01E21, 819.43, 821.42]}
+  george_10:             {show: [S01E24, 179.96, 181.97]}
+  jane_1:                {show: [S01E01, 917.9, 920.79]}
+  jane_2:                {show: [S01E02, 1430.85, 1432.86]}
+  jane_3:                {show: [S01E07, 1180.47, 1183.66]}
+  jane_4:                {show: [S01E10, 1419.2, 1422.61]}
+  jane_5:                {show: [S01E12, 1164.62, 1167.51]}
+  jane_6:                {show: [S01E17, 130.39, 132.52]}
+  jane_7:                {show: [S01E19, 335.74, 338.85]}
+  jane_8:                {show: [S01E23, 262.25, 265.26]}
+  judy_1:                {show: [S01E01, 130.89, 132.14]}
+  judy_2:                {show: [S01E02, 621.27, 624.08]}
+  judy_3:                {show: [S01E02, 1062.53, 1064.18]}
+  judy_4:                {show: [S01E03, 1408.29, 1410.34]}
   judy_5:                {show: [S01E04, 816.83, 818.96]}
-  judy_6:                {show: [S01E08, 1448.99, 1452.38]}
-  judy_7:                {show: [S01E14, 120.54, 123.49]}
-  judy_8:                {show: [S01E21, 1346.97, 1349.36]}
+  judy_6:                {show: [S01E11, 351.94, 355.25]}
+  judy_7:                {show: [S01E16, 1458.09, 1461.36]}
+  judy_8:                {show: [S01E22, 1194.86, 1197.55]}
   elroy_1:               {show: [S01E01, 177.05, 178.34]}
-  elroy_2:               {show: [S01E05, 735.05, 738.24]}
+  elroy_2:               {show: [S01E05, 83.79, 86.48]}
   elroy_3:               {show: [S01E06, 1403.39, 1405.94]}
-  elroy_4:               {show: [S01E07, 839.2, 840.73]}
-  elroy_5:               {show: [S01E09, 307.63, 310.02]}
-  elroy_6:               {show: [S01E13, 453.97, 457.04]}
-  elroy_7:               {show: [S01E13, 1322.4, 1325.43]}
-  elroy_8:               {show: [S01E21, 573.13, 576.1]}
+  elroy_4:               {show: [S01E07, 596.67, 598.04]}
+  elroy_5:               {show: [S01E08, 1338.33, 1341.9]}
+  elroy_6:               {show: [S01E09, 307.63, 310.02]}
+  elroy_7:               {show: [S01E13, 410.48, 412.53]}
+  elroy_8:               {show: [S01E22, 542.35, 543.64]}
   astro_1:               {show: [S01E02, 1071.37, 1073.08]}
-  astro_2:               {show: [S01E05, 439.68, 441.95]}
-  astro_3:               {show: [S01E12, 869.6, 871.97]}
+  astro_2:               {show: [S01E04, 1051.82, 1053.07]}
+  astro_3:               {show: [S01E12, 514.18, 515.85]}
   astro_4:               {show: [S01E15, 85.43, 87.08]}
-  astro_5:               {show: [S01E15, 1401.57, 1404.02]}
-  astro_6:               {show: [S01E19, 926.02, 927.83]}
-  astro_7:               {show: [S01E21, 1240.67, 1241.8]}
-  astro_8:               {show: [S01E24, 191.84, 193.75]}
+  astro_5:               {show: [S01E15, 434.15, 435.74]}
+  astro_6:               {show: [S01E16, 656.43, 657.78]}
+  astro_7:               {show: [S01E21, 564.51, 565.84]}
+  astro_8:               {show: [S01E21, 1258.09, 1259.96]}
   rosie_1:               {show: [S01E01, 566.33, 567.66]}
-  rosie_2:               {show: [S01E11, 1237.29, 1240.76]}
-  rosie_3:               {show: [S02E02, 1245.01, 1247.5]}
-  rosie_4:               {show: [S02E13, 574.93, 577.22]}
-  rosie_5:               {show: [S02E18, 992.31, 995.22]}
-  rosie_6:               {show: [S02E24, 1248.3, 1250.43]}
-  rosie_7:               {show: [S02E33, 578.09, 579.7]}
-  rosie_8:               {show: [S02E38, 85.65, 87.62]}
-  orbitty_1:             {show: [S02E01, 433.96, 435.73]}
-  orbitty_2:             {show: [S02E01, 674.63, 676.62]}
-  orbitty_3:             {show: [S02E16, 87.83, 89.0]}
-  orbitty_4:             {show: [S02E26, 1050.98, 1053.97]}
-  orbitty_5:             {show: [S02E29, 607.9, 611.39]}
-  orbitty_6:             {show: [S02E40, 720.21, 722.98]}
+  rosie_2:               {show: [S01E09, 535.16, 537.13]}
+  rosie_3:               {show: [S02E02, 362.76, 364.33]}
+  rosie_4:               {show: [S02E11, 1165.52, 1168.81]}
+  rosie_5:               {show: [S02E17, 65.27, 68.12]}
+  rosie_6:               {show: [S02E22, 801.79, 803.78]}
+  rosie_7:               {show: [S02E26, 923.49, 925.88]}
+  rosie_8:               {show: [S02E34, 136.22, 139.39]}
+  orbitty_1:             {show: [S02E01, 674.63, 676.62]}
+  orbitty_2:             {show: [S02E26, 1194.04, 1196.37]}
+  orbitty_3:             {show: [S02E40, 720.21, 722.98]}
   cheer_1:               {show: [S01E01, 810.09, 811.24]}
   cheer_2:               {show: [S01E03, 555.17, 556.7]}
   cheer_3:               {show: [S01E04, 493.67, 495.16]}

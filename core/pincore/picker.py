@@ -115,6 +115,10 @@ class Picker(Mode):
     def settings(self):
         return self.config.get("mode_settings", {})
 
+    def _remark(self, remark, **kwargs):
+        if self._running() in remark.get("modes", []):
+            say(self.machine, remark["say"], must=True)
+
     @property
     def episodes(self):
         return self.settings.get("episodes") or []
@@ -197,6 +201,9 @@ class Picker(Mode):
             self.combos = Combos(self, self.settings["combos"])
         if self.settings.get("lanes"):
             self.lanes = Lanes(self, self.settings["lanes"], self._flippers)
+        for remark in self.settings.get("remarks") or []:        # a line for something that happens in certain episodes
+            for event in remark["events"]:
+                self.add_mode_event_handler(event, self._remark, remark=remark)
         if self.settings.get("top_lanes"):
             self.top_lanes = Lanes(self, dict(self.settings["top_lanes"], var="top_lanes"), self._flippers)
         if self.settings.get("mystery"):

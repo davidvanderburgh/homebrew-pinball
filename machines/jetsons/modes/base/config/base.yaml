@@ -112,6 +112,10 @@ mode_settings:
     color: ff8ad1
     score: 3000
     complete: jane_complete
+  # A line said when something happens while one of these episodes is running. Astro says "Ruh-roh" as a ball
+  # goes down an outlane in either of his.
+  remarks:
+    - {events: [s_outlane_left_active, s_outlane_right_active], modes: [walkies, catchase], say: ruhroh}
   # J-E-T over the three top lanes, on the back panel. The flippers move the lit letters along. All three raise
   # the bonus multiplier, then go out.
   top_lanes:

@@ -325,6 +325,13 @@ func _read() -> void:
 	if skill_on:
 		var lane: String = ["LEFT", "MIDDLE", "RIGHT"][clampi(int(p.get("skill_lane", 0)), 0, 2)]
 		$View/George/Hint.text = "SKILL SHOT: THE %s TOP LANE\nFLIPPERS MOVE IT  -  RAMP FOR THE SUPER" % lane
+		var hint: Label = $View/George/Hint              # as big as lets its longer line fit the panel
+		var hint_font := hint.get_theme_font("font")
+		var hint_size := 19
+		for line in hint.text.split("\n"):
+			while hint_size > 12 and hint_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x > WIDE:
+				hint_size -= 1
+		hint.add_theme_font_size_override("font_size", hint_size)
 	$View/George/Hint.visible = skill_on
 	_times_label.visible = not skill_on
 	_locks_and_extra(p)

@@ -63,8 +63,8 @@ and uses this class as its code. Then, for each player:
 In a CHALLENGE game (pincore.challenge) none of that applies: the one mode
 chosen in attract starts by itself, and when it ends nothing follows.
 
-Skill shots (pincore.skill) and the end-of-ball bonus (pincore.bonus) are
-set up here too, from the same mode_settings.
+Skill shots (pincore.skill), the supers (pincore.supers), combos (pincore.combos) and the end-of-ball
+bonus (pincore.bonus) are set up here too, from the same mode_settings.
 """
 import copy
 
@@ -72,6 +72,7 @@ from mpf.core.mode import Mode
 
 from pincore.bonus import listen as bonus_listen
 from pincore.challenge import listen as challenge_listen
+from pincore.combos import Combos
 from pincore.dice import dice
 from pincore.guide import listen as guide_listen
 from pincore.lamps import flash
@@ -192,6 +193,8 @@ class Picker(Mode):
             self.skill = Skill(self, self.settings["skill"], self._flippers)
         if self.settings.get("supers"):
             self.supers = Supers(self, self.settings["supers"])
+        if self.settings.get("combos"):
+            self.combos = Combos(self, self.settings["combos"])
         if self.settings.get("lanes"):
             self.lanes = Lanes(self, self.settings["lanes"], self._flippers)
         if self.settings.get("mystery"):
@@ -272,6 +275,9 @@ class Picker(Mode):
         self.delay.remove("picker_intro")
         for n in range(len(TICKS)):
             self.delay.remove("picker_tick_%d" % n)
+        for part in ("combos", "supers"):                 # their lamps go back to what they were
+            if getattr(self, part, None):
+                getattr(self, part).stop()
         for entry in self.episodes + self.wizards:
             lamp = self.machine.lights.get(entry.get("light") or "")
             if lamp:

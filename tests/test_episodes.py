@@ -943,7 +943,7 @@ class TestSupers(EpisodeCase):
     """Enough spinner turns, pop bumper hits or targets and each is worth ten times as much for a while."""
 
     def supers(self):
-        return {f[0]: tuple(int(v) for v in f[2:]) for f in (e.split("|") for e in self.player["supers"].split(";"))}
+        return {f[0]: tuple(int(v) for v in f[2:5]) for f in (e.split("|") for e in self.player["supers"].split(";"))}
 
     def test_enough_pops_start_super_pops_and_each_then_pays_ten_times(self):
         self.begin(0)
@@ -988,6 +988,98 @@ class TestSupers(EpisodeCase):
         self.advance_time_and_run(1.2)
         self.tap("s_pop_right", 0.1)
         self.assertEqual([1, 2, 3, 4, 1], played)
+
+
+class TestCombos(EpisodeCase):
+    """One flowing shot straight after another pays more, and enough of them start Super Combos."""
+
+    combos = True
+    GOLD = (255, 228, 92)
+
+    def lamp(self, name):
+        return tuple(self.machine.lights[name].get_color())[:3]
+
+    def scored(self, switch, wait=0.3):
+        before = self.player["score"]
+        self.tap(switch, wait)
+        return self.player["score"] - before
+
+    def test_each_shot_of_a_run_pays_one_more_time_over(self):
+        self.begin(0)                                   # The Space Car: the ramp and the loop are not lit, so they pay plain
+        self.assertEqual(7500, self.scored("s_ramp"))
+        self.assertEqual((1, 2), (self.player["combo"], self.player["combo_x"]))
+        self.assertEqual(10000, self.scored("s_elroy_loop"))                  # 5,000 twice
+        self.assertEqual("2 WAY COMBO|2|5000", self.player["combo_last"])
+        self.assertEqual(22500, self.scored("s_ramp"))                        # 7,500 three times
+        self.assertEqual(20000, self.scored("s_elroy_loop"))
+        self.assertEqual(37500, self.scored("s_ramp"))
+        self.assertEqual(25000, self.scored("s_elroy_loop"))                  # five times is the most
+        self.assertEqual((6, 5, 5), (self.player["combo"], self.player["combo_x"], self.player["combo_count"]))
+
+    def test_the_run_ends_when_its_clock_runs_out(self):
+        self.begin(0)
+        self.tap("s_ramp", 0.3)
+        self.advance_time_and_run(5.5)
+        self.assertEqual((0, 0), (self.player["combo"], self.player["combo_x"]))
+        self.assertEqual(5000, self.scored("s_elroy_loop"))
+
+    def test_the_arrows_flash_while_a_combo_is_waiting(self):
+        self.begin(0)
+        self.tap("s_ramp", 0.3)
+        seen = set()
+        for _ in range(8):
+            self.advance_time_and_run(0.05)
+            seen.add(self.lamp("l_elroy_arrow"))
+        self.assertEqual({self.GOLD, (0, 0, 0)}, seen)
+        self.advance_time_and_run(6)
+        seen = set()
+        for _ in range(8):
+            self.advance_time_and_run(0.05)
+            seen.add(self.lamp("l_elroy_arrow"))
+        self.assertEqual({(0, 0, 0)}, seen)
+
+    def test_a_ball_leaving_the_orbit_by_the_other_end_is_not_a_combo(self):
+        self.begin(0)
+        self.tap("s_orbit_left", 1)
+        self.tap("s_orbit_right", 0.3)                  # the same ball, on its way out
+        self.assertEqual(1, self.player["combo"])
+        self.tap("s_ramp", 0.3)
+        self.assertEqual(2, self.player["combo"])
+
+    def test_the_clock_waits_for_the_pop_bumpers(self):
+        self.begin(0)
+        self.tap("s_elroy_loop", 0.3)                   # the loop feeds the top lanes and the pop bumpers
+        for _ in range(6):
+            self.tap("s_pop_left", 1.5)
+        self.assertEqual(1, self.player["combo_held"])
+        self.assertEqual(15000, self.scored("s_ramp"))
+
+    def test_eight_combos_start_super_combos(self):
+        self.begin(0)
+        for n in range(9):
+            self.tap("s_ramp" if n % 2 == 0 else "s_elroy_loop", 0.3)
+        self.assertEqual("SUPER COMBOS|10X FOR 30 SECONDS", self.player["super_last"])
+        self.assertTrue(self.machine.modes["base"].supers.running("combos"))
+        self.advance_time_and_run(6)                    # the run is over, but in the super every one pays ten times
+        self.assertEqual(0, self.player["combo"])
+        self.assertEqual(75000, self.scored("s_ramp"))
+        self.assertNotEqual((0, 0, 0), self.lamp("l_orbit_left_arrow"))       # the arrows chase in every colour
+        tint = {self.lamp("l_gi_left") for _ in range(10) if not self.advance_time_and_run(0.13)}
+        self.assertGreater(len(tint), 3)                # the general lighting pulses
+        self.advance_time_and_run(32)
+        self.assertFalse(self.machine.modes["base"].supers.running())
+        self.assertEqual(1, len({self.lamp("l_gi_left") for _ in range(10) if not self.advance_time_and_run(0.13)}))
+        self.advance_time_and_run(6)
+        self.assertEqual(7500, self.scored("s_ramp"))
+
+    def test_the_award_of_an_episode_won_by_the_shot_is_not_multiplied(self):
+        mode = self.machine.modes[self.begin(0)]
+        self.tap("s_ramp", 0.3)
+        self.tap("s_elroy_loop", 0.3)
+        self.machine.events.add_handler("shot_ramp", lambda **kwargs: mode.win(20000000), priority=500)
+        paid = self.scored("s_ramp")
+        self.assertGreaterEqual(paid, 20000000)
+        self.assertLess(paid, 21000000)
 
 
 class TestTilt(EpisodeCase):

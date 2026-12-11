@@ -78,17 +78,31 @@ mode_settings:
     seconds: 30
     grow: 1.5
     list:
-      - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500,
+      - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500, color: 4dd2ff,
          events: [s_spinner_left_active, s_spinner_right_active]}
-      - {id: pops, name: SUPER POPS, things: POPS, need: 30, worth: 1000,
+      - {id: pops, name: SUPER POPS, things: POPS, need: 30, worth: 1000, color: ff5a4d,
          events: [s_pop_left_active, s_pop_right_active, s_pop_lower_active]}
-      - {id: slings, name: SUPER SLINGS, things: SLINGS, need: 25, worth: 110,
+      - {id: slings, name: SUPER SLINGS, things: SLINGS, need: 25, worth: 110, color: 6cff7a,
          events: [s_sling_left_active, s_sling_right_active]}
+      # counted by combos (below). While it runs every combo shot pays ten times, combo or not.
+      - {id: combos, name: SUPER COMBOS, things: COMBOS, need: 8, worth: 0, color: ffe45c,
+         events: [combo_made]}
     # An orbit shot can spin both spinners. While both are going, every turn is worth three times as much,
     # and thirty times in Super Spinners.
     together:
       - {name: DOUBLE RIP, times: 3, worth: 500, window: 0.35, super: spinners,
          events: {left: s_spinner_left_active, right: s_spinner_right_active}}
+  # Combos (core/pincore/combos.py): one of these shots straight after another. The arrows of all four flash
+  # while the next one would be a combo; it pays 2X, the one after 3X, up to 5X. Not during a multiball.
+  combos:
+    shots: [orbit_left, ramp, loop, orbit_right]
+    seconds: 5
+    most: 5
+    color: ffe45c
+    super: combos
+    # a ball that goes right round the orbit leaves past the other orbit's switch: that is not a second shot
+    through: {orbit_left: orbit_right, orbit_right: orbit_left}
+    through_seconds: 3
   # J-A-N-E on the four bottom lanes (core/pincore/mystery.py). The flippers move the lit letters along, so a
   # ball can be steered to one that is still dark. All four light the mystery.
   lanes:
@@ -121,6 +135,7 @@ mode_settings:
       - {kind: super, weight: 3, id: spinners, name: SUPER SPINNERS, line: SPIN LIKE NOBODY IS WATCHING}
       - {kind: super, weight: 3, id: pops, name: SUPER POPS, line: BOUNCE HOUSE RULES APPLY}
       - {kind: super, weight: 3, id: slings, name: SUPER SLINGS, line: THE WALLS ARE ON YOUR SIDE NOW}
+      - {kind: super, weight: 3, id: combos, name: SUPER COMBOS, line: ONE THING LEADS TO ANOTHER}
       - {kind: clock, weight: 3, seconds: 20, name: 20 MORE SECONDS, line: TIME IS MORE OF A SUGGESTION}
       - {kind: bonus, weight: 3, by: 2, name: BONUS X PLUS 2, line: ACCOUNTING HAS SOME QUESTIONS}
       - {kind: dark, weight: 2, seconds: 20, times: 3, name: LIGHTS OUT, line: 3X IN THE DARK. GOOD LUCK}

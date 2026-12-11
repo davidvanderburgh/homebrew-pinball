@@ -7,7 +7,7 @@ A game's base mode lists them in mode_settings:
       seconds: 30        how long a super runs
       grow: 1.5          how much harder the next one of the same kind is to start
       list:
-        - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500,
+        - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500, color: 4dd2ff,
            events: [s_spinner_left_active, s_spinner_right_active]}
 
       together:          things that pay more while more than one of them is going at once
@@ -18,8 +18,11 @@ A game's base mode lists them in mode_settings:
 rest on top. Hits count toward the next super only while that super is not running. What is counted, what is
 needed and a running super's clock belong to the player and carry over from ball to ball.
 
+While any super runs the general lighting (lamps tagged `gi`) pulses in its `color`, turn about when more
+than one is running.
+
 Player values, for the display:
-    supers          NAME|THINGS|made|need|seconds left;...   one entry a super, in the list's order
+    supers          NAME|THINGS|made|need|seconds left|colour;...   one entry a super, in the list's order
     super_count     how many supers this player has started
     super_last      NAME|what it does, of the newest one
     super_together  "NAME  3X" while things are paying more together, or ""
@@ -28,9 +31,13 @@ The clocks wait while a ball is in the shooter lane or the pop bumpers (pincore.
 Events: super_started and super_ended, with `id` and `name`.
 """
 from pincore.hold import held
-from pincore.lamps import flash
+from pincore.lamps import flash, shade
 from pincore.shaker import shake
 from pincore.voice import fx, say
+
+KEY = "pincore_super"
+GLOW = 130           # ms between steps of the general lighting's pulse
+LEVELS = (1.0, 0.8, 0.5, 0.25, 0.12, 0.25, 0.5, 0.8)
 
 
 class Supers:
@@ -53,9 +60,34 @@ class Supers:
                 mode.add_mode_event_handler(event, self._part, n=n, part=part)
         mode.player["super_together"] = ""
         held(mode.machine)
+        self._beat = 0
         self._show()
         if any(self._get(entry, "left") for entry in self.list):         # one was running when the last ball ended
             mode.delay.reset(name="supers_tick", ms=1000, callback=self._tick)
+            self._glow()
+
+    def running(self, which=None):
+        """Is this super running (by id), or any of them?"""
+        return any(self._get(entry, "left") > 0 for entry in self.list if which in (None, entry["id"]))
+
+    def _glow(self):
+        """The general lighting while a super runs: a pulse in its colour, each running one a pulse in turn."""
+        self.mode.delay.remove("supers_glow")
+        on = [entry for entry in self.list if self._get(entry, "left") > 0]
+        lamps = list(self.mode.machine.lights.items_tagged("gi"))
+        if not on or not lamps:
+            self.stop()
+            return
+        self._beat += 1
+        color = on[(self._beat // len(LEVELS)) % len(on)].get("color", "ffd84d")
+        for n, lamp in enumerate(lamps):                  # the two sides take turns being the bright one
+            level = LEVELS[(self._beat + n * len(LEVELS) // 2) % len(LEVELS)]
+            lamp.color(shade(color, level), fade_ms=GLOW, key=KEY, priority=5000)
+        self.mode.delay.add(name="supers_glow", ms=GLOW, callback=self._glow)
+
+    def stop(self):
+        for lamp in self.mode.machine.lights.items_tagged("gi"):
+            lamp.remove_from_stack_by_key(KEY)
 
     def _get(self, entry, what):
         return self.mode.player["super_%s_%s" % (entry["id"], what)] or 0
@@ -103,6 +135,7 @@ class Supers:
         flash(machine, "insert", "ffd84d", times=4, ms=70)
         shake(machine, 0.6)
         machine.events.post("super_started", id=entry["id"], name=entry["name"])
+        self._glow()
 
     def _tick(self):
         if held(self.mode.machine):           # a ball in the shooter lane or the pop bumpers: the clocks wait
@@ -122,6 +155,6 @@ class Supers:
             self.mode.delay.reset(name="supers_tick", ms=1000, callback=self._tick)
 
     def _show(self):
-        self.mode.player["supers"] = ";".join("%s|%s|%d|%d|%d" % (
+        self.mode.player["supers"] = ";".join("%s|%s|%d|%d|%d|%s" % (
             entry["name"], entry.get("things", entry["name"]), self._get(entry, "made"), self._get(entry, "need"),
-            self._get(entry, "left")) for entry in self.list)
+            self._get(entry, "left"), entry.get("color", "ffd84d")) for entry in self.list)

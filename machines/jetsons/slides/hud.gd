@@ -9,6 +9,8 @@ extends MPFSlide
 ## An award or a new stage takes the television over for a moment (`_card`).
 ## Nothing on it changes without moving: a number rolls up to its new value, words slide out and in, a
 ## button or a lock pops and throws a ring, points float up from what earned them, a loss shakes.
+## A combo waiting to be made puts a meter across the foot of the picture (`_combo_read`), and while a
+## super runs the whole display goes somewhere else (slides/warp.gd).
 ## It reads MPF ten times a second.
 
 const Traffic := preload("res://slides/traffic.gd")
@@ -68,15 +70,30 @@ var _accent := TEAL             # the running episode's colour, or teal between 
 var _together: Label = null     # "DOUBLE RIP  3X" under them
 var _times := 100               # the episode's multiplier, in percent, when last looked
 var _card_tween: Tween
+var _warp: Control = null       # what the display does while a super runs (slides/warp.gd)
+var _super_on := false          # a super is running
+var _super_tint := GLASS_UP     # in this colour
+var _combo: Panel = null        # the combo meter, across the foot of the television's picture
+var _combo_big: Label = null    # "3X NEXT SHOT"
+var _combo_small: Label = null  # "2 WAY COMBO"
+var _combo_bar: ColorRect = null
+var _combo_out: Tween = null    # the meter fading away
+var _combo_serial := -1         # which run of the clock the bar is showing
+var _combo_left := 0.0          # seconds of it left
+var _combo_seconds := 5.0
+var _combos := ""               # "player:combos made" when last looked
 
 
 func _ready() -> void:
 	_panel()
 	_dress()
+	_combo_build()
 	Traffic.new().start($View, [[0.0, 54.0, 0.55], [244.0, 262.0, 0.15], [508.0, 528.0, 0.15], [786.0, 806.0, 0.15]], 22.0, 58.0)       # where sky shows between the panels
 	$View/TV/Clip.show_clip(["idle"])
 	$View/TV/Card.visible = false
 	$View/TV/Menu.visible = false
+	_warp = preload("res://slides/warp.gd").new()
+	_warp.start($View)
 	_seats(1, 1)
 
 
@@ -85,6 +102,7 @@ func _process(delta: float) -> void:
 	_dt = delta
 	_dress_tick(delta)
 	_reel_tick(delta)
+	_combo_tick(delta)
 	_since += delta
 	if _worth_to >= 0:                               # the episode value rolls up to what it is worth now
 		_worth = _roll(_worth, float(_worth_to), delta)
@@ -170,6 +188,9 @@ func _read() -> void:
 	if picking:
 		asking = "picking"                           # the picture is taken: no menu, no bonus under it
 	if p.is_empty():
+		_super_on = false
+		_warp.run(false, [])
+		_combo.visible = false
 		return
 	_up = int(p.get("number", 1))
 	_ball = int(p.get("ball", 1))
@@ -321,6 +342,22 @@ func _read() -> void:
 		news = "MYSTERY IS LIT: THE SAUCER"
 	_strip(str(p.get("supers", "")), news)
 	_mystery(p)
+	_combo_read(p)
+	# a super is running: the whole display goes somewhere else (slides/warp.gd), gentler over a video mode
+	var tints: Array = []
+	for one in str(p.get("supers", "")).split(";", false):
+		var f := one.split("|")
+		if f.size() == 6 and int(f[4]) > 0 and f[5].length() == 6:
+			tints.append(Color.html(f[5]))
+	var going: bool = not tints.is_empty() and not counting and asking == ""
+	if going and not _super_on:                      # it begins: every panel throws a ring
+		for name in ["George", "Now", "Goal", "Worth"]:
+			_ring($View.get_node(name), tints[0])
+		_shake($View/TV)
+	_super_on = going
+	if going:
+		_super_tint = tints[int(_time / 1.6) % tints.size()]
+	_warp.run(going, tints, 0.4 if int(p.get("video_on", 0)) == 1 else 1.0)
 	_coop_sign(int(p.get("coop", 0)) == 1)
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
@@ -644,12 +681,12 @@ func _panel() -> void:
 	_times_label = _line(george, font, 34, GLASS_UP, 220.0, 50.0)
 	_rule(george, 290.0)
 
-	var head := _line(george, font, 26, TEAL, 304.0, 34.0)
+	var head := _line(george, font, 26, TEAL, 298.0, 34.0)
 	head.text = "SUPERS"
-	for n in range(3):
+	for n in range(4):
 		var row := Control.new()
-		row.position = Vector2(INSET, 342.0 + 50.0 * n)
-		row.size = Vector2(WIDE, 46.0)
+		row.position = Vector2(INSET, 332.0 + 43.0 * n)
+		row.size = Vector2(WIDE, 43.0)
 		var title := Label.new()
 		title.add_theme_font_override("font", font)
 		title.add_theme_font_size_override("font_size", 24)
@@ -672,8 +709,8 @@ func _panel() -> void:
 		row.add_child(fill)
 		george.add_child(row)
 		_super_rows.append({"row": row, "name": title, "worth": worth, "fill": fill, "most": 1, "on": false})
-	_together = _line(george, font, 23, Color(1.0, 0.58, 0.2), 494.0, 34.0)
-	_rule(george, 530.0)
+	_together = _line(george, font, 22, Color(1.0, 0.58, 0.2), 503.0, 30.0)
+	_rule(george, 534.0)
 
 	var locks: Control = $View/George/Locks
 	locks.position = Vector2(INSET, 542.0)
@@ -815,6 +852,9 @@ func _dress_tick(delta: float) -> void:
 	for name in _fx:
 		var fx: Dictionary = _fx[name]
 		fx["hot"] = max(0.0, float(fx["hot"]) - delta)
+		if _super_on and float(fx["hot"]) <= 0.0:        # a super is running: the lamps never rest, in its colour
+			fx["hot"] = 0.05
+			fx["color"] = _super_tint
 		var hot: bool = float(fx["hot"]) > 0.0
 		for n in range(2):
 			var lamp: TextureRect = fx["lamps"][n]
@@ -842,8 +882,8 @@ func _strip(state: String, together: String) -> void:
 	for n in range(_super_rows.size()):
 		var row: Dictionary = _super_rows[n]
 		var f := entries[n].split("|") if n < entries.size() else PackedStringArray()
-		row["row"].visible = f.size() == 5
-		if f.size() != 5:
+		row["row"].visible = f.size() >= 5
+		if f.size() < 5:
 			continue
 		var left := int(f[4])
 		var running := left > 0
@@ -857,10 +897,11 @@ func _strip(state: String, together: String) -> void:
 			row["name"].text = f[1]
 			row["worth"].text = "%d / %d" % [int(f[2]), int(f[3])]
 			row["fill"].size.x = WIDE * clampf(int(f[2]) / float(max(1, int(f[3]))), 0.0, 1.0)
-		var color := GLASS_UP if running else CREAM
+		var own := Color.html(f[5]) if f.size() > 5 and f[5].length() == 6 else GLASS_UP
+		var color := own.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 9.0)) if running else CREAM      # a running one shimmers
 		row["name"].add_theme_color_override("font_color", color)
 		row["worth"].add_theme_color_override("font_color", color if running else DIM_TEXT)
-		row["fill"].color = GLASS_UP if running else TEAL
+		row["fill"].color = own if running else TEAL
 		if not running and row["worth"].text != str(row.get("shown", "")) and int(f[2]) > 0:
 			_event("George", 0.25, TEAL)                 # one more counted: the panel's lamps blink
 		row["shown"] = row["worth"].text
@@ -873,6 +914,103 @@ func _strip(state: String, together: String) -> void:
 		if together != "":
 			_together.pivot_offset = _together.size / 2.0
 			_pop(_together, 1.25, 0.4)
+
+
+## Combos (core/pincore/combos.py). A meter across the foot of the television's picture, up while the next
+## shot would be a combo: what that shot will pay, how long the run is so far, and a bar running down with
+## its clock. A combo made jumps the meter and its points float up off it.
+func _combo_build() -> void:
+	var glass: Control = $View/TV/Clip
+	_combo = Panel.new()
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color(0.03, 0.05, 0.18, 0.9)
+	look.set_corner_radius_all(20)
+	look.set_border_width_all(4)
+	look.border_color = Color(1.0, 0.89, 0.36)
+	_combo.add_theme_stylebox_override("panel", look)
+	_combo.size = Vector2(540.0, 92.0)
+	_combo.position = glass.position + Vector2((glass.size.x - 540.0) / 2.0, glass.size.y - 108.0)
+	_combo.pivot_offset = _combo.size / 2.0
+	_combo.visible = false
+	_combo.set_meta("look", look)
+	$View/TV.add_child(_combo)
+	$View/TV.move_child(_combo, $View/TV/Card.get_index())       # over the picture, under every card
+	var font: Font = $View/TV/Card/Top.get_theme_font("font")
+	_combo_big = Label.new()
+	_combo_big.add_theme_font_override("font", font)
+	_combo_big.add_theme_font_size_override("font_size", 46)
+	_combo_big.add_theme_color_override("font_color", Color(1.0, 0.89, 0.36))
+	_combo_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_combo_big.position = Vector2(0.0, 2.0)
+	_combo_big.size = Vector2(540.0, 52.0)
+	_combo_big.pivot_offset = _combo_big.size / 2.0
+	_combo.add_child(_combo_big)
+	_combo_small = Label.new()
+	_combo_small.add_theme_font_override("font", font)
+	_combo_small.add_theme_font_size_override("font_size", 22)
+	_combo_small.add_theme_color_override("font_color", CREAM)
+	_combo_small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_combo_small.position = Vector2(0.0, 50.0)
+	_combo_small.size = Vector2(540.0, 26.0)
+	_combo.add_child(_combo_small)
+	var back := ColorRect.new()
+	back.color = Color(0.12, 0.18, 0.4)
+	back.position = Vector2(24.0, 78.0)
+	back.size = Vector2(492.0, 6.0)
+	_combo.add_child(back)
+	_combo_bar = ColorRect.new()
+	_combo_bar.color = Color(1.0, 0.89, 0.36)
+	_combo_bar.position = back.position
+	_combo_bar.size = back.size
+	_combo.add_child(_combo_bar)
+
+
+func _combo_read(p: Dictionary) -> void:
+	var times := int(p.get("combo_x", 0))
+	var run := int(p.get("combo", 0))
+	var serial := int(p.get("combo_serial", 0))
+	var waiting := times > 1
+	if waiting and serial != _combo_serial:          # the clock started again: a shot of the run was made
+		_combo_seconds = maxf(1.0, float(p.get("combo_seconds", 5.0)))
+		_combo_left = _combo_seconds
+		_combo_big.text = "%dX NEXT SHOT" % times
+		_combo_small.text = "SHOOT ANY FLASHING ARROW" if run < 2 else "%d WAY COMBO  -  KEEP GOING" % run
+		if _combo_out and _combo_out.is_valid():
+			_combo_out.kill()
+		_combo_out = null
+		_combo.visible = true
+		_combo.modulate.a = 1.0
+		_pop(_combo, 1.0 + 0.08 * mini(run, 5), 0.5)
+		_pop(_combo_big, 1.3, 0.4)
+	elif not waiting and _combo.visible and _combo_out == null:        # the run is over: the meter drops away
+		_combo_out = create_tween()
+		_combo_out.tween_property(_combo, "modulate:a", 0.0, 0.3)
+		_combo_out.tween_callback(_combo.hide)
+	_combo_serial = serial if waiting else -1
+	if int(p.get("combo_held", 0)) == 1:             # the game's clock is waiting (the pop bumpers): so does the bar
+		_combo_left = maxf(_combo_left, 0.35)
+	var made := "%d:%d" % [_up, int(p.get("combo_count", 0))]
+	if _combos != "" and made != _combos and made.get_slice(":", 0) == _combos.get_slice(":", 0):
+		var last := str(p.get("combo_last", "")).split("|")
+		_ring(_combo, Color(1.0, 0.89, 0.36))
+		_event_all(0.5, Color(1.0, 0.89, 0.36))
+		if last.size() == 3:
+			_float("%s  %sX" % [last[0], last[1]], _combo, Color(1.0, 0.89, 0.36), 44)
+	_combos = made
+
+
+func _combo_tick(delta: float) -> void:
+	if _combo == null or not _combo.visible:
+		return
+	_combo_left = maxf(0.0, _combo_left - delta)
+	var part := clampf(_combo_left / _combo_seconds, 0.0, 1.0)
+	_combo_bar.size.x = 492.0 * part
+	var late := part < 0.3                           # nearly out: the bar and the border go red and flutter
+	var gold := Color(1.0, 0.89, 0.36)
+	var color := Color(1.0, 0.3, 0.25) if late and int(_time * 10.0) % 2 == 0 else gold
+	_combo_bar.color = color
+	var look: StyleBoxFlat = _combo.get_meta("look")
+	look.border_color = color.lerp(Color.WHITE, 0.3 + 0.3 * sin(_time * 12.0))
 
 
 ## The mystery award: the television spins through what it might be, then lands on what it is. And the video

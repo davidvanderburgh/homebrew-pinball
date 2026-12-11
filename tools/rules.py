@@ -32,6 +32,24 @@ def money(n):
     return format(n, ",")
 
 
+def combos(c, supers):
+    """The combos section, or nothing for a game without them."""
+    if not c:
+        return ""
+    counted = next((s for s in supers["list"] if s["id"] == c.get("super")), None)
+    text = ("<div><h2>Combos</h2><p>Make the %s, then another of them within <b>%g seconds</b>: that is a combo, and it pays "
+            "<b>2X</b>. Keep going and the next pays 3X, then more, up to <b>%dX</b>. While the next shot would be a combo "
+            "the arrows of all of them flash and the television shows what it will pay and how long is left. What is "
+            "multiplied is everything the shot scores and everything it adds to the episode's value, but not the award "
+            "of an episode it happens to win.</p><p>The combo clock waits while a ball is in the shooter lane and for two "
+            "seconds after each pop bumper hit. Combos rest during a multiball.</p>" % (
+                shots(c["shots"]), c.get("seconds", 5), c.get("most", 5)))
+    if counted:
+        text += ("<p><b>%s:</b> every combo counts toward it. While it runs the arrows chase in every colour and every one of "
+                 "those shots pays %dX, combo or not.</p>" % (counted["name"].title(), supers["times"]))
+    return text + "</div>"
+
+
 def shots(names):
     names = list(names)
     if len(names) == len(SHOTS):
@@ -183,8 +201,10 @@ def main(game):
         together=" ".join("<b>%s:</b> with both spinners going at once, each turn is worth %d times as much, and %d times in the super." % (
             e["name"].title(), e["times"], e["times"] * settings["supers"]["times"]) for e in settings["supers"].get("together", [])),
         super_rows=rows([("%s: %d %s" % (s["name"].title(), s["need"], s["things"].lower()),
-                          "%s each, from %s" % (money(s["worth"] * settings["supers"]["times"]), money(s["worth"])))
+                          "%s each, from %s" % (money(s["worth"] * settings["supers"]["times"]), money(s["worth"]))
+                          if s["worth"] else "every combo shot pays %dX" % settings["supers"]["times"])
                          for s in settings["supers"]["list"]]),
+        combos=combos(settings.get("combos"), settings["supers"]),
         mystery_shot=SHOTS.get(settings["mystery"]["shot"], settings["mystery"]["shot"]),
         mystery_rows=rows([(a["name"].title(), does(a, settings)) for a in settings["mystery"]["awards"]]),
         video_rows=rows([
@@ -251,8 +271,9 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <div><h2>Skill shots</h2>
 <p>All on at once for %(skill_seconds)s seconds as the ball is launched. Only the first shot counts.</p>
 <table>%(skill_rows)s</table></div>
+%(combos)s
 <div><h2>Supers</h2>
-<p>These run beside everything else, episodes and multiballs included. Hit enough of one kind of thing and each one is worth <b>%(super_times)s times as much for %(super_seconds)s seconds</b>. The count carries over from ball to ball, and the bottom of the television shows it.</p>
+<p>These run beside everything else, episodes and multiballs included. Hit enough of one kind of thing and each one is worth <b>%(super_times)s times as much for %(super_seconds)s seconds</b>. The count carries over from ball to ball, and the left panel shows it. While one runs the general lighting pulses in its colour and the whole display warps, shakes and throws lightning.</p>
 <table>%(super_rows)s</table>
 <p>%(together)s</p>
 <p>The clocks of the supers and of every episode stage <b>wait while a ball is in the shooter lane, and for two seconds after each pop bumper hit</b>.</p>

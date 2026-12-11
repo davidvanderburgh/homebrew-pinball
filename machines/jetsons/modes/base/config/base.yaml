@@ -71,6 +71,7 @@ mode_settings:
     target: s_extra_ball_active
     light: l_extra_ball
     again: l_jet_again
+  # `look` is what the display does while it runs (slides/warp.gd); two at once and their looks are added.
   # Supers (core/pincore/supers.py): they run beside everything else. Enough of one kind of thing and each is
   # worth ten times as much for half a minute. `worth` is its plain score below (variable_player).
   supers:
@@ -78,14 +79,14 @@ mode_settings:
     seconds: 30
     grow: 1.5
     list:
-      - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500, color: 4dd2ff,
+      - {id: spinners, name: SUPER SPINNERS, things: SPINNERS, need: 40, worth: 500, color: 4dd2ff, look: spiral,
          events: [s_spinner_left_active, s_spinner_right_active]}
-      - {id: pops, name: SUPER POPS, things: POPS, need: 30, worth: 1000, color: ff5a4d,
+      - {id: pops, name: SUPER POPS, things: POPS, need: 30, worth: 1000, color: ff5a4d, look: rings,
          events: [s_pop_left_active, s_pop_right_active, s_pop_lower_active]}
-      - {id: slings, name: SUPER SLINGS, things: SLINGS, need: 25, worth: 110, color: 6cff7a,
+      - {id: slings, name: SUPER SLINGS, things: SLINGS, need: 25, worth: 110, color: 6cff7a, look: ribbons,
          events: [s_sling_left_active, s_sling_right_active]}
       # counted by combos (below). While it runs every combo shot pays ten times, combo or not.
-      - {id: combos, name: SUPER COMBOS, things: COMBOS, need: 8, worth: 0, color: ffe45c,
+      - {id: combos, name: SUPER COMBOS, things: COMBOS, need: 8, worth: 0, color: ffe45c, look: rays,
          events: [combo_made]}
     # An orbit shot can spin both spinners. While both are going, every turn is worth three times as much,
     # and thirty times in Super Spinners.

@@ -273,7 +273,7 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 <table>%(skill_rows)s</table></div>
 %(combos)s
 <div><h2>Supers</h2>
-<p>These run beside everything else, episodes and multiballs included. Hit enough of one kind of thing and each one is worth <b>%(super_times)s times as much for %(super_seconds)s seconds</b>. The count carries over from ball to ball, and the left panel shows it. While one runs the general lighting pulses in its colour and the whole display warps, shakes and throws lightning.</p>
+<p>These run beside everything else, episodes and multiballs included. Hit enough of one kind of thing and each one is worth <b>%(super_times)s times as much for %(super_seconds)s seconds</b>. The count carries over from ball to ball, and the left panel shows it. While one runs the general lighting pulses in its colour and the display floats in that super's own light: turning arms for the spinners, opening rings for the pops, drifting ribbons for the slings, rays for combos. Two at once and their lights are added.</p>
 <table>%(super_rows)s</table>
 <p>%(together)s</p>
 <p>The clocks of the supers and of every episode stage <b>wait while a ball is in the shooter lane, and for two seconds after each pop bumper hit</b>.</p>

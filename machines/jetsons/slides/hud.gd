@@ -10,7 +10,7 @@ extends MPFSlide
 ## Nothing on it changes without moving: a number rolls up to its new value, words slide out and in, a
 ## button or a lock pops and throws a ring, points float up from what earned them, a loss shakes.
 ## A combo waiting to be made puts a meter across the foot of the picture (`_combo_read`), and while a
-## super runs the whole display goes somewhere else (slides/warp.gd).
+## super runs the whole display floats in that super's own light (slides/warp.gd).
 ## It reads MPF ten times a second.
 
 const Traffic := preload("res://slides/traffic.gd")
@@ -71,7 +71,11 @@ var _together: Label = null     # "DOUBLE RIP  3X" under them
 var _times := 100               # the episode's multiplier, in percent, when last looked
 var _card_tween: Tween
 var _warp: Control = null       # what the display does while a super runs (slides/warp.gd)
+var _party: Control = null      # confetti and fireworks for an episode won (slides/party.gd)
+var _shatter: Control = null    # the glass breaking on a tilt (slides/shatter.gd)
+var _storm: Control = null      # lightning and a shake for a tilt warning (slides/storm.gd)
 var _super_on := false          # a super is running
+var _super_count := 0           # how many
 var _super_tint := GLASS_UP     # in this colour
 var _combo: Panel = null        # the combo meter, across the foot of the television's picture
 var _combo_big: Label = null    # "3X NEXT SHOT"
@@ -94,6 +98,12 @@ func _ready() -> void:
 	$View/TV/Menu.visible = false
 	_warp = preload("res://slides/warp.gd").new()
 	_warp.start($View)
+	_party = preload("res://slides/party.gd").new()
+	_party.start($View)
+	_shatter = preload("res://slides/shatter.gd").new()
+	_shatter.start($View, $View/TV/Card/Top.get_theme_font("font"))
+	_storm = preload("res://slides/storm.gd").new()
+	_storm.start($View)
 	_seats(1, 1)
 
 
@@ -103,6 +113,7 @@ func _process(delta: float) -> void:
 	_dress_tick(delta)
 	_reel_tick(delta)
 	_combo_tick(delta)
+	_warp.extra = _storm.offset
 	_since += delta
 	if _worth_to >= 0:                               # the episode value rolls up to what it is worth now
 		_worth = _roll(_worth, float(_worth_to), delta)
@@ -189,7 +200,8 @@ func _read() -> void:
 		asking = "picking"                           # the picture is taken: no menu, no bonus under it
 	if p.is_empty():
 		_super_on = false
-		_warp.run(false, [])
+		_warp.run({})
+		_shatter.mend()
 		_combo.visible = false
 		return
 	_up = int(p.get("number", 1))
@@ -212,6 +224,7 @@ func _read() -> void:
 	var value := int(p.get("episode_value", 0))
 	if _won >= 0 and won > _won:
 		_card("EPISODE WON", _commas(_value), _title.capitalize())
+		_celebrate()
 		_said = ""
 	_won = won
 	if in_episode:
@@ -345,24 +358,48 @@ func _read() -> void:
 	_combo_read(p)
 	# a super is running: the whole display goes somewhere else (slides/warp.gd), gentler over a video mode
 	var tints: Array = []
+	var looks := {}                                  # look: colour, of each one running; their looks add up
 	for one in str(p.get("supers", "")).split(";", false):
 		var f := one.split("|")
-		if f.size() == 6 and int(f[4]) > 0 and f[5].length() == 6:
+		if f.size() >= 7 and int(f[4]) > 0 and f[5].length() == 6:
 			tints.append(Color.html(f[5]))
+			looks[f[6]] = Color.html(f[5])
 	var going: bool = not tints.is_empty() and not counting and asking == ""
-	if going and not _super_on:                      # it begins: every panel throws a ring
+	if going and tints.size() > _super_count:        # one begins: every panel throws a ring in its colour
 		for name in ["George", "Now", "Goal", "Worth"]:
-			_ring($View.get_node(name), tints[0])
-		_shake($View/TV)
+			_ring($View.get_node(name), tints[tints.size() - 1])
+	_super_count = tints.size() if going else 0
 	_super_on = going
 	if going:
-		_super_tint = tints[int(_time / 1.6) % tints.size()]
-	_warp.run(going, tints, 0.4 if int(p.get("video_on", 0)) == 1 else 1.0)
+		_super_tint = tints[int(_time / 2.4) % tints.size()]
+	_warp.run(looks if going else {}, 0.4 if int(p.get("video_on", 0)) == 1 else 1.0)
 	_coop_sign(int(p.get("coop", 0)) == 1)
 	if int(p.get("coop", 0)) == 1:                   # one season for the whole table
 		$View/Now/Head.text = "NOW SHOWING  -  CO-OP"
 	elif int(p.get("challenge", 0)) == 1:            # one mode, one ball
 		$View/Now/Head.text = "NOW SHOWING  -  CHALLENGE"
+
+
+## An episode is won: a ring of its colour opens across the display with rays behind it, the television
+## jumps and rocks, every panel throws a ring, and the confetti and fireworks go up (slides/party.gd).
+func _celebrate() -> void:
+	var color := _accent
+	_warp.pulse(color, 3.5)
+	_party.win(color)
+	for name in ["George", "Now", "Goal", "Worth"]:
+		_ring($View.get_node(name), color)
+	_event_all(2.5, color)
+	var tv: Control = $View/TV
+	if _fly == null or not _fly.is_valid():          # not during the opening, which is moving the television itself
+		tv.pivot_offset = tv.size / 2.0
+		var jump := create_tween()
+		jump.tween_property(tv, "scale", Vector2.ONE * 1.07, 0.12).set_trans(Tween.TRANS_SINE)
+		jump.parallel().tween_property(tv, "rotation", 0.035, 0.12)
+		jump.tween_property(tv, "rotation", -0.03, 0.16)
+		jump.tween_property(tv, "rotation", 0.0, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		jump.parallel().tween_property(tv, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	var seat: Control = $View/Bar.get_node("P%d" % _up)
+	_pop(seat, 1.15, 0.8)
 
 
 ## A co-op game says so: a gold sign over the television, with the whole table's score.
@@ -640,9 +677,18 @@ func _tilt(p: Dictionary) -> void:
 		card.visible = true
 		card.modulate.a = 1.0
 		_shake($View/TV)
+		# the storm breaks, and half a second into it the glass goes
+		_storm.strike(1.0, 1.6)
+		var blow := create_tween()
+		blow.tween_interval(0.5)
+		blow.tween_callback(func() -> void:
+			if _tilted:
+				_shatter.smash($View/TV.position + $View/TV.size / 2.0 + Vector2(randf_range(-200.0, 200.0), randf_range(-120.0, 120.0)))
+				_storm.strike(1.0, 0.5))
 	elif _tilted and not tilted:
 		$View/TV/Clip.release()
 		card.visible = false
+		_shatter.mend()
 	elif not tilted and _warned != "" and warned != _warned and warned.get_slice(":", 0) == _warned.get_slice(":", 0) \
 			and int(p.get("tilt_warnings", 0)) > 0:
 		var left := 3 - int(p.get("tilt_warnings", 0))
@@ -650,6 +696,8 @@ func _tilt(p: Dictionary) -> void:
 		_card("EASY!", "WARNING", "ONE MORE AND IT TILTS" if left <= 1 else "%d MORE AND IT TILTS" % left)
 		_event_all(1.4, Color(1.0, 0.2, 0.15))
 		_shake($View/TV)
+		var given := int(p.get("tilt_warnings", 0))        # each warning is a worse storm than the last
+		_storm.strike(0.4 * given, 0.5 * given, Color(1.0, 0.5, 0.2))
 	_tilted = tilted
 	_warned = warned
 
@@ -852,9 +900,6 @@ func _dress_tick(delta: float) -> void:
 	for name in _fx:
 		var fx: Dictionary = _fx[name]
 		fx["hot"] = max(0.0, float(fx["hot"]) - delta)
-		if _super_on and float(fx["hot"]) <= 0.0:        # a super is running: the lamps never rest, in its colour
-			fx["hot"] = 0.05
-			fx["color"] = _super_tint
 		var hot: bool = float(fx["hot"]) > 0.0
 		for n in range(2):
 			var lamp: TextureRect = fx["lamps"][n]
@@ -863,8 +908,11 @@ func _dress_tick(delta: float) -> void:
 			if hot:                                                              # and take turns flashing hard
 				level = 0.95 if (int(_time * 13.0) + n) % 2 == 0 else 0.1
 				base = fx["color"]
+			elif _super_on:                                                      # a super: they glow in its colour, swelling slowly
+				level = 0.75 + 0.2 * sin(_time * 2.2 + k * 0.9 + n * PI)
+				base = _super_tint
 			lamp.modulate = Color(base.r, base.g, base.b, level)
-			lamp.scale = Vector2.ONE * (1.25 if hot and level > 0.5 else 0.85)
+			lamp.scale = Vector2.ONE * (1.25 if hot and level > 0.5 else (1.1 if _super_on else 0.85))
 		if _time >= float(fx["next"]):
 			fx["next"] = _time + randf_range(6.0, 12.0)
 			var glint: ColorRect = fx["glint"]
@@ -898,7 +946,7 @@ func _strip(state: String, together: String) -> void:
 			row["worth"].text = "%d / %d" % [int(f[2]), int(f[3])]
 			row["fill"].size.x = WIDE * clampf(int(f[2]) / float(max(1, int(f[3]))), 0.0, 1.0)
 		var own := Color.html(f[5]) if f.size() > 5 and f[5].length() == 6 else GLASS_UP
-		var color := own.lerp(Color.WHITE, 0.35 + 0.35 * sin(_time * 9.0)) if running else CREAM      # a running one shimmers
+		var color := own.lerp(Color.WHITE, 0.3 + 0.25 * sin(_time * 3.0)) if running else CREAM      # a running one glows
 		row["name"].add_theme_color_override("font_color", color)
 		row["worth"].add_theme_color_override("font_color", color if running else DIM_TEXT)
 		row["fill"].color = own if running else TEAL

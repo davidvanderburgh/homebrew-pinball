@@ -22,7 +22,8 @@ While any super runs the general lighting (lamps tagged `gi`) pulses in its `col
 than one is running.
 
 Player values, for the display:
-    supers          NAME|THINGS|made|need|seconds left|colour;...   one entry a super, in the list's order
+    supers          NAME|THINGS|made|need|seconds left|colour|look;...   one entry a super, in the list's order
+                    (`look` is what the display does while it runs: the game's own word, "rays" if it gives none)
     super_count     how many supers this player has started
     super_last      NAME|what it does, of the newest one
     super_together  "NAME  3X" while things are paying more together, or ""
@@ -155,6 +156,6 @@ class Supers:
             self.mode.delay.reset(name="supers_tick", ms=1000, callback=self._tick)
 
     def _show(self):
-        self.mode.player["supers"] = ";".join("%s|%s|%d|%d|%d|%s" % (
+        self.mode.player["supers"] = ";".join("%s|%s|%d|%d|%d|%s|%s" % (
             entry["name"], entry.get("things", entry["name"]), self._get(entry, "made"), self._get(entry, "need"),
-            self._get(entry, "left"), entry.get("color", "ffd84d")) for entry in self.list)
+            self._get(entry, "left"), entry.get("color", "ffd84d"), entry.get("look", "rays")) for entry in self.list)

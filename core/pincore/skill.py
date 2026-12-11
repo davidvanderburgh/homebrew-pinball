@@ -42,6 +42,7 @@ class Skill:
         for by, event in flippers.items():
             mode.add_mode_event_handler(event, self._move, by=by)
         mode.player["skill_on"] = 0
+        self._lamp()
 
     @property
     def player(self):
@@ -54,15 +55,33 @@ class Skill:
         self.armed = True
         self.player["skill_lane"] = dice(machine).randrange(max(1, len(self.settings.get("lanes", []))))
         self.player["skill_on"] = 1
+        self._lamp()
         self.mode.delay.reset(name="skill_over", ms=int(self.settings.get("seconds", 10) * 1000), callback=self.over)
 
     def over(self):
         self.mode.delay.remove("skill_over")
         self.player["skill_on"] = 0
+        self._lamp()
 
     def _move(self, by=1, **kwargs):
         if self.player["skill_on"] == 1:
             self.player["skill_lane"] = (self.player["skill_lane"] + by) % len(self.settings["lanes"])
+            self._lamp()
+
+    def _lamp(self, on=True):
+        """The lit lane's lamp blinks while the skill shot is on."""
+        machine, live = self.mode.machine, self.player["skill_on"] == 1
+        for n, name in enumerate(self.settings.get("lights", [])):
+            lamp = machine.lights.get(name)
+            if not lamp:
+                continue
+            lamp.remove_from_stack_by_key("pincore_skill")
+            if live and n == self.player["skill_lane"]:
+                lamp.color(self.settings.get("color", "white") if on else "black", key="pincore_skill",
+                           priority=self.mode.priority + 100)
+        self.mode.delay.remove("skill_blink")
+        if live and self.settings.get("lights"):
+            self.mode.delay.add(name="skill_blink", ms=160, callback=self._lamp, on=not on)
 
     def _lane(self, lane=0, **kwargs):
         if self.player["skill_on"] != 1:

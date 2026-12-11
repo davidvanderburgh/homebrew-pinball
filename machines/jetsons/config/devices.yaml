@@ -127,6 +127,10 @@ lights:
   l_saucer_c:           {label: Saucer C, tags: insert}               # 34
   l_orbit_right_arrow:  {label: Right orbit arrow, tags: insert}      # 37
   l_orbitty_j:          {label: Orbitty J, tags: insert}              # 36
+  # J-E-T on the back panel, one over each top lane. Not on Spooky's lamp chart.
+  l_lane_j:             {label: Top lane J, tags: insert}
+  l_lane_e:             {label: Top lane E, tags: insert}
+  l_lane_t:             {label: Top lane T, tags: insert}
   # features
   l_extra_ball:         {label: Extra ball, tags: insert}             # 2
   l_jet_again:          {label: Jet again (shoot again), tags: insert}  # 20

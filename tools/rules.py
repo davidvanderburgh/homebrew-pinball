@@ -304,7 +304,7 @@ A drain keeps your place once: the next ball carries on at the stage reached. A 
 <div class=two>
 <div><h2>End-of-ball bonus</h2>
 <table>%(bonus)s</table>
-<p>The total is multiplied by the <b>bonus multiplier</b>: +1 each time all three top lanes are made and +1 for a lane skill shot, up to %(most_x)sX. It goes back to 1X for the next ball.
+<p>The total is multiplied by the <b>bonus multiplier</b>: +1 each time all three top lanes are made (J-E-T on the back panel lights a letter for each lane, the flippers move the lit letters along, and all three go out when the set is made) and +1 for a lane skill shot, up to %(most_x)sX. It goes back to 1X for the next ball.
 Both flippers hurry the count. A tilted ball earns no bonus.</p></div>
 <div><h2>Always scoring</h2>
 <table>%(plain)s</table></div>

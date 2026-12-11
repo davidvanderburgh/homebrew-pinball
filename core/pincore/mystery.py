@@ -69,16 +69,17 @@ class Lanes:
     def __init__(self, mode, settings, flippers):
         self.mode, self.settings = mode, settings
         self.count = len(settings["events"])
+        self.var = settings.get("var", "lanes")         # a second set of lanes keeps its own player values
         for n, event in enumerate(settings["events"]):
             mode.add_mode_event_handler(event, self._through, lane=n)
         for by, event in flippers.items():
             mode.add_mode_event_handler(event, self._move, by=by)
-        if not isinstance(mode.player["lanes_made"], list) or len(mode.player["lanes_made"]) != self.count:
-            mode.player["lanes_made"] = [0] * self.count
+        if not isinstance(mode.player[self.var + "_made"], list) or len(mode.player[self.var + "_made"]) != self.count:
+            mode.player[self.var + "_made"] = [0] * self.count
         self._paint()
 
     def _through(self, lane, **kwargs):
-        made = list(self.mode.player["lanes_made"])
+        made = list(self.mode.player[self.var + "_made"])
         self.mode.player["score"] += int(self.settings.get("score", 0))
         if not made[lane]:
             made[lane] = 1
@@ -87,24 +88,24 @@ class Lanes:
             made = [0] * self.count
             flash(self.mode.machine, list(self.settings.get("lights", [])), self.settings.get("color", "white"), times=4)
             self.mode.machine.events.post(self.settings.get("complete", "lanes_set_complete"))
-        self.mode.player["lanes_made"] = made
+        self.mode.player[self.var + "_made"] = made
         self._paint()
 
     def _move(self, by, **kwargs):
-        made = list(self.mode.player["lanes_made"])
+        made = list(self.mode.player[self.var + "_made"])
         if any(made) and not all(made):
-            self.mode.player["lanes_made"] = made[-by:] + made[:-by]          # right flipper: every lit lane one to the right
+            self.mode.player[self.var + "_made"] = made[-by:] + made[:-by]          # right flipper: every lit lane one to the right
             self._paint()
 
     def _paint(self):
-        made = self.mode.player["lanes_made"]
-        self.mode.player["lanes_lit"] = ",".join(str(int(m)) for m in made)
+        made = self.mode.player[self.var + "_made"]
+        self.mode.player[self.var + "_lit"] = ",".join(str(int(m)) for m in made)
         for n, name in enumerate(self.settings.get("lights", [])):
             lamp = self.mode.machine.lights.get(name)
             if lamp and made[n]:
-                lamp.color(self.settings.get("color", "white"), key=KEY + "_lanes", priority=self.mode.priority)
+                lamp.color(self.settings.get("color", "white"), key=KEY + "_" + self.var, priority=self.mode.priority)
             elif lamp:
-                lamp.remove_from_stack_by_key(KEY + "_lanes")
+                lamp.remove_from_stack_by_key(KEY + "_" + self.var)
 
 
 class Mystery:

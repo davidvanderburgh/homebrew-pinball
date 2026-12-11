@@ -211,6 +211,33 @@ class TestAlwaysInAnEpisode(EpisodeCase):
 
 class TestBonus(EpisodeCase):
 
+    def lamp(self, name):
+        return self.machine.lights[name].get_color() != [0, 0, 0]
+
+    def test_the_jet_letters_light_move_with_the_flippers_and_go_out_when_all_three_are_made(self):
+        self.begin(0)
+        self.tap("s_lane_left", 0.1)
+        self.assertEqual("1,0,0", self.player["top_lanes_lit"])
+        self.assertTrue(self.lamp("l_lane_j"))
+        self.assertFalse(self.lamp("l_lane_e"))
+        self.tap("s_lane_left", 0.1)                                         # already lit: nothing new
+        self.assertEqual("1,0,0", self.player["top_lanes_lit"])
+        self.tap("s_flipper_right", 0.1)                                     # the lit letter moves right
+        self.assertEqual("0,1,0", self.player["top_lanes_lit"])
+        self.assertFalse(self.lamp("l_lane_j"))
+        self.assertTrue(self.lamp("l_lane_e"))
+        self.tap("s_flipper_left", 0.1)
+        self.tap("s_flipper_left", 0.1)                                      # and round the end
+        self.assertEqual("0,0,1", self.player["top_lanes_lit"])
+        self.tap("s_lane_left", 0.1)
+        self.assertEqual(1, self.player["bonus_x"])
+        self.tap("s_lane_middle", 0.1)                                       # all three: bonus x 2, and they go out
+        self.assertEqual(2, self.player["bonus_x"])
+        self.assertEqual("0,0,0", self.player["top_lanes_lit"])
+        self.advance_time_and_run(2)
+        for name in ("l_lane_j", "l_lane_e", "l_lane_t"):
+            self.assertFalse(self.lamp(name))
+
     def test_the_bonus_is_counted_out_and_added_before_the_next_ball(self):
         self.begin(0)
         for lane in ("s_lane_left", "s_lane_middle", "s_lane_right"):
@@ -253,6 +280,20 @@ class TestSkillShots(EpisodeCase):
         self.begin(0)
         self.assertEqual(1, self.player["skill_on"])
         return self.player["score"]
+
+    def test_the_lit_lane_letter_blinks_until_the_skill_shot_is_over(self):
+        self.launched()
+        letters = ("l_lane_j", "l_lane_e", "l_lane_t")
+        stack = lambda n: [e.key for e in self.machine.lights[letters[n]].stack]
+        at = self.player["skill_lane"]
+        self.assertIn("pincore_skill", stack(at))
+        self.assertNotIn("pincore_skill", stack((at + 1) % 3))
+        self.tap("s_flipper_right", 0.1)
+        self.assertNotIn("pincore_skill", stack(at))
+        self.assertIn("pincore_skill", stack((at + 1) % 3))
+        self.advance_time_and_run(11)                                        # the skill shot runs out
+        for n in range(3):
+            self.assertNotIn("pincore_skill", stack(n))
 
     def test_the_lit_lane_is_a_skill_shot_and_the_flippers_move_it(self):
         score = self.launched()

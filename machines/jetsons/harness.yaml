@@ -270,7 +270,7 @@ sections:
       - "<b>48 V stays off until the board is told to enable it.</b> For bench testing, a jumper across pins 1 and 3 of the filter board's ENA IN header turns it on."
   - title: Lights
     items:
-      - "<b>Inserts:</b> 38 FAST RGB insert LEDs, chained with three wires (5 V, ground, data) from the expansion board's LED ports. At most 32 LEDs on one port. Arrows on each LED board show the direction."
+      - "<b>Inserts:</b> 38 FAST RGB insert LEDs and 3 more for the J-E-T letters on the back panel, chained with three wires (5 V, ground, data) from the expansion board's LED ports. At most 32 LEDs on one port. Arrows on each LED board show the direction."
       - "<b>Suggested chains:</b> port 1 for the cluster between the slingshots and flippers, port 2 for the left side and centre shots, port 3 for the right side, port 4 for general illumination and the two flashers."
       - "<b>Wire each chain along the shortest path and write down the order.</b> We put the order into the game's config afterwards; nothing has to match a plan."
       - "<b>General illumination:</b> today it is two strings of 5 V LEDs. The simple start is to leave them wired and feed them from a 12 V to 5 V converter, always on. The better finish is RGB: FAST GI LEDs on port 4. Ten came in the bundle; count the GI lamps on the playfield."

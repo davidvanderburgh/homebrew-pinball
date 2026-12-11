@@ -166,6 +166,10 @@ lights:
   l_orbit_city_mb:        {at: [43.3, 137.6], name: OC, disc: true}
   l_spacely_cogswell_mb:  {at: [56.7, 137.6], name: SvC, disc: true}
   l_jet_again:            {at: [50, 172], name: JET AGAIN}
+  # J-E-T: on the back panel, one over each top lane
+  l_lane_j:               {at: [49, 21], name: J}
+  l_lane_e:               {at: [59, 20], name: E}
+  l_lane_t:               {at: [69, 21], name: T}
   # J-A-N-E: round inserts at the bottom corners (J and A left, N and E right)
   l_jane_j:               {at: [4.5, 147], name: J}
   l_jane_a:               {at: [12.5, 143.5], name: A}

@@ -197,6 +197,8 @@ class Picker(Mode):
             self.combos = Combos(self, self.settings["combos"])
         if self.settings.get("lanes"):
             self.lanes = Lanes(self, self.settings["lanes"], self._flippers)
+        if self.settings.get("top_lanes"):
+            self.top_lanes = Lanes(self, dict(self.settings["top_lanes"], var="top_lanes"), self._flippers)
         if self.settings.get("mystery"):
             self.mystery = Mystery(self, self.settings["mystery"])
         self.add_mode_event_handler(self._flippers[1], self._step, by=1)

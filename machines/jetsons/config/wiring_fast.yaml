@@ -141,3 +141,6 @@ lights:
   l_cabinet_left: {number: exp-1-40, subtype: led, type: rgb}
   l_cabinet_right: {number: exp-1-41, subtype: led, type: rgb}
   l_start_button: {number: exp-1-42, subtype: led, type: rgb}
+  l_lane_j: {number: exp-1-43, subtype: led, type: rgb}
+  l_lane_e: {number: exp-1-44, subtype: led, type: rgb}
+  l_lane_t: {number: exp-1-45, subtype: led, type: rgb}

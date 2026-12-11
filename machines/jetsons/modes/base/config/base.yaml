@@ -112,6 +112,13 @@ mode_settings:
     color: ff8ad1
     score: 3000
     complete: jane_complete
+  # J-E-T over the three top lanes, on the back panel. The flippers move the lit letters along. All three raise
+  # the bonus multiplier, then go out.
+  top_lanes:
+    events: [s_lane_left_active, s_lane_middle_active, s_lane_right_active]
+    lights: [l_lane_j, l_lane_e, l_lane_t]
+    color: 4dd2ff
+    complete: lanes_complete
   # The mystery, at the saucer. The ball is held there while the television spins.
   mystery:
     lit_by: jane_complete
@@ -151,6 +158,8 @@ mode_settings:
   skill:
     start: s_shooter_lane_inactive      # the ball has left the shooter lane
     lanes: [s_lane_left_active, s_lane_middle_active, s_lane_right_active]
+    lights: [l_lane_j, l_lane_e, l_lane_t]     # the lit lane's letter blinks
+    color: ffe45c
     lane_award: 1000000
     shots:
       ramp: [SUPER SKILL SHOT, 3000000]
@@ -259,14 +268,6 @@ accruals:
     reset_on_complete: false
     disable_on_complete: false
     reset_events: episode_multiplier_reset
-  lanes:
-    events:
-      - s_lane_left_active
-      - s_lane_middle_active
-      - s_lane_right_active
-    events_when_complete: lanes_complete
-    reset_on_complete: true
-    disable_on_complete: false
 
 # The mystery's ball waits in the saucer while the television spins, and through the video mode.
 ball_holds:

@@ -41,7 +41,7 @@ groups:
       - who: Ben
         state: waiting
         what: Enough RGB LEDs for the inserts, the flashers and the general lighting
-        why: The game has 38 inserts and 2 flashers, and the old lamp matrix cannot be driven. The bundle comes with 50 insert LEDs and 10 for general lighting.
+        why: The game has 38 inserts, the 3 J-E-T letters on the back panel and 2 flashers, and the old lamp matrix cannot be driven. The bundle comes with 50 insert LEDs and 10 for general lighting.
         next: Ben will look at the FAST LEDs when they arrive before buying more. He can get RGB LEDs for the general lighting from anywhere. Still to do, count the general lighting lamps on the playfield.
       - who: Ben
         state: waiting

@@ -6,42 +6,41 @@
 # "new" does not exist today. Nothing here has been checked on the machine yet.
 
 title: "The Jetsons: wiring to FAST boards"
-status: "Draft 1, 9 December 2026. Made from Spooky's charts and FAST's wiring guides. Nothing has been checked against the machine or against Ben's packing list yet."
+status: "Draft 2, 11 December 2026. Made from Spooky's charts and FAST's wiring guides, and brought up to date with what Ben found on the machine and what he bought. No wire has been moved yet."
 
 boards:
   neuron: {name: Neuron Controller, model: FP-CPU-2000, where: backbox, have: bundle}
   spfb:   {name: Smart Power Filter Board, model: FP-PWR-0007, where: cabinet floor, have: bundle}
-  pib:    {name: Playfield Interchange Board, model: FP-PWR-0030, where: "under the playfield, back edge", have: bundle}
-  pf1:    {name: Playfield I/O 3208, model: FP-I/O-3208, where: under the playfield, have: bundle}
-  pf2:    {name: Playfield I/O 1616, model: FP-I/O-1616, where: under the playfield, have: have}
+  pib:    {name: Playfield Interchange Board, model: FP-PWR-0030, where: "where the playfield harness meets the cabinet", have: bundle}
+  pf1:    {name: Playfield I/O 3208, model: FP-I/O-3208, where: "cabinet (Ben's choice)", have: bundle}
+  pf2:    {name: Playfield I/O 1616, model: FP-I/O-1616, where: "cabinet (Ben's choice)", have: have}
   cab:    {name: Cabinet I/O, model: FP-I/O-0024, where: "cabinet, by the coin door", have: have}
-  exp:    {name: Expansion board, model: "FP-EXP-0081 (256 LEDs)", where: under the playfield, have: bundle}
-  opto:   {name: 4-channel opto emitter, model: FP-AUX-040, where: "by the trough", have: buy}
-  psu48:  {name: 48 V supply, model: "Mean Well RSP-500-48 (or the machine's SE-600-48)", where: cabinet floor, have: check}
-  psu12:  {name: 12 V supply, model: Mean Well LRS-150-12, where: cabinet floor, have: check}
-  pc:     {name: Beelink mini PC, model: runs the game, where: backbox, have: have}
-  lcd:    {name: LCD monitor, model: behind the display opening, where: backbox, have: buy}
+  exp:    {name: Expansion board, model: "FP-EXP-0081 (256 LEDs)", where: cabinet, have: bundle}
+  psu48:  {name: 48 V supply, model: "the machine's Mean Well SE-600-48", where: cabinet floor, have: reuse}
+  psu12:  {name: 12 V supply, model: "Mean Well LRS-350-12 (29 A)", where: cabinet floor, have: have}
+  pc:     {name: S13 mini PC, model: runs the game, where: backbox, have: have}
+  lcd:    {name: LCD panel, model: "NV156FHM-N4M, 15.6 inch, 1920 x 1080, with its HDMI board", where: backbox, have: buy}
   amp:    {name: Amplifier, model: "the machine's Lepai LP-168HA", where: cabinet, have: reuse}
   servo:  {name: Orbitty topper servo, model: the machine's, where: topper, have: reuse}
   coils:  {name: Coil power wires, model: "orange, blue and violet 50 V feeds", where: playfield harness, have: reuse}
 
 diagrams:
   - title: Data cables
-    text: "The I/O loop is a ring: each board's OUT goes to the next board's IN, and the last board comes back to the Neuron. The loop and expansion cables are ordinary Cat5e or Cat6 patch cables. Where one crosses from the cabinet to the playfield it plugs through the Playfield Interchange Board (PIB), so the playfield can be unplugged in one place. Loop order: Neuron OUT, Cabinet I/O, 3208, 1616, back to Neuron IN."
+    text: "The I/O loop is a ring: each board's OUT goes to the next board's IN, and the last board comes back to the Neuron. The loop and expansion cables are ordinary Cat5e or Cat6 patch cables. With the I/O boards in the cabinet the loop cables stay in the cabinet. What crosses to the playfield is the harness itself, at the plugs on each board. Loop order: Neuron OUT, Cabinet I/O, 3208, 1616, back to Neuron IN."
     boxes: {lcd: [0, 0], pc: [1, 0], neuron: [2, 0], amp: [0, 1], cab: [4, 1], servo: [0, 2], exp: [1, 2], pf1: [2, 2], pf2: [3, 2]}
     links:
       - [pc, lcd, video, HDMI]
       - [pc, neuron, usb, USB]
       - [pc, amp, audio, 3.5 mm audio]
       - [neuron, cab, loop, loop 1]
-      - [cab, pf1, loop, "loop 2 (PIB)"]
+      - [cab, pf1, loop, "loop 2"]
       - [pf1, pf2, loop, loop 3]
-      - [pf2, neuron, loop, "loop 4 (PIB)"]
-      - [neuron, exp, exp, "expansion (PIB)"]
+      - [pf2, neuron, loop, "loop 4"]
+      - [neuron, exp, exp, "expansion"]
       - [exp, servo, servo, servo lead]
   - title: Power
-    text: "Two supplies only: 48 V for coils and 12 V for everything else. Both go into the Smart Power Filter Board, which fuses them and sends them on. 48 V reaches each coil on the harness's own feed wires and never passes through an I/O board. The I/O boards get their 12 V over the loop cable. Filter board inputs: 48 V on J6 with three wires and three grounds; 12 V on J5 with two and two, plus one more pair for the PC circuit. J12 to the Playfield Interchange Board J19 is eight wires, pin for pin."
-    boxes: {psu48: [0, 0], psu12: [0, 2], spfb: [1, 1], neuron: [2, 0], pc: [3, 0], cab: [3, 1], pib: [2, 2], coils: [0, 3], pf1: [1, 3], pf2: [2, 3], exp: [3, 3], opto: [4, 3]}
+    text: "Two supplies only: the machine's 48 V supply for the coils and the new 29 A 12 V supply for everything else, the PC and the amplifier included. Both go into the Smart Power Filter Board, which fuses them and sends them on. 48 V reaches each coil on the harness's own feed wires and never passes through an I/O board. The I/O boards get their 12 V over the loop cable. Filter board inputs: 48 V on J6 with three wires and three grounds; 12 V on J5 with two and two, plus one more pair for the PC circuit. J12 to the Playfield Interchange Board J19 is eight wires, pin for pin."
+    boxes: {psu48: [0, 0], psu12: [0, 2], spfb: [1, 1], neuron: [2, 0], pc: [3, 0], cab: [3, 1], pib: [2, 2], coils: [0, 3], pf1: [1, 3], pf2: [2, 3], exp: [3, 3], amp: [4, 0]}
     links:
       - [psu48, spfb, p48, "48 V into J6"]
       - [psu12, spfb, p12, "12 V into J5"]
@@ -53,7 +52,7 @@ diagrams:
       - [pib, pf1, gnd, coil ground]
       - [pib, pf2, gnd, coil ground]
       - [pib, exp, p12, "12 V"]
-      - [pib, opto, p12, "12 V low"]
+      - [psu12, amp, p12, "12 V, own fuse"]
 
 # Each connector, pin 1 first. A pin is [label, wire, what it is, device in the game's config].
 # "K" is a key position: no pin, and a key plug in the housing.
@@ -64,8 +63,8 @@ connectors:
     size: '12-pin 0.156"'
     from: "Sol Bank 0 (orange wires). The driver number is the same as Spooky's coil number."
     pins:
-      - [D0, "", "Knocker, if one is ever fitted", c_knocker]
-      - [D1, "", "Shaker, if one is ever fitted", c_shaker]
+      - [D0, "", "Knocker (Ben is buying one)", c_knocker]
+      - [D1, "", "Shaker (Ben is buying one)", c_shaker]
       - [D2, orange-green, "Right flipper, low (hold) winding", c_flipper_right_hold]
       - [D3, orange-violet, "Right flipper, high (power) winding", c_flipper_right_main]
       - [D4, orange-black, Ball trough load, c_trough_load]
@@ -184,7 +183,7 @@ connectors:
     ref: J7
     label: Switches 0-7
     size: '11-pin 0.100"'
-    from: "Switch column 4 (input number = Spooky's switch number minus 32), and the trough optos."
+    from: "Switch column 4 (input number = Spooky's switch number minus 32), and the trough optos, which are reused."
     pins:
       - ["0", new orange, Shooter lane, s_shooter_lane]
       - ["1", new orange, Ball trough 1, s_trough_1]
@@ -245,7 +244,7 @@ sections:
       - "<b>The switch matrix has to be rewired.</b> FAST boards have no switch matrix. Every playfield switch gets its own new wire, and the five green column wires become the ground."
       - "<b>The lamp matrix cannot be used at all.</b> No modern FAST board drives a lamp matrix. The 38 insert lamps are replaced with FAST's RGB insert LEDs on a three-wire chain."
   - title: Boards the machine needs
-    text: "Ben ordered the Neuron Starter Bundle (Neuron, one 3208, Smart Power Filter Board, Playfield Interchange Board, an expansion board for 256 LEDs), an I/O 1616 and the Cabinet I/O board. The bundle alone has 32 switch inputs and 8 drivers; the Jetsons needs about 45 inputs and 14 drivers, which the 1616 covers. Still missing: the opto emitter board, a 12 V supply large enough, and something to drive the topper servo. He plans to reuse the machine's power supplies: see Power below before doing that."
+    text: "Ben ordered the Neuron Starter Bundle (Neuron, one 3208, Smart Power Filter Board, Playfield Interchange Board, an expansion board for 256 LEDs), an I/O 1616 and the Cabinet I/O board. The bundle alone has 32 switch inputs and 8 drivers; the Jetsons needs about 45 inputs and 14 drivers, which the 1616 covers. He has also bought the 12 V supply and every connector, pin and wire on the list below. Still to buy: the LCD panel, a knocker, a shaker and, once the rest is sorted, one more FAST board for the topper servo. The I/O boards go in the cabinet, where the old boards were in the backbox, and Ben shortens the playfield harness to reach them when he re-pins it."
   - title: Switches
     items:
       - "<b>Today:</b> each playfield switch has a green column wire on its common lug, shared with the other switches in that column, and a white row wire through a diode."
@@ -258,7 +257,7 @@ sections:
     items:
       - "The machine has three beams: trough, trough jam and scoop. Each has an infrared LED and a receiver, on two wire pairs."
       - "<b>Receivers</b> wire like a switch: collector to a numbered input, emitter to G."
-      - "<b>The LEDs</b> get their power from the 4-channel opto emitter board, which runs from a 12 V low-current header on the Playfield Interchange Board. The Spooky board fed them 5 V through a resistor; FAST has no 5 V supply for this."
+      - "<b>The LEDs</b> are reused too, fed from a 12 V low-current header on the Playfield Interchange Board. No opto emitter board is needed. <b>Each LED needs a resistor in series for 12 V.</b> The Spooky board fed them 5 V through a resistor of its own, and that resistor leaves with the old board. About 1 kilohm, half a watt, gives roughly 10 mA; check the emitter's part number before settling on a value. Without a resistor the LED burns out at once."
       - "LED pairs: trough blue-red and black-red, jam blue-violet and black-violet, scoop gray-violet and white-violet. Which wire of each pair is the anode is not on Spooky's chart. Find it with a meter's diode test before connecting."
   - title: Coils
     items:
@@ -270,7 +269,7 @@ sections:
       - "<b>48 V stays off until the board is told to enable it.</b> For bench testing, a jumper across pins 1 and 3 of the filter board's ENA IN header turns it on."
   - title: Lights
     items:
-      - "<b>Inserts:</b> 38 FAST RGB insert LEDs and 3 more for the J-E-T letters on the back panel, chained with three wires (5 V, ground, data) from the expansion board's LED ports. At most 32 LEDs on one port. Arrows on each LED board show the direction."
+      - "<b>Inserts:</b> 38 FAST RGB insert LEDs and 3 more for the J-E-T letters on the back panel, chained with three wires (5 V, ground, data) from the expansion board's LED ports. At most 32 LEDs on one port. Arrows on each LED board show the direction. Spooky's push-in plastic lamp mounts are scrapped: each LED board is fixed straight to the underside of the playfield over its insert."
       - "<b>Suggested chains:</b> port 1 for the cluster between the slingshots and flippers, port 2 for the left side and centre shots, port 3 for the right side, port 4 for general illumination and the two flashers."
       - "<b>Wire each chain along the shortest path and write down the order.</b> We put the order into the game's config afterwards; nothing has to match a plan."
       - "<b>General illumination:</b> today it is two strings of 5 V LEDs. The simple start is to leave them wired and feed them from a 12 V to 5 V converter, always on. The better finish is RGB: FAST GI LEDs on port 4. Ten came in the bundle; count the GI lamps on the playfield."
@@ -279,41 +278,44 @@ sections:
       - "<b>Start button lamp:</b> at the button, the white wire stays on one lamp lug and goes to L0. Move the other lamp lug off the black ground wire and onto 5 V (pin 10), using the gray-red wire if it reaches the button."
   - title: Power, PC, sound and topper
     items:
-      - "<b>12 V supply:</b> the machine's supply gives only 3 A at 12 V. FAST asks for 8 to 13 A. Fit the Mean Well LRS-150-12."
-      - "<b>48 V supply:</b> the machine's Mean Well SE-600-48 is the right voltage, but FAST wants a supply that limits current on overload instead of shutting off, and I could not confirm this one does. The machine also does not power on, so test it first. FAST's own choice is the RSP-500-48."
+      - "<b>12 V supply:</b> Ben bought a Mean Well LRS-350-12 (12 V, 29 A). It runs the FAST boards, the LEDs, the PC and the amplifier. The machine's old low-voltage supply (3 A at 12 V) comes out."
+      - "<b>48 V supply:</b> the machine's Mean Well SE-600-48 stays. Ben checked it: it shuts down after 3 seconds of overload, and its overload point is about 4 A above the one FAST specifies."
       - "<b>Do not use the old supply's 5 V output.</b> FAST's boards make their own 5 V."
-      - "<b>PC:</b> USB to the Neuron's J13, HDMI to the monitor. The filter board's J4 can power a 12 V PC; read the Beelink's power brick label first and use the brick if it is not 12 V."
-      - "<b>Sound:</b> the PC's headphone jack into the existing amplifier, in place of the old board's audio jack. The amplifier keeps its own power brick."
-      - "<b>Topper:</b> the Orbitty servo needs a servo header (signal, power, ground). Ben's expansion board is the 256-LED FP-EXP-0081, which has none. Add an FP-EXP-0071 in the backbox for it, or leave the topper still for now."
+      - "<b>PC:</b> an S13 mini PC in the backbox. USB to the Neuron's J13, HDMI to the LCD panel's board. It takes its power from the 12 V supply through the filter board's J4, in place of its own brick. <b>Read the brick's label first:</b> it must say 12 V. Note its amps and its plug size for the cable."
+      - "<b>Sound:</b> the PC's headphone socket into the existing amplifier with the cable that is already there (1/8 inch stereo jack). The amplifier is fed from the 12 V supply too, on its own fused wire from the supply's terminals. Read its brick's label first: it must say 12 V."
+      - "<b>Topper:</b> Orbitty is on a servo, which needs a servo header (signal, power, ground). The bundle's expansion board is the 256-LED FP-EXP-0081, which has none. Ben will add one more FAST board for it (an FP-EXP-0071) once the rest of the game is sorted. Until then the topper stays still."
+      - "<b>Knocker and shaker:</b> the machine has neither, and Ben is buying both. The knocker is a 48 V coil with a diode, on driver D0 of the 3208. The shaker goes on D1: feed its motor from the voltage it is rated for (most are 12 V) and let the driver switch its ground side. Fit a diode across the motor, band toward the feed."
   - title: Order of work
     steps:
       - "Photograph every plug on the old board and label every wire bundle before unplugging anything."
-      - "Mount the boards. I/O boards go under the playfield close to what they serve; the Playfield Interchange Board at the back edge."
+      - "Mount the boards in the cabinet. Shorten the playfield harness to reach them as each plug is re-pinned, leaving enough slack to raise the playfield."
       - "Wire the power: supplies to the filter board, filter board to Neuron, Cabinet I/O and Playfield Interchange Board. Leave 48 V disabled."
       - "Plug in the loop and expansion cables and the USB. Confirm the PC sees every board before any switch or coil is connected."
       - "Cabinet switches: move the 12 wires to the Cabinet I/O board. Test each button in the game's switch test."
       - "Playfield switches, one column at a time: green wire to G, diodes off, new wires on. Test each column before starting the next."
-      - "Optos: emitter board, then the three receivers."
+      - "Optos: a resistor on each LED, 12 V to the three LEDs, then the three receivers. Check each beam in the switch test before the ball trough is trusted."
       - "Coils: move the wires to the new plugs, feeds and grounds to the Playfield Interchange Board. Enable 48 V and fire each coil once from the coil test."
       - "Lights last: insert LEDs, then GI."
   - title: To check on the machine first
     items:
       - "Which place in the trough each sensor reads. It holds three balls, on one opto and two reed switches."
-      - "Where the old board is mounted. If it is in the backbox, the playfield harness is far longer than it needs to be for boards under the playfield; shorten or coil it."
       - "Each coil wire's colour against the diagrams, by following it to its coil. The two sources for the orange bank disagree by one position."
-      - "How the insert lamps are mounted, so we know whether FAST's insert LED boards fit the same holes."
       - "How many GI lamps there are, and what each string draws."
-      - "The Beelink power brick's voltage and plug size."
+      - "The voltage on the label of the PC's power brick and of the amplifier's. Both must say 12 V before either is moved to the 12 V supply."
+      - "The part number of the opto LEDs, or the value of the resistor the Spooky board used for them, to size the new resistors."
 
 buy:
-  - group: Boards
+  - group: Boards and parts
     rows:
-      - ["FP-AUX-040 4-channel opto emitter", 1, "Powers the three opto LEDs."]
-      - ["FP-EXP-0071", 1, "For the topper servo: the bundle's FP-EXP-0081 has no servo headers. Can wait."]
+      - ["Knocker assembly", 1, "The machine has none. A 48 V coil with a diode."]
+      - ["Shaker motor", 1, "The machine has none. David has $75 of credit at Pinball Life toward it."]
+      - ["LCD panel NV156FHM-N4M with an HDMI board", 1, "15.6 inch, 1920 x 1080, IPS. The same as the other Spooky games use. The speaker panel is re-cut to fit."]
+      - ["FP-EXP-0071", 1, "For the topper servo: the bundle's FP-EXP-0081 has no servo headers. Ben orders it once the rest is sorted."]
   - group: Power
     rows:
-      - ["Mean Well LRS-150-12", 1, "12 V, 12.5 A. The machine's own supply gives 3 A at 12 V, too little for the boards, the LEDs and the PC."]
-      - ["Mean Well RSP-500-48", "0 or 1", "48 V, 10.5 A. Only if the machine's supply is dead or the wrong kind."]
+      - ["Mean Well LRS-350-12", "bought", "12 V, 29 A. Runs the boards, the LEDs, the PC and the amplifier."]
+      - ["Resistors, about 1 kilohm, half a watt", 3, "One in series with each reused opto LED on 12 V. Confirm the value against the emitter's part number."]
+      - ["Inline fuse holder and fuse", 1, "For the amplifier's wire from the 12 V supply. Size the fuse from the amp brick's label."]
       - ["5 x 20 mm slow-blow fuses, 2 A to 6 A", "a few of each", "For the filter board. FAST gives no values: start low and step up. The old board used 3 A per coil bank."]
       - ["12 V to 5 V converter, 5 A", "0 or 1", "Only to keep the existing 5 V general illumination."]
   - group: 'Connectors, 0.156" (TE part numbers from FAST''s shop)'
@@ -330,7 +332,7 @@ buy:
       - ["13-position housing, 1-1375820-3", 2, "Cabinet I/O J4 and J1."]
       - ["5-position housing, 1375820-5", 2, "Filter board to Neuron breakout cable."]
       - ["4-position housing, 1375820-4", 4, "LED ports."]
-      - ["3-position housing, 1375820-3", 6, "Opto emitter board, 12 V low-current outputs, servo, ENA jumper."]
+      - ["3-position housing, 1375820-3", 6, "Opto LED feeds from the 12 V low-current outputs, servo, ENA jumper."]
       - ["Crimp pin, 1375819-1", 200, "22 AWG wire."]
       - ["Key plugs for both sizes", 20, "One at each K position."]
   - group: Wire and cables
@@ -341,5 +343,5 @@ buy:
       - ["22 AWG 3-conductor", "60 ft", "LED chains."]
       - ["Cat5e or Cat6 patch cables", "4 short, 3 long", "The loop and the expansion bus."]
       - ["USB cable, mini-B", 1, "PC to Neuron."]
-      - ["Servo extension lead", 1, "If the servo board is under the playfield."]
+      - ["Servo extension lead", 1, "From the servo board to the topper."]
       - ["Crimp tool for 0.156\" and 0.100\" pins", 1, ""]

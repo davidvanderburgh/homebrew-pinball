@@ -126,30 +126,35 @@ groups:
         why: The machine should boot straight into the game. Ben is leaving the PC to David to set up.
         next: David is building a Linux image for the S13 to write to its NVMe drive, and has a USB enclosure to write it with. The setup has been proven in a test Linux, not yet on the real PC or with the FAST boards.
       - who: David
-        state: open
+        state: done
         what: Bring the wiring plan up to date
-        why: The plan still shows the opto emitter board, a 12 V supply of 12.5 A, the PC and the amp on their own bricks, and the I/O boards under the playfield. Ben has decided otherwise on all four.
-        next: Redraw the wiring plan for the LRS-350-12, the reused optos, the PC and amp on the 12 V supply, and the FAST boards mounted in the cabinet. Add the knocker, the shaker and the topper servo board.
+        why: The plan showed the opto emitter board, a 12 V supply of 12.5 A, the PC and the amp on their own bricks, and the I/O boards under the playfield. Ben decided otherwise on all four.
+        answer: Draft 2 of the wiring plan has the LRS-350-12, the reused optos, the PC and amp on the 12 V supply, the FAST boards in the cabinet, the knocker, the shaker, the LCD panel and the topper servo board.
+      - who: Ben
+        state: open
+        what: A resistor for each reused opto LED
+        why: The old board fed the three opto LEDs 5 V through its own resistors. On FAST's 12 V with no resistor an LED burns out at once.
+        next: Find the part number of the opto LEDs, or read the resistor value on the old board. The wiring plan suggests about 1 kilohm, half a watt, until that is known.
       - who: Both
         state: open
         what: The order of the LEDs along each chain
         why: The game's light numbers are placeholders until the chains are wired.
         next: Once the LEDs are in, Ben lists them in order along each chain and David puts the numbers in.
-      - who: David
-        state: open
-        what: Voices for the callouts
-        why: The game picks its lines from the show by their wording, and they have not been listened to one by one. Ben heard a few unhappy lines playing on good news.
-        next: Listen through and swap the ones that do not fit. Ben can note any he hears while playing.
-      - who: David
-        state: open
-        what: Use Astro's "Ruh-roh"
-        why: Ben's idea. It is the best known line in the show and the game does not use it yet.
-        next: Play it when a ball drains down an outlane during Astro's episode.
       - who: Both
-        state: open
+        state: waiting
+        what: Voices for the callouts
+        why: The game picks its lines from the show by their wording. Ben heard unhappy lines playing on good news.
+        next: David re-picked every character's lines to leave out ones that complain, worry, refuse or ask a question. They are still chosen by wording and nobody has listened to the new set. Ben and David note any that sound wrong while playing.
+      - who: David
+        state: done
+        what: Use Astro's "Ruh-roh"
+        why: Ben's idea. It is the best known line in the show and the game did not use it.
+        answer: Astro says it when a ball goes down an outlane during either of his episodes. Two takes from the show, played in turn.
+      - who: Ben
+        state: waiting
         what: The sounds left over in Spooky's original game files
-        why: Ben found many unused sound files in the original Spooky package. The new game cuts all of its sound from the show and uses none of them.
-        next: David says whether he has those files. If not, Ben copies them somewhere David can reach, and we see what is worth using.
+        why: Ben found many unused sound files in the original Spooky package. David's copy of the stock code has 102 sound files, listed in the repo. The game uses its music and some effects. Only 6 of the 102 are speech.
+        next: Ben says how many sound files his package has. If it is more than 102, he copies the rest somewhere David can reach.
       - who: Both
         state: waiting
         what: General lighting, keep the old 5 V strings or go RGB now

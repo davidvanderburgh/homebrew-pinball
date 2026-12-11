@@ -22,7 +22,8 @@ While any super runs the general lighting (lamps tagged `gi`) pulses in its `col
 than one is running.
 
 Player values, for the display:
-    supers          NAME|THINGS|made|need|seconds left|colour|look;...   one entry a super, in the list's order
+    supers          NAME|THINGS|made|need|seconds left|colour|look|resting;...   one entry a super, in the list's order
+                    (`resting` is 1 while its things cannot be made: combos in a multiball. See `rest`)
                     (`look` is what the display does while it runs: the game's own word, "rays" if it gives none)
     super_count     how many supers this player has started
     super_last      NAME|what it does, of the newest one
@@ -62,6 +63,7 @@ class Supers:
         mode.player["super_together"] = ""
         held(mode.machine)
         self._beat = 0
+        self._resting = {}                    # id: its things cannot be made just now
         self._show()
         if any(self._get(entry, "left") for entry in self.list):         # one was running when the last ball ended
             mode.delay.reset(name="supers_tick", ms=1000, callback=self._tick)
@@ -70,6 +72,12 @@ class Supers:
     def running(self, which=None):
         """Is this super running (by id), or any of them?"""
         return any(self._get(entry, "left") > 0 for entry in self.list if which in (None, entry["id"]))
+
+    def rest(self, which, resting):
+        """Say that this super's things cannot be made for now (or can again), for the display to grey its line."""
+        if self._resting.get(which, False) != bool(resting):
+            self._resting[which] = bool(resting)
+            self._show()
 
     def _glow(self):
         """The general lighting while a super runs: a pulse in its colour, each running one a pulse in turn."""
@@ -156,6 +164,7 @@ class Supers:
             self.mode.delay.reset(name="supers_tick", ms=1000, callback=self._tick)
 
     def _show(self):
-        self.mode.player["supers"] = ";".join("%s|%s|%d|%d|%d|%s|%s" % (
+        self.mode.player["supers"] = ";".join("%s|%s|%d|%d|%d|%s|%s|%d" % (
             entry["name"], entry.get("things", entry["name"]), self._get(entry, "made"), self._get(entry, "need"),
-            self._get(entry, "left"), entry.get("color", "ffd84d"), entry.get("look", "rays")) for entry in self.list)
+            self._get(entry, "left"), entry.get("color", "ffd84d"), entry.get("look", "rays"),
+            1 if self._resting.get(entry["id"]) else 0) for entry in self.list)

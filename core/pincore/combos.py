@@ -22,7 +22,9 @@ Every combo posts `combo_made` (with `way`, the shots in the run so far, and `ti
 by `super` counts. While that super runs the arrows chase in every colour and every one of these shots pays
 the supers' `times`, combo or not.
 
-Combos rest while more than one ball is in play: a multiball would make them by accident.
+Combos rest while more than one ball is in play: a multiball would make them by accident. A run going
+when the second ball arrives ends there, and the super they count toward is marked as resting for the
+display (pincore.supers: `rest`).
 
 Player values, for the display:
     combo           shots in the run so far (0: none)
@@ -66,10 +68,12 @@ class Combos:
             mode.add_mode_event_handler("shot_" + shot, self._after, priority=-100000, shot=shot)
         mode.add_mode_event_handler("combo_settle", self._settle)
         mode.add_mode_event_handler("episode_won", self._award)
+        mode.add_mode_event_handler("balls_in_play", self._balls)
         self._awards = 0                      # episode awards paid since the last shot was settled
         mode.add_mode_event_handler("super_started", self._super_began)
         mode.add_mode_event_handler("super_ended", self._step_soon)
         self._break()
+        self._balls()
 
     # ---- what is going on ----
     def _super(self):
@@ -87,6 +91,16 @@ class Combos:
     def _value(self):
         episode = self._episode()
         return int(getattr(episode, "value", 0) or 0) if episode else 0
+
+    def _balls(self, **kwargs):
+        """A ball more or a ball fewer: a multiball ends the run, and the display is told combos are resting."""
+        resting = self._resting()
+        supers = getattr(self.mode, "supers", None)
+        if self.super and supers:
+            supers.rest(self.super, resting)
+        if resting and (self.mode.player["combo"] or 0):
+            self._break()
+        self._step()
 
     # ---- a shot ----
     def _before(self, shot, **kwargs):

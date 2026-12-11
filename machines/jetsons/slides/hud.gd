@@ -361,7 +361,7 @@ func _read() -> void:
 	var looks := {}                                  # look: colour, of each one running; their looks add up
 	for one in str(p.get("supers", "")).split(";", false):
 		var f := one.split("|")
-		if f.size() >= 7 and int(f[4]) > 0 and f[5].length() == 6:
+		if f.size() >= 7 and int(f[4]) > 0 and f[5].length() == 6 and not (f.size() > 7 and f[7] == "1"):
 			tints.append(Color.html(f[5]))
 			looks[f[6]] = Color.html(f[5])
 	var going: bool = not tints.is_empty() and not counting and asking == ""
@@ -950,6 +950,13 @@ func _strip(state: String, together: String) -> void:
 		row["name"].add_theme_color_override("font_color", color)
 		row["worth"].add_theme_color_override("font_color", color if running else DIM_TEXT)
 		row["fill"].color = own if running else TEAL
+		if f.size() > 7 and f[7] == "1":                 # its things cannot be made just now (combos in a multiball): greyed
+			var grey := Color(0.42, 0.45, 0.56)
+			row["name"].add_theme_color_override("font_color", grey)
+			row["worth"].add_theme_color_override("font_color", grey)
+			row["fill"].color = grey
+			if not running:
+				row["worth"].text = "NOT IN MULTIBALL"
 		if not running and row["worth"].text != str(row.get("shown", "")) and int(f[2]) > 0:
 			_event("George", 0.25, TEAL)                 # one more counted: the panel's lamps blink
 		row["shown"] = row["worth"].text

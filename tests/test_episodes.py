@@ -1073,6 +1073,23 @@ class TestCombos(EpisodeCase):
         self.advance_time_and_run(6)
         self.assertEqual(7500, self.scored("s_ramp"))
 
+    def test_combos_rest_in_a_multiball_and_the_display_is_told(self):
+        self.begin(0)
+        self.tap("s_ramp", 0.3)
+        self.assertEqual("0", self.player["supers"].split(";")[3].split("|")[7])
+        self.machine.game.balls_in_play = 3              # a multiball: the run ends, and the combos line is marked
+        self.advance_time_and_run(0.1)
+        self.assertEqual(0, self.player["combo"])
+        self.assertEqual("1", self.player["supers"].split(";")[3].split("|")[7])
+        self.assertEqual(5000, self.scored("s_elroy_loop"))
+        self.assertEqual(7500, self.scored("s_ramp"))
+        self.assertEqual(0, self.player["combo"])
+        self.machine.game.balls_in_play = 1
+        self.advance_time_and_run(0.1)
+        self.assertEqual("0", self.player["supers"].split(";")[3].split("|")[7])
+        self.tap("s_ramp", 0.3)
+        self.assertEqual(10000, self.scored("s_elroy_loop"))
+
     def test_the_award_of_an_episode_won_by_the_shot_is_not_multiplied(self):
         mode = self.machine.modes[self.begin(0)]
         self.tap("s_ramp", 0.3)

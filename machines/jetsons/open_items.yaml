@@ -8,49 +8,59 @@
 #   next    what to do about it
 #   answer  what was found or decided (for done items)
 
-updated: 2026-12-10
+updated: 2026-12-11
 
 groups:
   - title: Parts still to buy
     items:
       - who: Ben
-        state: open
-        what: A 12 V supply big enough for the FAST boards
-        why: Ben confirmed the machine's low-voltage supply is a Mean Well RD-65A (12 V and 5 V). It gives 3 A at 12 V. FAST asks for 8 to 13 A for the boards, the LEDs and the PC, so it cannot be reused for them.
-        next: Buy a Mean Well LRS-150-12 (12 V, 12.5 A), or tell David what you would rather use.
+        state: done
+        what: The FAST boards and the mini PC
+        why: Nothing can be wired or set up until they are here.
+        answer: Ordered on 8 December. From FAST, the Neuron Starter Bundle, a Cabinet I/O board and an I/O 1616. The PC is an S13 mini PC. The boards are due Monday 14 December and the PC Tuesday 15 December.
       - who: Ben
-        state: open
+        state: done
+        what: A 12 V supply big enough for the FAST boards
+        why: The machine's low-voltage supply is a Mean Well RD-65A (12 V and 5 V). It gives 3 A at 12 V. FAST asks for 8 to 13 A for the boards, the LEDs and the PC, so it cannot be reused for them.
+        answer: Ben ordered a Mean Well LRS-350-12 (12 V, 29 A). One supply will run the FAST boards, the PC and the amplifier.
+      - who: Ben
+        state: done
         what: The opto emitter board (FAST FP-AUX-040)
         why: The trough, the trough jam and the scoop use optos. FAST's I/O boards read the receivers but do not power the emitter LEDs.
-        next: Add one to the next FAST order.
+        answer: Not needed. Ben will reuse the machine's optos, power them from the 12 V on the playfield board and wire them as switches.
       - who: Ben
         state: open
         what: Something to drive the Orbitty topper servo
         why: The expansion board in the Starter Bundle is the 256-LED one (FP-EXP-0081). It has no servo header.
         next: Add an FP-EXP-0071, or leave the topper still for now. Not urgent.
       - who: Ben
-        state: open
+        state: done
         what: Connector housings, pins and wire
         why: No plug on the old harness fits a FAST board as it is. The wiring plan lists every housing and pin by part number and how many.
-        next: Order from the shopping list at the bottom of the wiring plan.
+        answer: Ben has bought them all, and is doing the cutting, stripping and crimping.
       - who: Ben
-        state: open
+        state: waiting
         what: Enough RGB LEDs for the inserts, the flashers and the general lighting
         why: The game has 38 inserts and 2 flashers, and the old lamp matrix cannot be driven. The bundle comes with 50 insert LEDs and 10 for general lighting.
-        next: Count the general lighting lamps on the playfield and say how many there are.
+        next: Ben will look at the FAST LEDs when they arrive before buying more. He can get RGB LEDs for the general lighting from anywhere. Still to do, count the general lighting lamps on the playfield.
+      - who: Ben
+        state: open
+        what: A shaker motor, if the machine does not have one
+        why: The game already calls for the shaker on big moments. The Cabinet I/O board has the output to drive it.
+        next: Look in the cabinet for a shaker. If there is none, fit one. David has $75 of credit at Pinball Life that can go toward it.
 
   - title: Power
     items:
       - who: Ben
-        state: open
+        state: done
         what: Is the machine's 48 V supply the right kind, and does it still work?
-        why: Ben confirmed it is a Mean Well SE-600-48, the right voltage. FAST wants a supply that limits current on an overload instead of shutting off, and that could not be confirmed from its data sheet. The machine also does not power on.
-        next: Test it on the bench. If it is dead or the wrong kind, the replacement is a Mean Well RSP-500-48.
+        why: It is a Mean Well SE-600-48, the right voltage. FAST wants a supply that copes with an overload, and that could not be confirmed from its data sheet.
+        answer: Ben checked and it is fine. It shuts down after 3 seconds of overload, and its overload point is about 4 A higher than the one FAST specifies.
       - who: Ben
-        state: open
-        what: The mini PC's power brick, its voltage and plug
-        why: The PC can run from its own brick or from the FAST power board's 12 V output, depending on what it takes.
-        next: Read the label on the brick and say the voltage, the amps and the plug size.
+        state: waiting
+        what: Run the mini PC and the amplifier from the new 12 V supply
+        why: Ben's plan is one 12 V supply for the FAST boards, the PC and the amp. That only works if the PC and the amp both take 12 V.
+        next: Before connecting either, read the label on the PC's power brick and on the amp's brick. Each should say 12 V. Note the amps and the plug size for the cables.
 
   - title: To check on the machine before cutting any wire
     items:
@@ -62,7 +72,7 @@ groups:
       - who: Ben
         state: open
         what: Do the ramp, the two spinners and the scoop have switches of their own?
-        why: Spooky's switch chart lists none for the ramp or the spinners. The new game scores all of them, so any that are missing need a switch fitted.
+        why: Spooky's switch chart lists none for the ramp or the spinners. The new game scores all of them, and combos need the ramp, so any that are missing need a switch fitted.
         next: Look under the playfield at each and say what is there.
       - who: Ben
         state: open
@@ -83,23 +93,38 @@ groups:
   - title: The display and sound
     items:
       - who: Ben
-        state: open
+        state: waiting
         what: The screen, its size and how much of it shows through the backglass opening
         why: The game draws a 16:9 picture at 1920 by 1080. If part of the screen is hidden, the layout has to keep clear of it.
-        next: Measure the opening and say which screen you have in mind.
+        next: Ben is taking the measurements and choosing the screen. It will connect to the PC by HDMI. Send David the opening's size and the screen's model.
       - who: Ben
         state: open
         what: A cable from the PC's headphone socket to the amplifier
-        why: The amp and speakers are being reused, and the PC is now the only sound source. The amp has its own laptop-style power brick, so it needs nothing from the FAST power boards.
+        why: The amp and speakers are being reused, and the PC is now the only sound source.
         next: Check what input the amp has and get a matching cable.
 
   - title: Software
     items:
+      - who: Both
+        state: done
+        what: A logo for the attract sequence
+        why: The game opens with the makers' sign.
+        answer: BaD Pinball (Ben and David), with the tag line "So BaD it's good" and the letter a flickering. It is in the game's attract sequence and at the top of the site. There is room for a second D.
+      - who: Ben
+        state: waiting
+        what: Put the game on your own PC and play it
+        why: The whole game runs on a Windows PC with a playfield to click on, so the rules can be tried long before the machine is wired.
+        next: Ben is setting it up. The download and the steps are on the site's front page. Start it from the desktop shortcut each time and it fetches the latest game first.
       - who: David
         state: waiting
         what: Set the mini PC up with Linux
         why: The machine should boot straight into the game. Ben is leaving the PC to David to set up.
-        next: The setup script and the steps are on the site (The machine's PC). It has been proven in a test Linux, not yet on the real PC or with the FAST boards.
+        next: David is building a Linux image for the S13 to write to its NVMe drive, and has a USB enclosure to write it with. The setup has been proven in a test Linux, not yet on the real PC or with the FAST boards.
+      - who: David
+        state: open
+        what: Bring the wiring plan up to date
+        why: The plan still shows the opto emitter board, a 12 V supply of 12.5 A, and the PC and the amp on their own bricks. Ben has decided otherwise on all three.
+        next: Redraw the power and opto parts of the wiring plan for the LRS-350-12, the reused optos, and the PC and amp on the 12 V supply.
       - who: Both
         state: open
         what: The order of the LEDs along each chain
@@ -111,12 +136,12 @@ groups:
         why: The game picks its lines from the show by their wording, and they have not been listened to one by one.
         next: Listen through and swap the ones that do not fit.
       - who: Both
-        state: open
+        state: waiting
         what: General lighting, keep the old 5 V strings or go RGB now
-        why: The game already tints the general lighting by episode, which only shows with RGB.
-        next: Decide once the number of lamps is known.
+        why: The game tints the general lighting by episode and pulses it during a super, which only shows with RGB.
+        next: Leaning to RGB. Ben will judge the FAST LEDs when they arrive, then decide where to buy the rest.
       - who: Both
         state: open
         what: Play it and tune the numbers
-        why: The Supers (40 spinner turns, 30 pop bumper hits), the double rip, the GEORGE multiplier and the three scoop locks were all set without a real machine.
+        why: The Supers (40 spinner turns, 30 pop bumper hits, 8 combos), the combo clock of 5 seconds, the double rip, the GEORGE multiplier and the three scoop locks were all set without a real machine.
         next: Play the dev mode and say what feels too easy or too hard.

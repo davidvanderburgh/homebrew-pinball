@@ -29,10 +29,10 @@ groups:
         why: The trough, the trough jam and the scoop use optos. FAST's I/O boards read the receivers but do not power the emitter LEDs.
         answer: Not needed. Ben will reuse the machine's optos, power them from the 12 V on the playfield board and wire them as switches.
       - who: Ben
-        state: open
+        state: waiting
         what: Something to drive the Orbitty topper servo
         why: The expansion board in the Starter Bundle is the 256-LED one (FP-EXP-0081). It has no servo header.
-        next: Add an FP-EXP-0071, or leave the topper still for now. Not urgent.
+        next: Ben confirmed the topper is on a servo and will order one more board from FAST for it. He is holding the order until the rest of the game is sorted, in case something else is needed.
       - who: Ben
         state: done
         what: Connector housings, pins and wire
@@ -44,10 +44,10 @@ groups:
         why: The game has 38 inserts and 2 flashers, and the old lamp matrix cannot be driven. The bundle comes with 50 insert LEDs and 10 for general lighting.
         next: Ben will look at the FAST LEDs when they arrive before buying more. He can get RGB LEDs for the general lighting from anywhere. Still to do, count the general lighting lamps on the playfield.
       - who: Ben
-        state: open
-        what: A shaker motor, if the machine does not have one
-        why: The game already calls for the shaker on big moments. The Cabinet I/O board has the output to drive it.
-        next: Look in the cabinet for a shaker. If there is none, fit one. David has $75 of credit at Pinball Life that can go toward it.
+        state: waiting
+        what: A shaker motor and a knocker
+        why: The game already calls for the shaker on big moments, and has an output set aside for each. Ben looked and the machine has neither.
+        next: Ben will buy both with the next parts order. No hurry. David has $75 of credit at Pinball Life that can go toward them.
 
   - title: Power
     items:
@@ -65,43 +65,48 @@ groups:
   - title: To check on the machine before cutting any wire
     items:
       - who: Ben
-        state: open
+        state: done
         what: How many balls does it hold, 2 or 3?
         why: The trough has three switches but the sources disagree. The game's multiballs are set for three.
-        next: Count them.
+        answer: Three. The trough has one opto and two reed switches, which is how the game is already set up.
       - who: Ben
-        state: open
+        state: done
         what: Do the ramp, the two spinners and the scoop have switches of their own?
         why: Spooky's switch chart lists none for the ramp or the spinners. The new game scores all of them, and combos need the ramp, so any that are missing need a switch fitted.
-        next: Look under the playfield at each and say what is there.
+        answer: Yes. Ben checked that the orbits, the ramp, the spinners and the scoop each have a switch of their own.
+      - who: Both
+        state: open
+        what: The right saucer is a stand-up target, not a hole
+        why: Ben found that the shot is a target at the end of a tunnel under a plastic. The ball bounces back out. The game was written as if the ball stops there, so it holds the ball for the mystery and the video mode, and starts the multiball from it.
+        next: David changes the shot to a target and decides where the ball waits for the mystery and the video mode. Ben says whether the kick-out coil on Spooky's chart (coil 19) exists at all, and which switch number the target is on.
       - who: Ben
         state: open
         what: The wire colour on each coil of the first coil plug
         why: Two sources for that plug disagree by one position.
         next: Compare each orange-striped coil wire with the diagram in the wiring plan and note any that differ.
       - who: Ben
-        state: open
+        state: done
         what: Where the old control board sits, backbox or under the playfield
         why: The FAST I/O boards go under the playfield. If the old board is in the backbox, the playfield harness is much longer than it needs to be.
-        next: Say where it is, with a photo if you can.
+        answer: All the old boards are in the backbox. Ben will mount the FAST boards in the cabinet and shorten the harness when he re-pins it.
       - who: Ben
-        state: open
+        state: done
         what: How the insert lamps are mounted
         why: FAST's insert LEDs need something to sit in under each insert.
-        next: A photo of the underside of a few inserts.
+        answer: Spooky used push-in plastic mounts. Ben will scrap them and fix the FAST RGB LEDs straight to the playfield.
 
   - title: The display and sound
     items:
       - who: Ben
-        state: waiting
+        state: done
         what: The screen, its size and how much of it shows through the backglass opening
         why: The game draws a 16:9 picture at 1920 by 1080. If part of the screen is hidden, the layout has to keep clear of it.
-        next: Ben is taking the measurements and choosing the screen. It will connect to the PC by HDMI. Send David the opening's size and the screen's model.
+        answer: It is the same size as in the other Spooky games. Ben will order the same panel and HDMI board they use, an NV156FHM-N4M (15.6 inch, 1920 by 1080, IPS), and re-cut the speaker panel to fit. The whole picture shows and the game already draws at that size.
       - who: Ben
-        state: open
+        state: done
         what: A cable from the PC's headphone socket to the amplifier
         why: The amp and speakers are being reused, and the PC is now the only sound source.
-        next: Check what input the amp has and get a matching cable.
+        answer: The amp takes a 1/8 inch stereo jack. Ben will reuse the cable that is already there.
 
   - title: Software
     items:
@@ -111,10 +116,10 @@ groups:
         why: The game opens with the makers' sign.
         answer: BaD Pinball (Ben and David), with the tag line "So BaD it's good" and the letter a flickering. It is in the game's attract sequence and at the top of the site. There is room for a second D.
       - who: Ben
-        state: waiting
+        state: done
         what: Put the game on your own PC and play it
         why: The whole game runs on a Windows PC with a playfield to click on, so the rules can be tried long before the machine is wired.
-        next: Ben is setting it up. The download and the steps are on the site's front page. Start it from the desktop shortcut each time and it fetches the latest game first.
+        answer: Ben has it running and has played it. Start it from the desktop shortcut each time and it fetches the latest game first.
       - who: David
         state: waiting
         what: Set the mini PC up with Linux
@@ -123,8 +128,8 @@ groups:
       - who: David
         state: open
         what: Bring the wiring plan up to date
-        why: The plan still shows the opto emitter board, a 12 V supply of 12.5 A, and the PC and the amp on their own bricks. Ben has decided otherwise on all three.
-        next: Redraw the power and opto parts of the wiring plan for the LRS-350-12, the reused optos, and the PC and amp on the 12 V supply.
+        why: The plan still shows the opto emitter board, a 12 V supply of 12.5 A, the PC and the amp on their own bricks, and the I/O boards under the playfield. Ben has decided otherwise on all four.
+        next: Redraw the wiring plan for the LRS-350-12, the reused optos, the PC and amp on the 12 V supply, and the FAST boards mounted in the cabinet. Add the knocker, the shaker and the topper servo board.
       - who: Both
         state: open
         what: The order of the LEDs along each chain
@@ -133,8 +138,18 @@ groups:
       - who: David
         state: open
         what: Voices for the callouts
-        why: The game picks its lines from the show by their wording, and they have not been listened to one by one.
-        next: Listen through and swap the ones that do not fit.
+        why: The game picks its lines from the show by their wording, and they have not been listened to one by one. Ben heard a few unhappy lines playing on good news.
+        next: Listen through and swap the ones that do not fit. Ben can note any he hears while playing.
+      - who: David
+        state: open
+        what: Use Astro's "Ruh-roh"
+        why: Ben's idea. It is the best known line in the show and the game does not use it yet.
+        next: Play it when a ball drains down an outlane during Astro's episode.
+      - who: Both
+        state: open
+        what: The sounds left over in Spooky's original game files
+        why: Ben found many unused sound files in the original Spooky package. The new game cuts all of its sound from the show and uses none of them.
+        next: David says whether he has those files. If not, Ben copies them somewhere David can reach, and we see what is worth using.
       - who: Both
         state: waiting
         what: General lighting, keep the old 5 V strings or go RGB now

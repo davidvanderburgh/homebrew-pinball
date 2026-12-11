@@ -23,9 +23,8 @@ switches:
   s_service_green:    {label: Green service button, tags: service_enter}                  # stock cab 6
 
   # trough and shooter lane
-  # CHECK ON THE MACHINE: how many balls it holds (2 or 3) and which sensor is
-  # which place. The stock game reads the opto at the eject end and matrix
-  # switches 34 and 35; the chart also lists matrix 33 "Ball Trough 1".
+  # Ben checked the machine: three balls, read by one opto and two reed
+  # switches. Which sensor is which place is still to confirm when it is wired.
   s_trough_1:         {label: Trough 1 opto (eject end)}                # stock cab 10
   s_trough_2:         {label: Trough 2}                                 # stock m 34
   s_trough_3:         {label: Trough 3}                                 # stock m 35

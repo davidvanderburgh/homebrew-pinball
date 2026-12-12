@@ -32,7 +32,7 @@ groups:
         state: waiting
         what: Something to drive the Orbitty topper servo
         why: The expansion board in the Starter Bundle is the 256-LED one (FP-EXP-0081). It has no servo header.
-        next: Ben confirmed the topper is on a servo and will order one more board from FAST for it. He is holding the order until the rest of the game is sorted, in case something else is needed.
+        next: Ben will add an FP-EXP-0071 in the backbox. It runs the topper servo and the backbox and topper light strips.
       - who: Ben
         state: done
         what: Connector housings, pins and wire
@@ -41,8 +41,8 @@ groups:
       - who: Ben
         state: waiting
         what: Enough RGB LEDs for the inserts, the flashers and the general lighting
-        why: The game has 38 inserts, the 3 J-E-T letters on the back panel and 2 flashers, and the old lamp matrix cannot be driven. The bundle comes with 50 insert LEDs and 10 for general lighting.
-        next: Ben will look at the FAST LEDs when they arrive before buying more. He can get RGB LEDs for the general lighting from anywhere. Still to do, count the general lighting lamps on the playfield.
+        why: Ben counted 38 inserts (3 of them the J-E-T letters on the back panel), 33 general lighting lamps and 3 pop bumper lamps. There are 2 flashers as well. The bundle comes with 50 insert LEDs and 10 for general lighting.
+        next: About 23 more LEDs are needed for the general lighting. Whether they can be RGBW is its own item below.
       - who: Ben
         state: waiting
         what: A shaker motor and a knocker
@@ -159,12 +159,22 @@ groups:
         state: waiting
         what: General lighting, keep the old 5 V strings or go RGB now
         why: The game tints the general lighting by episode and pulses it during a super, which only shows with RGB.
-        next: RGB, if it is not too much work. David asked for it so the whole playfield can change colour. Ben will judge the FAST LEDs when they arrive, then decide where to buy the rest.
+        next: RGB is the plan. The old lighting harnesses are off the playfield. The 33 lamps go on two LED ports, since one port takes 32.
       - who: Ben
         state: waiting
         what: The backbox light strips, always on or run by the game
         why: Ben has to replace them anyway. Always on is one wire to power. Run by the game means a strip with a data wire, so each LED can be set on its own.
-        next: David asked for LEDs the game can set one by one, unless it is too much work. Ben picks the strip and says how many LEDs it has. David then adds them to the game.
+        next: Run by the game. Ben will put strips for the backbox and the topper on the new FP-EXP-0071, and says how many LEDs each has. David then adds them to the game.
+      - who: Both
+        state: open
+        what: Can the general lighting and the strips be RGBW?
+        why: Ben wants RGBW so white light comes from one diode in place of three. FAST's serial protocol lists a white-channel command, but FAST's wiring guide and board pages still say RGBW is coming in a future firmware update. MPF 0.81 never sends the white-channel command.
+        next: Ben asks FAST whether the current expansion board firmware runs RGBW LEDs, or tries a single one. If it does, David adds the white channel to the game. Until then, plan on plain RGB.
+      - who: Ben
+        state: open
+        what: Pop bumper lamps, plain or run by the game
+        why: Ben plans to leave the 3 pop bumpers on standard LEDs.
+        next: Plain is fine. An RGB LED under each cap on the general lighting chain would let the game flash a bumper when it is hit. Ben's call.
       - who: Both
         state: open
         what: Play it and tune the numbers

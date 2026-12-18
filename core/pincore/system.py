@@ -114,6 +114,114 @@ def wifi_join(name, password=""):
     return False, "COULD NOT JOIN " + name.upper()
 
 
+SOUND_OUT = ("auto", "hdmi", "jack")       # auto: HDMI when the screen on it takes sound, else whatever the PC chose
+
+
+def _rank(entry):
+    """Sorts sound outputs and profiles: one with something plugged in first, then the PC's own order."""
+    return ({"yes": 2, "no": 0}.get(entry.get("available"), 1), entry.get("priority", 0))
+
+
+def _is(name, want):
+    name = name.lower()
+    return "hdmi" in name or "displayport" in name if want == "hdmi" else "analog" in name
+
+
+def sound_profiles(dump, want):
+    """Step 1, from PipeWire's own list (pw-dump): [(sound card id, profile index, profile name)] to switch to.
+
+    Most PCs give a sound card one profile at a time, analog or HDMI, and pick analog. A card whose
+    profile already has every output at once (its names do not start with output:) is left alone.
+    """
+    out = []
+    for thing in dump:
+        info = thing.get("info") or {}
+        if (info.get("props") or {}).get("media.class") != "Audio/Device":
+            continue
+        params = info.get("params") or {}
+        now = ((params.get("Profile") or [{}])[0]).get("name", "")
+        kind = "jack" if want == "jack" else "hdmi"
+        fits = [p for p in params.get("EnumProfile") or []
+                if str(p.get("name", "")).startswith("output:") and _is(p["name"].split("+")[0], kind)]
+        if want == "auto":
+            fits = [p for p in fits if p.get("available") == "yes"]
+        if not fits or (now.startswith("output:") and _is(now.split("+")[0], kind) and want == "auto"):
+            continue
+        best = max(fits, key=_rank)
+        if best["name"] != now:
+            out.append((thing["id"], best["index"], best["name"]))
+    return out
+
+
+def sound_sink(dump, want):
+    """Step 2: (id, name) of the output to make the default, or None to leave the PC's choice."""
+    cards = {thing["id"]: (thing.get("info") or {}).get("params") or {} for thing in dump
+             if ((thing.get("info") or {}).get("props") or {}).get("media.class") == "Audio/Device"}
+    found = []
+    for thing in dump:
+        props = (thing.get("info") or {}).get("props") or {}
+        if props.get("media.class") != "Audio/Sink":
+            continue
+        name = " ".join(str(props.get(key, "")) for key in ("node.name", "node.description", "device.profile.name"))
+        routes = [r for r in cards.get(props.get("device.id"), {}).get("Route") or []
+                  if r.get("device") == props.get("card.profile.device") and r.get("direction") == "Output"]
+        ready = routes[0].get("available", "unknown") if routes else "unknown"
+        found.append({"id": thing["id"], "name": str(props.get("node.description") or props.get("node.name")),
+                      "hdmi": _is(name, "hdmi"), "available": ready, "priority": props.get("priority.session", 0)})
+    if want == "jack":
+        fits = [f for f in found if not f["hdmi"]]
+    else:
+        fits = [f for f in found if f["hdmi"] and (want == "hdmi" or f["available"] == "yes")]
+    best = max(fits, key=_rank) if fits else None
+    return (best["id"], best["name"]) if best else None
+
+
+def sound_out(want="auto"):
+    """Send the game's sound to HDMI or the PC's own jack, at full level: the game's volume sets how loud.
+
+    A PC's sound output starts at 40%, far too quiet for an amplifier. Returns what was done, for the log.
+    """
+    import json
+    import time
+    if fake() or not kiosk() or not shutil.which("wpctl") or not shutil.which("pw-dump"):
+        return "sound: left as it is (not the machine's own PC)"
+    said = []
+
+    def dump():
+        for _ in range(15):                     # the sound system starts with the session: give it a moment
+            code, out = _run(["pw-dump"], 10)
+            try:
+                things = json.loads(out) if code == 0 else []
+            except ValueError:
+                things = []
+            if any(((t.get("info") or {}).get("props") or {}).get("media.class") == "Audio/Device" for t in things):
+                return things
+            time.sleep(1)
+        return []
+
+    things = dump()
+    for thing in things:
+        info = thing.get("info") or {}
+        if (info.get("props") or {}).get("media.class") == "Audio/Device":
+            said.append("card %s: %s" % (thing["id"], ", ".join(
+                "%s (%s)" % (p.get("name"), p.get("available")) for p in (info.get("params") or {}).get("EnumProfile") or [])))
+    changed = sound_profiles(things, want)
+    for card, index, name in changed:
+        code, out = _run(["wpctl", "set-profile", str(card), str(index)], 10)
+        said.append("card %s set to %s%s" % (card, name, "" if code == 0 else ": " + out.strip()))
+    if changed:
+        time.sleep(2)
+        things = dump()
+    sink = sound_sink(things, want)
+    target = str(sink[0]) if sink else "@DEFAULT_AUDIO_SINK@"
+    if sink:
+        _run(["wpctl", "set-default", target], 10)
+    _run(["wpctl", "set-mute", target, "0"], 10)
+    code, out = _run(["wpctl", "set-volume", target, "1.0"], 10)
+    said.append("output: %s at full level%s" % (sink[1] if sink else "the PC's own choice", "" if code == 0 else ": " + out.strip()))
+    return "sound (%s): %s" % (want, "; ".join(said))
+
+
 INSTALL = "/usr/local/sbin/jetsons-install"       # tools/install/install_to_disk.sh, put there by machine.sh
 INSTALLED = "DONE. SHUT THE PC DOWN, PULL THE USB STICK OUT AND START IT AGAIN."
 

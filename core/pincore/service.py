@@ -39,6 +39,7 @@ THE SCREENS
 import json
 
 from mpf.core.custom_code import CustomCode
+from mpf.core.utility_functions import Util
 
 from pincore import system
 
@@ -48,7 +49,9 @@ MOVE = "FLIPPERS MOVE  -  GREEN SELECTS  -  RED GOES BACK"
 CHARS = ("abcdefghijklmnopqrstuvwxyz" "ABCDEFGHIJKLMNOPQRSTUVWXYZ" "0123456789" " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 COLOURS = (("WHITE", "ffffff"), ("RED", "ff0000"), ("GREEN", "00ff00"), ("BLUE", "0000ff"))
 FIRST, AGAIN = 420, 90          # ms a flipper is held before it repeats, and between repeats
+HOME = 2000                     # ms after the menu is left before, with no boards, the balls are put home
 ONLY_MACHINE = "ONLY ON THE MACHINE'S OWN PC"
+SOUND_NAMES = {"auto": "AUTOMATIC", "hdmi": "HDMI", "jack": "THE PC'S JACK"}
 
 
 def _words(name):
@@ -482,6 +485,7 @@ class System(Items):
                   lambda: self.menu.push(Confirm(self.menu, "INSTALL", "THIS ERASES %s AND COPIES THE GAME ONTO IT, "
                                                  "SO THE PC STARTS WITHOUT THE USB STICK." % self.drive, self._install)))] if self.drive else []
         return stick + [("VERSION", system.version().upper(), None),
+                ("SOUND OUT", SOUND_NAMES[self.menu.sound_out()], self.menu.next_sound_out),
                 ("UPDATE AND RESTART THE GAME", "",
                  self._ask("UPDATE", "THE GAME CLOSES, FETCHES THE NEWEST VERSION AND STARTS AGAIN.",
                            lambda: self._leave("CLOSING THE GAME TO UPDATE...", self.machine.stop))),
@@ -527,6 +531,29 @@ class Service(CustomCode):
         events.add_handler("game_started", lambda **kwargs: self.show())
         events.add_handler("reset_complete", self._reset_done)
         self.machine.variables.set_machine_var(VAR, "")
+        events.add_handler("init_done", lambda **kwargs: self._send_sound(), priority=-1000)
+
+    # ---- where the sound comes out ----------------------------------------------------------------
+    def sound_out(self):
+        value = self.machine.variables.get_machine_var("sound_out")
+        return value if value in system.SOUND_OUT else "auto"
+
+    def next_sound_out(self):
+        """Green on the System screen's row: the next of auto, HDMI and the jack, kept over a restart."""
+        choices = system.SOUND_OUT
+        self.machine.variables.configure_machine_var(name="sound_out", persist=True)
+        self.machine.variables.set_machine_var("sound_out", choices[(choices.index(self.sound_out()) + 1) % len(choices)])
+        self._send_sound(heard=True)
+
+    def _send_sound(self, heard=False):
+        if not system.kiosk() or system.fake():
+            return
+        def done(future):
+            if not future.cancelled() and not future.exception():
+                self.machine.log.info(future.result())
+                if heard:
+                    self.machine.events.post("fx", group="menu_select")     # so the new output is heard at once
+        self.machine.clock.loop.run_in_executor(None, system.sound_out, self.sound_out()).add_done_callback(done)
 
     # ---- open and closed --------------------------------------------------------------------------
     @property
@@ -553,6 +580,22 @@ class Service(CustomCode):
         self.closing = False
         self.door = any(self.machine.switch_controller.is_active(s) for s in self.machine.switches.items_tagged("service_door_open"))
         self.show()
+        if self.machine.options.get("force_platform") in ("virtual", "smart_virtual"):
+            self.machine.delay.reset(name="pincore_service_home", ms=HOME, callback=self._balls_home)
+
+    def _balls_home(self):
+        """No boards, so no playfield: a ball the menu took out of play could never roll home, and no
+        game starts while one is out. Put each of them in an empty place in the trough."""
+        if self.open or self.machine.game is not None:
+            return
+        held = sum(device.balls for device in self.machine.ball_devices.values() if not device.is_playfield())
+        out = self.machine.ball_controller.num_balls_known - held
+        for device in self.machine.ball_devices.items_tagged("trough"):
+            for switch in Util.string_to_list(device.config["ball_switches"]):
+                switch = self.machine.switches[switch] if isinstance(switch, str) else switch
+                if out > 0 and not self.machine.switch_controller.is_active(switch):
+                    self.machine.switch_controller.process_switch(switch.name, 1, logical=True)
+                    out -= 1
 
     def _door(self, is_open):
         self.door = is_open

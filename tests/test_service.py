@@ -82,6 +82,34 @@ class TestOpeningAndLeaving(ServiceCase):
         self.assertIsNone(self.said)
         self.assertModeRunning("attract")
 
+    def test_a_game_starts_after_the_menu_is_left(self):
+        self.green()
+        self.red()
+        self.advance_time_and_run(5)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(5)
+        self.assertModeRunning("game")
+
+    def test_a_game_starts_after_the_menu_ended_one(self):
+        self.start()
+        self.green()
+        self.red()
+        self.advance_time_and_run(5)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(5)
+        self.assertModeRunning("game")
+
+    def test_a_game_starts_after_the_menu_ended_one_with_a_ball_in_play(self):
+        self.start()
+        self.hit_and_release_switch("s_launch")
+        self.advance_time_and_run(5)
+        self.green()
+        self.red()
+        self.advance_time_and_run(5)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(5)
+        self.assertModeRunning("game")
+
     def test_opening_it_ends_a_game_in_progress(self):
         self.start()
         self.assertModeRunning("game")
@@ -308,3 +336,64 @@ class TestNmcli(ServiceCase):
         os.environ.pop("PINBALL_FAKE_SYSTEM")
         with patch.object(core()[1], "_run", return_value=(0, out)):
             self.assertEqual([("Home", 75, True), ("Cafe", 55, False)], core()[1].wifi_scan())
+
+
+def card(now, *profiles, routes=()):
+    return {"id": 40, "info": {"props": {"media.class": "Audio/Device"}, "params": {
+        "Profile": [{"name": now}], "Route": list(routes),
+        "EnumProfile": [{"index": i, "name": name, "available": ready, "priority": priority}
+                        for i, (name, ready, priority) in enumerate(profiles)]}}}
+
+
+def sink(number, name, device):
+    return {"id": number, "info": {"props": {"media.class": "Audio/Sink", "node.name": name, "device.id": 40,
+                                             "card.profile.device": device}}}
+
+
+ANALOG = ("output:analog-stereo+input:analog-stereo", "unknown", 6565)
+HDMI = ("output:hdmi-stereo", "yes", 5900)
+HDMI_2 = ("output:hdmi-stereo-extra1", "no", 5700)
+
+
+class TestSoundOut(ServiceCase):
+
+    def test_automatic_moves_to_hdmi_when_the_screen_takes_sound(self):
+        system = core()[1]
+        dump = [card(ANALOG[0], ("off", "yes", 0), ANALOG, HDMI, HDMI_2)]
+        self.assertEqual([(40, 2, "output:hdmi-stereo")], system.sound_profiles(dump, "auto"))
+
+    def test_automatic_leaves_the_jack_when_no_screen_takes_sound(self):
+        system = core()[1]
+        dump = [card(ANALOG[0], ANALOG, ("output:hdmi-stereo", "no", 5900))]
+        self.assertEqual([], system.sound_profiles(dump, "auto"))
+        self.assertEqual([(40, 1, "output:hdmi-stereo")], system.sound_profiles(dump, "hdmi"))
+
+    def test_the_jack_can_be_chosen_back(self):
+        system = core()[1]
+        dump = [card(HDMI[0], ANALOG, HDMI)]
+        self.assertEqual([], system.sound_profiles(dump, "auto"))
+        self.assertEqual([(40, 0, ANALOG[0])], system.sound_profiles(dump, "jack"))
+
+    def test_a_card_with_every_output_at_once_keeps_its_profile_and_gets_the_hdmi_output(self):
+        system = core()[1]
+        routes = [{"device": 3, "direction": "Output", "available": "yes"}, {"device": 1, "direction": "Output", "available": "unknown"}]
+        dump = [card("HiFi", ("HiFi", "yes", 8000), routes=routes),
+                sink(51, "alsa_output.pci.HiFi__Speaker__sink", 1), sink(52, "alsa_output.pci.HiFi__HDMI1__sink", 3)]
+        self.assertEqual([], system.sound_profiles(dump, "hdmi"))
+        self.assertEqual(52, system.sound_sink(dump, "auto")[0])
+        self.assertEqual(51, system.sound_sink(dump, "jack")[0])
+
+    def test_the_pc_keeps_its_own_choice_with_no_hdmi_output(self):
+        system = core()[1]
+        self.assertIsNone(system.sound_sink([card(ANALOG[0], ANALOG), sink(51, "alsa_output.pci.analog-stereo", 1)], "auto"))
+
+    def test_the_menu_row_steps_through_the_choices_and_keeps_one(self):
+        self.go("SYSTEM")
+        row = [r[0] for r in self.said["rows"]].index("SOUND OUT")
+        self.right(row)
+        self.assertEqual("AUTOMATIC", self.said["rows"][row][1])
+        self.green()
+        self.assertEqual("HDMI", self.said["rows"][row][1])
+        self.assertEqual("hdmi", self.machine.variables.get_machine_var("sound_out"))
+        self.green(2)
+        self.assertEqual("AUTOMATIC", self.said["rows"][row][1])

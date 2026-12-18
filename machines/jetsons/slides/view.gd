@@ -5,11 +5,11 @@ extends Control
 ## monitor from res://display.cfg:
 ##
 ##   [visible]
-##   x=0        ; where the cut-out's top left corner is on the monitor, in pixels
-##   y=60
-##   width=1920 ; how wide the cut-out is on the monitor; the height follows
+##   x=36       ; where the cut-out's top left corner is on the monitor, in pixels
+##   y=78
+##   width=1848 ; how wide the cut-out is on the monitor; the height follows
 ##
-## Measure those on the machine once the monitor is mounted. Outside it is black.
+## Outside it is black.
 
 const DESIGN := Vector2(1920, 960)
 

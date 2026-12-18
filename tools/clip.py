@@ -6,7 +6,7 @@
 and display/<clock ms>.jpg from the display. Both are named by the same clock,
 so each output frame shows what each looked like at that moment: the playfield
 on the left, the part of the display the cabinet's cut-out shows on the right.
-The display is shown pixel for pixel as it was drawn (1920x960) at 60 frames a
+The display is shown pixel for pixel as it was drawn (1848x924) at 60 frames a
 second, so the clip is as sharp and as smooth as the screen itself.
 
 Each frame the display drew is used exactly once, in order: the display draws
@@ -25,7 +25,7 @@ import sys
 from PIL import Image
 
 FPS = 60
-WINDOW = (0, 60, 1920, 1020)        # the visible 2:1 window in a display frame (display.cfg)
+WINDOW = (36, 78, 1884, 1002)       # the visible 2:1 window in a display frame (display.cfg)
 TALL = WINDOW[3] - WINDOW[1]
 FIELD_WIDE = TALL // 2              # the playfield view is 540x1080: half as wide as tall
 SIZE = (FIELD_WIDE + WINDOW[2] - WINDOW[0], TALL)

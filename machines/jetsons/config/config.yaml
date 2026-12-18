@@ -26,6 +26,9 @@ slide_player:
   game_ended:
     base:
       action: remove
+  service_mode_entered:          # the service menu ends a game without game_ended
+    base:
+      action: remove
 
 modes:
   - base

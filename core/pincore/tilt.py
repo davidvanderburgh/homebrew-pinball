@@ -64,4 +64,5 @@ def listen(machine):
     machine.events.add_handler("tilt", tilt)
     machine.events.add_handler("tilt_clear", clear)
     machine.events.add_handler("game_ended", clear)
+    machine.events.add_handler("service_mode_entered", clear)       # the service menu ends a game without game_ended
     machine.events.add_handler("ball_started", ball_started)

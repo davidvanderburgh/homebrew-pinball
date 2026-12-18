@@ -53,6 +53,7 @@ class Challenge:
             machine.events.add_handler("sw_%s_inactive" % tag, self._released)
         machine.events.add_handler("game_started", self._game_started, priority=1000)
         machine.events.add_handler("game_ended", self._game_ended)
+        machine.events.add_handler("service_mode_entered", self._game_ended)     # the service menu ends a game without game_ended
 
     # ---- what can be played ----
     def modes(self):

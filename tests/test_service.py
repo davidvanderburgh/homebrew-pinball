@@ -168,6 +168,52 @@ class TestVolumeAndSettings(ServiceCase):
         self.assertEqual(0, self.said["edit"])
 
 
+class TestScreenSize(ServiceCase):
+
+    def fit(self):
+        return self.machine.variables.get_machine_var("screen_fit")
+
+    def test_it_starts_at_the_size_the_game_came_with(self):
+        self.go("SCREEN SIZE")
+        self.assertEqual([["WIDTH", "1848"], ["HEIGHT", "924"], ["LEFT AND RIGHT", "36"], ["UP AND DOWN", "78"]], self.said["rows"][:4])
+        self.assertEqual(1, self.said["frame"])
+
+    def test_the_width_changes_about_the_middle_and_is_kept(self):
+        self.go("SCREEN SIZE")
+        self.green()
+        self.left(2)
+        self.green()
+        self.assertEqual("40,78,1840,924", self.fit())
+        self.assertEqual(0, self.said["edit"])
+
+    def test_red_leaves_it_as_it_was(self):
+        self.go("SCREEN SIZE")
+        self.right()
+        self.green()
+        self.right(3)
+        self.assertEqual("36,72,1848,936", self.fit())
+        self.red()
+        self.assertEqual("36,78,1848,924", self.fit())
+        self.assertEqual("SCREEN SIZE", self.said["title"])
+
+    def test_the_picture_stays_on_the_monitor(self):
+        self.go("SCREEN SIZE")
+        self.right(2)
+        self.green()
+        self.left(30)
+        self.assertEqual("0,78,1848,924", self.fit())
+
+    def test_the_last_row_puts_it_back(self):
+        self.go("SCREEN SIZE")
+        self.green()
+        self.left()
+        self.green()
+        self.right(4)
+        self.green()
+        self.assertEqual("", self.fit())
+        self.assertEqual(["WIDTH", "1848"], self.said["rows"][0])
+
+
 class TestTests(ServiceCase):
 
     def open_test(self, row):

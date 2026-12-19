@@ -72,6 +72,8 @@ func _draw() -> void:
 		"message": _message()
 		_: _list()
 	_text(str(_said.get("help", "")), Vector2(LEFT, 915), 30, AQUA, HORIZONTAL_ALIGNMENT_CENTER, WIDE)
+	if int(_said.get("frame", 0)) == 1:     # the picture's own edge, to line up with the cabinet's cut-out
+		draw_rect(Rect2(Vector2(3, 3), size - Vector2(6, 6)), ORANGE, false, 6.0)
 
 
 func _list() -> void:

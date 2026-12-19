@@ -30,6 +30,7 @@ core/addons/pincore/service_menu.gd.
 THE SCREENS
     Volume          the master volume, kept over a restart
     Game settings   every entry under `settings:` in the configs
+    Screen size     how wide and tall the picture is on the monitor and where it sits, kept over a restart
     Audits          MPF's auditor: games and balls, switches, shots, scores
     Tests           switches (live), coils (one pulse at a time), lights (one or all, four colours)
     Network         this PC's address, and joining a Wi-Fi network (pincore.system)
@@ -238,6 +239,88 @@ class Settings(Screen):
 
     def model(self):
         return {"edit": 1 if self.editing else 0, "help": self.CHANGE if self.editing else MOVE}
+
+
+class Fit(Screen):
+    """Where the picture sits on the monitor and how big it is, so none of it hides behind the cabinet.
+
+    Kept in the machine value `screen_fit` as "x,y,width,height" in the monitor's pixels ('' = the size
+    the game came with, the game's display.cfg). The display's view.gd places the picture from it at once.
+    """
+
+    title = "SCREEN SIZE"
+    MONITOR = (1920, 1080)
+    SMALLEST = (1200, 600)
+    STEP = 2
+    NAMES = ("WIDTH", "HEIGHT", "LEFT AND RIGHT", "UP AND DOWN")
+    CHANGE = "FLIPPERS CHANGE IT  -  GREEN KEEPS IT  -  RED LEAVES IT AS IT WAS"
+
+    def __init__(self, menu):
+        super().__init__(menu)
+        self.editing, self.was = False, None
+
+    def built_in(self):
+        """The game's own numbers, from its display.cfg: [x, y, width, height]."""
+        import configparser
+        import os
+        cfg = configparser.ConfigParser(inline_comment_prefixes=(";",))
+        try:
+            cfg.read(os.path.join(self.machine.machine_path, "display.cfg"), encoding="utf-8")
+            wide = int(float(cfg.get("visible", "width", fallback="1920")))
+            return [int(float(cfg.get("visible", "x", fallback="0"))), int(float(cfg.get("visible", "y", fallback="60"))), wide, wide // 2]
+        except (configparser.Error, ValueError, OSError):
+            return [0, 60, 1920, 960]
+
+    def fit(self):
+        try:
+            fit = [int(n) for n in str(self.machine.variables.get_machine_var("screen_fit") or "").split(",")]
+        except ValueError:
+            fit = []
+        return fit if len(fit) == 4 else self.built_in()
+
+    def keep(self, fit):
+        x, y, wide, tall = fit
+        wide = max(self.SMALLEST[0], min(self.MONITOR[0], wide))
+        tall = max(self.SMALLEST[1], min(self.MONITOR[1], tall))
+        x, y = max(0, min(self.MONITOR[0] - wide, x)), max(0, min(self.MONITOR[1] - tall, y))
+        self.machine.variables.configure_machine_var(name="screen_fit", persist=True)
+        self.machine.variables.set_machine_var("screen_fit", "%d,%d,%d,%d" % (x, y, wide, tall))
+
+    def rows(self):
+        x, y, wide, tall = self.fit()
+        return [["WIDTH", str(wide)], ["HEIGHT", str(tall)], ["LEFT AND RIGHT", str(x)], ["UP AND DOWN", str(y)],
+                ["BACK TO THE SIZE IT CAME WITH", ""]]
+
+    def key(self, key):
+        if not self.editing:
+            if key in ("enter", "start") and self.at == 4:
+                self.machine.variables.configure_machine_var(name="screen_fit", persist=True)
+                self.machine.variables.set_machine_var("screen_fit", "")
+            elif key in ("enter", "start"):
+                self.editing, self.was = True, self.fit()
+            else:
+                super().key(key)
+        elif key in ("left", "right"):
+            x, y, wide, tall = self.fit()
+            step = self.STEP if key == "right" else -self.STEP
+            if self.at == 0:            # the picture grows and shrinks about its middle
+                wide, x = wide + 2 * step, x - step
+            elif self.at == 1:
+                tall, y = tall + 2 * step, y - step
+            elif self.at == 2:
+                x += step
+            else:
+                y += step
+            self.keep([x, y, wide, tall])
+        elif key in ("enter", "start"):
+            self.editing = False
+        elif key == "back":
+            self.keep(self.was)
+            self.editing = False
+
+    def model(self):
+        return {"edit": 1 if self.editing else 0, "frame": 1, "help": self.CHANGE if self.editing else MOVE,
+                "note": "THE ORANGE LINE IS THE PICTURE'S EDGE: ALL OF IT SHOULD SHOW"}
 
 
 class Table(Screen):
@@ -505,6 +588,7 @@ class Main(Items):
         menu = self.menu
         return [("VOLUME", "%d" % Volume(menu).level(), lambda: menu.push(Volume(menu))),
                 ("GAME SETTINGS", "", lambda: menu.push(Settings(menu))),
+                ("SCREEN SIZE", "", lambda: menu.push(Fit(menu))),
                 ("AUDITS", "", lambda: menu.push(Audits(menu))),
                 ("TESTS", "", lambda: menu.push(Tests(menu))),
                 ("NETWORK", "", lambda: menu.push(Network(menu))),

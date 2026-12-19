@@ -116,7 +116,7 @@ groups:
         state: done
         what: Sound out of HDMI, loud enough for the amplifier
         why: Ben got no sound over HDMI. From the PC's headphone socket it was too quiet for the amp.
-        answer: Working in Ben's cabinet after the update of 18 December, and he sent a video of it. The game sends sound to HDMI when the screen on it takes sound, and sets the PC's output to full level (it started at 40%). Sound out on the service menu's System screen picks HDMI or the PC's jack by hand.
+        answer: Working over HDMI in Ben's cabinet after the update of 18 December, and he sent a video of it. The game sends sound to HDMI when the screen on it takes sound, and sets the PC's output to full level (it started at 40%). Sound out on the service menu's System screen picks HDMI or the PC's jack by hand.
 
   - title: Software
     items:

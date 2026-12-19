@@ -47,7 +47,7 @@ groups:
         state: waiting
         what: A shaker motor and a knocker
         why: The game already calls for the shaker on big moments, and has an output set aside for each. Ben looked and the machine has neither.
-        next: Ben will buy both with the next parts order. No hurry. David has $75 of credit at Pinball Life that can go toward them.
+        next: Ben has ordered both, and a backglass lock with them. When they arrive he fits them and David checks them from the coil test.
 
   - title: Power
     items:
@@ -107,6 +107,11 @@ groups:
         what: A cable from the PC's headphone socket to the amplifier
         why: The amp and speakers are being reused, and the PC is now the only sound source.
         answer: The amp takes a 1/8 inch stereo jack. Ben will reuse the cable that is already there.
+      - who: Ben
+        state: waiting
+        what: Check the speakers for light leaking through
+        why: The speakers are installed. The backbox light strips sit behind them and could shine through the cones.
+        next: Ben looks once the backbox strips are lit by the game. With a work light behind them he saw none.
       - who: Ben
         state: waiting
         what: Sound out of HDMI, loud enough for the amplifier
@@ -179,7 +184,7 @@ groups:
         state: waiting
         what: The backbox light strips, always on or run by the game
         why: Ben has to replace them anyway. Always on is one wire to power. Run by the game means a strip with a data wire, so each LED can be set on its own.
-        next: Run by the game. Ben will put strips for the backbox and the topper on the new FP-EXP-0071, and says how many LEDs each has. David then adds them to the game.
+        next: Run by the game. Ben has mounted and wired RGB strips, two of 6 LEDs in the backbox and one of 6 LEDs for the topper, 18 LEDs in all. David adds them to the game. Ben says which port of the FP-EXP-0071 each strip is on.
       - who: Both
         state: open
         what: Can the general lighting and the strips be RGBW?

@@ -113,10 +113,10 @@ groups:
         why: The speakers are installed. The backbox light strips sit behind them and could shine through the cones.
         next: Ben looks once the backbox strips are lit by the game. With a work light behind them he saw none.
       - who: Ben
-        state: waiting
+        state: done
         what: Sound out of HDMI, loud enough for the amplifier
         why: Ben got no sound over HDMI. From the PC's headphone socket it was too quiet for the amp.
-        next: The game now sends sound to HDMI when the screen on it takes sound, and sets the PC's output to full level (it started at 40%). Sound out on the service menu's System screen picks HDMI or the PC's jack by hand. This could not be tried on a real PC, so Ben says what he hears after the update.
+        answer: Working in Ben's cabinet after the update of 18 December, and he sent a video of it. The game sends sound to HDMI when the screen on it takes sound, and sets the PC's output to full level (it started at 40%). Sound out on the service menu's System screen picks HDMI or the PC's jack by hand.
 
   - title: Software
     items:

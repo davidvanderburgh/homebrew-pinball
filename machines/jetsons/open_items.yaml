@@ -8,7 +8,7 @@
 #   next    what to do about it
 #   answer  what was found or decided (for done items)
 
-updated: 2026-12-11
+updated: 2026-12-18
 
 groups:
   - title: Parts still to buy
@@ -17,7 +17,7 @@ groups:
         state: done
         what: The FAST boards and the mini PC
         why: Nothing can be wired or set up until they are here.
-        answer: Ordered on 8 December. From FAST, the Neuron Starter Bundle, a Cabinet I/O board and an I/O 1616. The PC is an S13 mini PC. The boards are due Monday 14 December and the PC Tuesday 15 December.
+        answer: Ordered on 8 December. From FAST, the Neuron Starter Bundle, a Cabinet I/O board and an I/O 1616. The PC is an S13 mini PC. The PC is here and running the game in the cabinet. The FAST boards have not arrived yet.
       - who: Ben
         state: done
         what: A 12 V supply big enough for the FAST boards
@@ -60,7 +60,7 @@ groups:
         state: waiting
         what: Run the mini PC and the amplifier from the new 12 V supply
         why: Ben's plan is one 12 V supply for the FAST boards, the PC and the amp. That only works if the PC and the amp both take 12 V.
-        next: Before connecting either, read the label on the PC's power brick and on the amp's brick. Each should say 12 V. Note the amps and the plug size for the cables.
+        next: Before connecting either, read the label on the PC's power brick and on the amp's brick. Each should say 12 V. Note the amps and the plug size for the cables. The amp thumps when the PC starts, even on the laptop supply Spooky gave it. Ben will test it on the shared 12 V supply before giving up the laptop supply, and may fit a better amp.
 
   - title: To check on the machine before cutting any wire
     items:
@@ -101,12 +101,17 @@ groups:
         state: done
         what: The screen, its size and how much of it shows through the backglass opening
         why: The game draws a 16:9 picture at 1920 by 1080. If part of the screen is hidden, the layout has to keep clear of it.
-        answer: It is the same size as in the other Spooky games. Ben will order the same panel and HDMI board they use, an NV156FHM-N4M (15.6 inch, 1920 by 1080, IPS), and re-cut the speaker panel to fit. The whole picture shows and the game already draws at that size.
+        answer: It is the same size as in the other Spooky games. Ben will order the same panel and HDMI board they use, an NV156FHM-N4M (15.6 inch, 1920 by 1080, IPS), and re-cut the speaker panel to fit. With the PC in the cabinet, Ben found the cabinet covers about 1/4 inch of the screen at every edge. The picture is now drawn inside that, and Screen size on the service menu changes its width, height and place with the coin door buttons.
       - who: Ben
         state: done
         what: A cable from the PC's headphone socket to the amplifier
         why: The amp and speakers are being reused, and the PC is now the only sound source.
         answer: The amp takes a 1/8 inch stereo jack. Ben will reuse the cable that is already there.
+      - who: Ben
+        state: waiting
+        what: Sound out of HDMI, loud enough for the amplifier
+        why: Ben got no sound over HDMI. From the PC's headphone socket it was too quiet for the amp.
+        next: The game now sends sound to HDMI when the screen on it takes sound, and sets the PC's output to full level (it started at 40%). Sound out on the service menu's System screen picks HDMI or the PC's jack by hand. This could not be tried on a real PC, so Ben says what he hears after the update.
 
   - title: Software
     items:
@@ -121,10 +126,20 @@ groups:
         why: The whole game runs on a Windows PC with a playfield to click on, so the rules can be tried long before the machine is wired.
         answer: Ben has it running and has played it. Start it from the desktop shortcut each time and it fetches the latest game first.
       - who: David
-        state: waiting
+        state: done
         what: Set the mini PC up with Linux
         why: The machine should boot straight into the game. Ben is leaving the PC to David to set up.
-        next: David is building a Linux image for the S13 to write to its NVMe drive, and has a USB enclosure to write it with. The setup has been proven in a test Linux, not yet on the real PC or with the FAST boards.
+        answer: David made one image file with Linux, the game, and the clips and sounds. Ben wrote it to a USB stick and the mini PC runs the game in the cabinet. With no FAST boards it plays from a keyboard. Every start with internet fetches the newest game first.
+      - who: Both
+        state: open
+        what: First start with the FAST boards connected
+        why: The game has only run without boards. It should find the Neuron on USB by itself and drive the real machine.
+        next: When the boards arrive, Ben plugs the Neuron into the PC and starts it. Then the switch, coil and light tests on the service menu, one at a time.
+      - who: David
+        state: done
+        what: What Ben found on the first start in the cabinet
+        why: The picture ran under the cabinet's edge, no game would start after leaving the service menu, and the episode picker showed in front of the menu.
+        answer: All fixed on 18 December. With no boards, a ball that was in play when the menu opened could never get home, so no game started. Now the balls go back to the trough when the menu is left. The menu draws over everything, and the episode card no longer stays on the attract screen.
       - who: David
         state: done
         what: Bring the wiring plan up to date
@@ -180,3 +195,11 @@ groups:
         what: Play it and tune the numbers
         why: The Supers (40 spinner turns, 30 pop bumper hits, 8 combos), the combo clock of 5 seconds, the double rip, the GEORGE multiplier and the three scoop locks were all set without a real machine.
         next: Play the dev mode and say what feels too easy or too hard.
+
+  - title: Backlog, for later
+    items:
+      - who: Both
+        state: open
+        what: A way to play the original Spooky game
+        why: David asked about choosing between the new game and the stock code at start. The stock code is firmware for Spooky's own board, not PC software, so the mini PC and the FAST boards cannot run it.
+        next: Nothing for now. If it is wanted later, the practical route is a classic choice at game start, written on our own engine with the stock music and sounds and simpler rules. Running the real stock code would mean emulating Spooky's board, which is months of work.

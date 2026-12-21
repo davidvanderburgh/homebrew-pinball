@@ -167,6 +167,12 @@ def picture(machine):
     return {"x": x, "y": y, "w": w, "h": h}
 
 
+def level(machine):
+    """The master volume, 0 to 1."""
+    value = machine.variables.get_machine_var("master_volume")
+    return float(value) if isinstance(value, (int, float)) else 1.0
+
+
 def keys(machine_path):
     """The desk PC's keys, as the new game's display has them (gmc.cfg): {key: (switch, a ball lands there)}."""
     cfg = configparser.ConfigParser(comment_prefixes=(";",), interpolation=None)
@@ -479,8 +485,7 @@ class Stock(CustomCode):
             entry[0].color(RGBColor((value, value, value)), key="stock")
 
     def _level(self):
-        value = self.machine.variables.get_machine_var("master_volume")
-        return float(value) if isinstance(value, (int, float)) else 1.0
+        return level(self.machine)
 
     def _volume(self, **kwargs):
         self._tell(("volume", self._level()))

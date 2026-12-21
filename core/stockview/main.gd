@@ -3,12 +3,25 @@ extends Control
 ##
 ## Every message either way is one letter, a 4-byte length and that many bytes:
 ##   in:   C  where the picture goes (JSON)    F  a frame: width, height, RGB    A  sound, 16-bit stereo
+##         P  a frame as a PNG file (shown smooth)    S  a sound file to play now (JSON: path, volume)
 ##   out:  K  a key went down or up (JSON)     N  how many frames of sound there is room for
 ##         Q  back to the new game (F10)
 ##
 ## For checks: `-- --shot=<png> --shot-after=<seconds>` saves what is on screen and closes.
 
 const RATE := 44100
+## The original game's picture is a dot display's: each pixel of a frame is drawn as a round dot.
+const DOTS := """
+shader_type canvas_item;
+uniform vec2 dots = vec2(128.0, 64.0);
+void fragment() {
+	vec2 at = UV * dots;
+	vec3 lit = texture(TEXTURE, (floor(at) + 0.5) / dots).rgb;
+	float edge = fwidth(at.x) * 0.75;
+	float round = 1.0 - smoothstep(0.43 - edge, 0.43 + edge, length(fract(at) - 0.5));
+	COLOR = vec4(lit * round, 1.0);
+}
+"""
 const ASK := 1024            # ask for sound once there is room for this many frames
 
 var port := 5061
@@ -23,6 +36,7 @@ var asked := false
 var shot := ""
 var shot_after := 0.0
 var shown := 0.0             # seconds since the first frame
+var dots: ShaderMaterial
 
 
 func _ready() -> void:
@@ -101,11 +115,29 @@ func _heard(kind: int, body: PackedByteArray) -> void:
 	match char(kind):
 		"F":
 			var image := Image.create_from_data(body.decode_u16(0), body.decode_u16(2), false, Image.FORMAT_RGB8, body.slice(4))
+			if dots == null:
+				dots = ShaderMaterial.new()
+				dots.shader = Shader.new()
+				dots.shader.code = DOTS
+			dots.set_shader_parameter("dots", Vector2(image.get_size()))
+			picture.material = dots
+			picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			if texture == null or texture.get_size() != Vector2(image.get_size()):
 				texture = ImageTexture.create_from_image(image)
 				picture.texture = texture
 			else:
 				texture.update(image)
+		"P":
+			var png := Image.new()
+			if png.load_png_from_buffer(body) == OK:
+				picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				picture.material = null
+				texture = ImageTexture.create_from_image(png)
+				picture.texture = texture
+		"S":
+			var what = JSON.parse_string(body.get_string_from_utf8())
+			if what is Dictionary:
+				_play(str(what.get("path", "")), float(what.get("volume", 1.0)))
 		"A":
 			asked = false
 			var count := body.size() / 4
@@ -119,6 +151,22 @@ func _heard(kind: int, body: PackedByteArray) -> void:
 			if where is Dictionary:
 				picture.position = Vector2(where.get("x", 0), where.get("y", 60))
 				picture.size = Vector2(where.get("w", 1920), where.get("h", 960))
+
+
+func _play(path: String, volume: float) -> void:
+	var sound: AudioStream = null
+	if path.to_lower().ends_with(".ogg"):
+		sound = AudioStreamOggVorbis.load_from_file(path)
+	elif path.to_lower().ends_with(".wav"):
+		sound = AudioStreamWAV.load_from_file(path)
+	if sound == null:
+		return
+	var player := AudioStreamPlayer.new()
+	player.stream = sound
+	player.volume_db = linear_to_db(clampf(volume, 0.001, 1.0))
+	player.finished.connect(player.queue_free)
+	add_child(player)
+	player.play()
 
 
 func _send(kind: String, body: PackedByteArray) -> void:

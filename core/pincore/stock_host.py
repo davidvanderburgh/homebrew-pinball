@@ -10,6 +10,8 @@ Every message to or from the display is one letter, a 4-byte length and that man
 
     to it:    C  where the picture goes (JSON)      F  a frame: width, height, RGB
               A  sound it asked for, 16-bit stereo at 44100
+              P  a frame as a PNG file (a large, smooth picture: the question at power on)
+              S  a sound file on this PC to play now (JSON: path, volume 0 to 1)
     from it:  K  a key went down or up (JSON)        N  how many frames of sound it has room for
               Q  back to the new game
 """
@@ -55,6 +57,7 @@ class Display:
     def __init__(self, emu, picture, tell, port):
         self.emu, self.picture, self.tell = emu, picture, tell
         self.client = None
+        self.send = None                    # send(kind, body) while a display is connected
         self.closed = False
         self.server = socket.socket()
         self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -75,6 +78,7 @@ class Display:
             def send(kind, body, client=client, lock=lock):
                 with lock:
                     client.sendall(kind + struct.pack("<I", len(body)) + body)
+            self.send = send
             threading.Thread(target=self._frames, args=(client, send), name="stock-frames", daemon=True).start()
             try:
                 send(b"C", json.dumps(self.picture).encode())
@@ -94,6 +98,7 @@ class Display:
                 pass
             finally:
                 self.client = None
+                self.send = None
                 client.close()
                 self.tell(("gone",))
 
@@ -107,9 +112,28 @@ class Display:
             data += more
         return data
 
+    def play(self, path, volume=1.0):
+        """Have the display play a sound file that is on this PC."""
+        send = self.send
+        if send:
+            try:
+                send(b"S", json.dumps({"path": str(path), "volume": volume}).encode())
+            except OSError:
+                pass
+
     def _frames(self, client, send):
         last = None
         emu = self.emu
+        packed = getattr(emu, "packed", None)       # a picture already packed as a PNG: sent as it is
+        while packed and self.client is client:
+            body = packed()
+            if body is not last:
+                last = body
+                try:
+                    send(b"P", body)
+                except OSError:
+                    return
+            time.sleep(1 / 60)
         while self.client is client:
             try:
                 image = emu.frame()

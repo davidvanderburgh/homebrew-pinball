@@ -71,6 +71,14 @@ choose:
   # The original's is one frame of a video in Spooky's own file, read from it on the PC.
   new: {by: by BaD Pinball, pictures: [art/sky.png, art/logo.png]}
   original: {by: by Spooky, video: DMD/_DA/ATK.VID, frame: 60}
+  # What is heard: moving between the tiles, and Start on each (one of the files that match, at
+  # random). 'card:' is a sound in Spooky's own file, read out of it on the PC. `wait` is how many
+  # seconds the game chosen holds off so the sound can finish.
+  sounds:
+    move: sounds/effects/menu_move_*.ogg
+    new: sounds/voice/george_*.ogg
+    original: "card:SFX/_FV/VAG.wav"
+    wait: 2.5
 
 # Hold this button for three seconds to be asked again which game to play. Holding both flippers
 # does the same while every ball is home (these switches), so never during a game.

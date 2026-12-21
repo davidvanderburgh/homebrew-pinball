@@ -75,6 +75,17 @@ def write(game, folder=None):
     return path
 
 
+def view(folder, port):
+    """config/stock_view.yaml, loaded as well by a dev session (tools/dev.py): MPF's one display is
+    the playfield view on `port` (tools/pfview.py), so its drawing follows the original game's
+    switches and lamps and its buttons close switches. Without it MPF is started with no display."""
+    path = Path(folder) / "config" / "stock_view.yaml"
+    path.write_text("#config_version=6\n\n# Written by tools/stock.py: do not edit.\n\nbcp:\n  connections:\n    local_display:\n"
+                    "      host: localhost\n      port: %d\n      type: mpf.core.bcp.bcp_socket_client.BCPClientSocket\n"
+                    "      required: false\n      exit_on_close: false\n" % port, encoding="utf-8", newline="\n")
+    return path
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)

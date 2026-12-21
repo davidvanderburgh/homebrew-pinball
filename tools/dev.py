@@ -21,7 +21,7 @@ Close the display window or press Ctrl+C here to end it.
 A game with an original to play (machines/<game>/stock.yaml) changes over here as it does on the
 machine: when the game closes asking for the other one, or for the question of which to play (the
 service menu's row, or the held buttons), that one starts in its place, in a window. The console
-stays up; it has nothing to show while the original game or the question is the one running.
+stays up, and its playfield follows the original game's switches and lamps too.
 """
 import os
 import subprocess
@@ -135,7 +135,8 @@ def main(argv):
                     quiet = ["--audio-driver", "Dummy"] if "--quiet" in rest else []
                     pair.append(subprocess.Popen([godot(), "--path", str(view)] + quiet,
                                                  stdout=open(logs / "display.log", "w"), stderr=subprocess.STDOUT))
-                cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", which, "-b"]
+                stock.view(out, field_port)         # the console's playfield follows this game too
+                cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", which + ",stock_view"]
             else:
                 if "--no-display" not in rest:
                     if not (project / "addons" / "mpf-gmc").is_dir():

@@ -12,7 +12,10 @@ The answer goes in data/boot_game and data/boot_next (stock.choose), MPF closes,
 starts that game. machines/<game>/stock.yaml names the buttons under `choose:`, and what each game's
 tile shows and who it says made it: the new game on the left, the original on the right.
 """
+import glob
+import io
 import os
+import random
 from pathlib import Path
 
 from mpf.core.custom_code import CustomCode
@@ -54,6 +57,22 @@ def layered(folder, names):
             layer.thumbnail((int(FULL[0] * 0.8), int(FULL[1] * 0.8)), Image.LANCZOS)
             picture.alpha_composite(layer, ((FULL[0] - layer.width) // 2, (FULL[1] - layer.height) // 2))
     return picture.convert("RGB") if picture else None
+
+
+def card_file(card, member, keep):
+    """A file out of the maker's game file, kept at `keep` on this PC. Its path, or None."""
+    keep = Path(keep)
+    if keep.is_file():
+        return keep
+    try:
+        import zipfile
+        with zipfile.ZipFile(card) as files:
+            name = next(n for n in files.namelist() if n.upper().endswith(str(member).upper()))
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            keep.write_bytes(files.read(name))
+        return keep
+    except Exception:                                   # noqa: BLE001  not there: go without
+        return None
 
 
 def from_card(card, video, frame, keep):
@@ -178,8 +197,13 @@ class Boot(CustomCode):
             (original.get("name", ""), original.get("by", "") or ROWS[1],
              from_card(stock.card(path, self.config), original.get("video"), original.get("frame", 0),
                        Path(path) / "data" / "stock" / "tile_dots.png") if original.get("video") else None)]
+        self.sounds = said.get("sounds") or {}
         self.image = None
-        self._draw()
+        self.pngs = {}                              # (tile chosen, seconds left, done): the picture as a PNG
+        self.png = b""
+        for at in (1 - self.at, self.at):           # both tiles drawn before a button is pressed: no wait then
+            self.at = at
+            self._draw()
         self.machine.events.add_handler("init_done", self._start)
         self.machine.events.add_handler("shutdown", self._stop)
 
@@ -187,12 +211,37 @@ class Boot(CustomCode):
     def frame(self):
         return self.image
 
+    def packed(self):
+        return self.png
+
     def _draw(self):
         if self.done:
             foot = ["STARTING..."]
         else:
             foot = ["FLIPPERS CHOOSE  -  START PLAYS", "STARTS BY ITSELF IN %d" % self.left]
-        self.image = draw((self.place["w"], self.place["h"]), self.tiles, self.at, foot, self.font)
+        key = (self.at, self.left, self.done)
+        if key not in self.pngs:
+            image = draw((self.place["w"], self.place["h"]), self.tiles, self.at, foot, self.font)
+            packed = io.BytesIO()
+            image.save(packed, "PNG", compress_level=1)
+            self.pngs[key] = (image, packed.getvalue())
+        self.image, self.png = self.pngs[key]
+
+    def _sound(self, name):
+        """One of the files stock.yaml names for this moment, played by the display."""
+        spec = self.sounds.get(name)
+        if not spec or not self.display:
+            return False
+        path = self.machine.machine_path
+        if str(spec).startswith("card:"):
+            member = str(spec)[5:]
+            found = card_file(stock.card(path, self.config), member, Path(path) / "data" / "stock" / ("sound_" + Path(member).name.lower()))
+        else:
+            found = random.choice(sorted(glob.glob(str(Path(path) / spec))) or [None])
+        if not found:
+            return False
+        self.display.play(Path(found).resolve(), stock.level(self.machine))
+        return True
 
     # ---- starting and stopping ----------------------------------------------------------------
     def _start(self, **kwargs):
@@ -220,23 +269,27 @@ class Boot(CustomCode):
             self.at = 1 - self.at
             self.left = WAIT_S
             self._draw()
+            self._sound("move")
 
     def _second(self):
         if self.done:
             return
         self.left -= 1
         if self.left <= 0:
-            return self.pick()
+            return self.pick(pressed=False)
         self._draw()
 
-    def pick(self, **kwargs):
-        """Start the game chosen: tools/run.py does, once this has closed."""
+    def pick(self, pressed=True, **kwargs):
+        """Start the game chosen: tools/run.py does, once this has closed. Start pressed, it is said
+        aloud first; left alone, the game just starts."""
         if self.done:
             return
         self.done = True
         stock.choose(self.machine.machine_path, "stock" if self.at else "")
         self._draw()
-        self.machine.delay.add(ms=400, callback=self.machine.stop, name="pincore_boot_leave")
+        heard = pressed and self._sound("original" if self.at else "new")
+        wait = int(float(self.sounds.get("wait", 2.5)) * 1000) if heard else 400
+        self.machine.delay.add(ms=wait, callback=self.machine.stop, name="pincore_boot_leave")
 
     def _heard(self, message):
         """From the display: a key on a desk PC, or its window closed."""

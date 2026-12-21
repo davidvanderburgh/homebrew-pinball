@@ -585,11 +585,38 @@ class TestTheQuestionAtPowerOn(MpfMachineTestCase):
         self.assertIsNone(self.machine.game)
         self.assertEqual((1848, 924), self.boot.frame().size)
 
-    def test_start_plays_the_new_game(self):
+    def test_start_plays_the_new_game_once_it_has_been_said_aloud(self):
         self.hit_and_release_switch("s_start")
         self.advance_time_and_run(1)
         self.assertEqual("new", self.asked())
+        self.machine.stop.assert_not_called()           # the callout is still playing
+        self.advance_time_and_run(2)
         self.machine.stop.assert_called_once()
+
+    def played(self):
+        return [Path(call[0][0]).name for call in self.boot.display.play.call_args_list]
+
+    def test_each_move_and_each_choice_is_heard(self):
+        sounds = Path(self.path) / "sounds"
+        for name in ("effects/menu_move_1.ogg", "voice/george_1.ogg"):
+            (sounds / name).parent.mkdir(parents=True, exist_ok=True)
+            if not (sounds / name).exists():
+                (sounds / name).write_bytes(b"")
+        self.hit_and_release_switch("s_flipper_right")
+        self.hit_and_release_switch("s_flipper_right")
+        self.advance_time_and_run(0.1)
+        self.assertTrue(all(name.startswith("menu_move_") for name in self.played()) and len(self.played()) == 2)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(0.1)
+        self.assertTrue(self.played()[-1].startswith("george_"))
+
+    def test_left_alone_nothing_is_said(self):
+        self.advance_time_and_run(11)
+        self.assertEqual([], self.played())
+
+    def test_both_tiles_are_drawn_before_a_button_is_pressed(self):
+        self.assertTrue({(0, 10, False), (1, 10, False)} <= set(self.boot.pngs))
+        self.assertEqual(b"\x89PNG", self.boot.packed()[:4])
 
     def test_a_flipper_then_start_plays_the_original(self):
         before = self.boot.frame().tobytes()
@@ -600,6 +627,8 @@ class TestTheQuestionAtPowerOn(MpfMachineTestCase):
         self.advance_time_and_run(1)
         self.assertEqual("stock", self.asked())
         self.assertEqual("stock", self.stock.last(self.path))
+        if self.boot.display.play.called:               # its callout comes out of the maker's own file
+            self.assertTrue(self.played()[-1].startswith("sound_"))
 
     def test_left_alone_it_starts_the_game_played_last(self):
         self.advance_time_and_run(8)
@@ -671,7 +700,8 @@ class TestTheQuestionRemembers(TestTheQuestionAtPowerOn):
         self.advance_time_and_run(11)
         self.assertEqual("stock", self.asked())
 
-    test_start_plays_the_new_game = test_a_flipper_then_start_plays_the_original = None
+    test_start_plays_the_new_game_once_it_has_been_said_aloud = test_a_flipper_then_start_plays_the_original = None
+    test_each_move_and_each_choice_is_heard = test_left_alone_nothing_is_said = test_both_tiles_are_drawn_before_a_button_is_pressed = None
     test_a_key_on_a_desk_pc_is_its_button = test_a_flipper_starts_the_wait_again = test_no_game_of_mpfs_own_starts = None
     test_each_tile_says_who_made_its_game_and_the_new_one_has_its_picture = None
 
@@ -716,10 +746,11 @@ class TestTheDevSession:
         return started
 
     def test_the_original_asked_for_from_the_menu_starts(self, tmp_path):
-        assert self.run(tmp_path, ["stock"]) == ["config,playfield_view", "stock"]
+        assert self.run(tmp_path, ["stock"]) == ["config,playfield_view", "stock,stock_view"]
+        assert "port: 5052" in (tmp_path / "config" / "stock_view.yaml").read_text()
 
     def test_the_question_and_back_to_the_new_game(self, tmp_path):
-        assert self.run(tmp_path, ["stock", "boot", "new"]) == ["config,playfield_view", "stock", "boot", "config,playfield_view"]
+        assert self.run(tmp_path, ["stock", "boot", "new"]) == ["config,playfield_view", "stock,stock_view", "boot,stock_view", "config,playfield_view"]
 
     def test_no_question_without_the_makers_file(self, tmp_path):
         assert self.run(tmp_path, ["boot"], card=False) == ["config,playfield_view", "config,playfield_view"]

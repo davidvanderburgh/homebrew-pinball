@@ -6,7 +6,7 @@
 # "new" does not exist today. Nothing here has been checked on the machine yet.
 
 title: "The Jetsons: wiring to FAST boards"
-status: "Draft 2, 11 December 2026. Made from Spooky's charts and FAST's wiring guides, and brought up to date with what Ben found on the machine and what he bought. No wire has been moved yet."
+status: "Draft 3, 21 December 2026. The shaker moved from a coil driver to FAST's shaker controller. Made from Spooky's charts and FAST's wiring guides, and brought up to date with what Ben found on the machine and what he bought. No wire has been moved yet."
 
 boards:
   neuron: {name: Neuron Controller, model: FP-CPU-2000, where: backbox, have: bundle}
@@ -16,6 +16,7 @@ boards:
   pf2:    {name: Playfield I/O 1616, model: FP-I/O-1616, where: "cabinet (Ben's choice)", have: have}
   cab:    {name: Cabinet I/O, model: FP-I/O-0024, where: "cabinet, by the coin door", have: have}
   exp:    {name: Expansion board, model: "FP-EXP-0081 (256 LEDs)", where: cabinet, have: bundle}
+  shk:    {name: Shaker controller, model: FP-EXP-1313, where: "cabinet, by the Cabinet I/O", have: have}
   psu48:  {name: 48 V supply, model: "the machine's Mean Well SE-600-48", where: cabinet floor, have: reuse}
   psu12:  {name: 12 V supply, model: "Mean Well LRS-350-12 (29 A)", where: cabinet floor, have: have}
   pc:     {name: S13 mini PC, model: runs the game, where: backbox, have: have}
@@ -27,7 +28,7 @@ boards:
 diagrams:
   - title: Data cables
     text: "The I/O loop is a ring: each board's OUT goes to the next board's IN, and the last board comes back to the Neuron. The loop and expansion cables are ordinary Cat5e or Cat6 patch cables. With the I/O boards in the cabinet the loop cables stay in the cabinet. What crosses to the playfield is the harness itself, at the plugs on each board. Loop order: Neuron OUT, Cabinet I/O, 3208, 1616, back to Neuron IN."
-    boxes: {lcd: [0, 0], pc: [1, 0], neuron: [2, 0], amp: [0, 1], cab: [4, 1], servo: [0, 2], exp: [1, 2], pf1: [2, 2], pf2: [3, 2]}
+    boxes: {lcd: [0, 0], pc: [1, 0], neuron: [2, 0], shk: [3, 0], amp: [0, 1], cab: [4, 1], servo: [0, 2], exp: [1, 2], pf1: [2, 2], pf2: [3, 2]}
     links:
       - [pc, lcd, video, HDMI]
       - [pc, neuron, usb, USB]
@@ -37,16 +38,18 @@ diagrams:
       - [pf1, pf2, loop, loop 3]
       - [pf2, neuron, loop, "loop 4"]
       - [neuron, exp, exp, "expansion"]
+      - [neuron, shk, exp, "expansion"]
       - [exp, servo, servo, servo lead]
   - title: Power
     text: "Two supplies only: the machine's 48 V supply for the coils and the new 29 A 12 V supply for everything else, the PC and the amplifier included. Both go into the Smart Power Filter Board, which fuses them and sends them on. 48 V reaches each coil on the harness's own feed wires and never passes through an I/O board. The I/O boards get their 12 V over the loop cable. Filter board inputs: 48 V on J6 with three wires and three grounds; 12 V on J5 with two and two, plus one more pair for the PC circuit. J12 to the Playfield Interchange Board J19 is eight wires, pin for pin."
-    boxes: {psu48: [0, 0], psu12: [0, 2], spfb: [1, 1], neuron: [2, 0], pc: [3, 0], cab: [3, 1], pib: [2, 2], coils: [0, 3], pf1: [1, 3], pf2: [2, 3], exp: [3, 3], amp: [4, 0]}
+    boxes: {psu48: [0, 0], psu12: [0, 2], spfb: [1, 1], neuron: [2, 0], pc: [3, 0], cab: [3, 1], shk: [4, 1], pib: [2, 2], coils: [0, 3], pf1: [1, 3], pf2: [2, 3], exp: [3, 3], amp: [4, 0]}
     links:
       - [psu48, spfb, p48, "48 V into J6"]
       - [psu12, spfb, p12, "12 V into J5"]
       - [spfb, neuron, p12, "J1 to J1"]
       - [spfb, pc, p12, "J4"]
       - [spfb, cab, p12, "J10 to J3"]
+      - [cab, shk, p12, "J11 SHAKER PWR"]
       - [spfb, pib, p48, "J12 to J19"]
       - [pib, coils, p48, "48 V H1"]
       - [pib, pf1, gnd, coil ground]
@@ -64,7 +67,7 @@ connectors:
     from: "Sol Bank 0 (orange wires). The driver number is the same as Spooky's coil number."
     pins:
       - [D0, "", "Knocker (Ben is buying one)", c_knocker]
-      - [D1, "", "Shaker (Ben is buying one)", c_shaker]
+      - [D1, "", Spare, ""]
       - [D2, orange-green, "Right flipper, low (hold) winding", c_flipper_right_hold]
       - [D3, orange-violet, "Right flipper, high (power) winding", c_flipper_right_main]
       - [D4, orange-black, Ball trough load, c_trough_load]
@@ -287,7 +290,7 @@ sections:
       - "<b>PC:</b> an S13 mini PC in the backbox. USB to the Neuron's J13, HDMI to the LCD panel's board. It takes its power from the 12 V supply through the filter board's J4, in place of its own brick. <b>Read the brick's label first:</b> it must say 12 V. Note its amps and its plug size for the cable."
       - "<b>Sound:</b> the PC's headphone socket into the existing amplifier with the cable that is already there (1/8 inch stereo jack). The amplifier is fed from the 12 V supply too, on its own fused wire from the supply's terminals. Read its brick's label first: it must say 12 V."
       - "<b>Topper:</b> Orbitty is on a servo, which needs a servo header (signal, power, ground). The bundle's FP-EXP-0081 has none. Ben is adding an FP-EXP-0071 in the backbox: it has four servo headers and four LED ports, and also runs the backbox and topper light strips."
-      - "<b>Knocker and shaker:</b> the machine has neither, and Ben is buying both. The knocker is a 48 V coil with a diode, on driver D0 of the 3208. The shaker goes on D1: feed its motor from the voltage it is rated for (most are 12 V) and let the driver switch its ground side. Fit a diode across the motor, band toward the feed."
+      - "<b>Knocker and shaker:</b> the machine has neither, and Ben is buying both. The knocker is a 48 V coil with a diode, on driver D0 of the 3208. The shaker is not on a driver: it goes on FAST's shaker controller (FP-EXP-1313), which sets how hard it shakes. The controller takes its 12 V from the Cabinet I/O board's J11, marked SHAKER PWR, and its data from the expansion network, an Ethernet cable like the other expansion board's. The motor plugs into the controller. FAST has not published the controller's own connectors yet, so follow the labels on the board. Driver D1 of the 3208 is now spare."
   - title: Order of work
     steps:
       - "Photograph every plug on the old board and label every wire bundle before unplugging anything."
@@ -312,6 +315,7 @@ buy:
     rows:
       - ["Knocker assembly", 1, "The machine has none. A 48 V coil with a diode."]
       - ["Shaker motor", 1, "The machine has none. David has $75 of credit at Pinball Life toward it."]
+      - ["FP-EXP-1313 shaker controller", 1, "Ordered. Runs the shaker motor. 12 V from the Cabinet I/O board's J11, data on the expansion network."]
       - ["LCD panel NV156FHM-N4M with an HDMI board", 1, "15.6 inch, 1920 x 1080, IPS. The same as the other Spooky games use. The speaker panel is re-cut to fit."]
       - ["FP-EXP-0071", 1, "In the backbox. Its servo headers run the topper and its LED ports run the backbox and topper light strips."]
   - group: Power

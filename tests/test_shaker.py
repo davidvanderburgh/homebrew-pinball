@@ -7,8 +7,9 @@ from test_space_car import SpaceCarCase
 class TestShaker(SpaceCarCase):
 
     def watch(self):
-        coil = self.machine.coils["c_shaker"]
+        coil = self.machine.shakers["shaker"]           # on its own board: told how long, and to stop
         coil.enable, coil.disable = MagicMock(), MagicMock()
+        coil.pulse, coil.stop = coil.enable, coil.disable
         return coil
 
     def test_a_new_stage_shakes_briefly_then_stops(self):
@@ -26,6 +27,7 @@ class TestShaker(SpaceCarCase):
         self.post_event_with_params("shake", seconds=2)
         self.advance_time_and_run(1)
         self.assertEqual((1, 0), (coil.enable.call_count, coil.disable.call_count))
+        coil.pulse.assert_called_with(2.0)                  # for the seconds asked, at its own power
         self.advance_time_and_run(1.5)
         self.assertEqual(1, coil.disable.call_count)
 

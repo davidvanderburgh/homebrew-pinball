@@ -149,7 +149,6 @@ coils:
   c_up_post:             {at: [86.5, 27.5]}
   c_trough_load:         {at: [38, 197]}
   c_plunger:             {at: [97.2, 180]}
-  c_shaker:              {at: [69.5, 196.5]}
   c_knocker:             {at: [6, 190]}
 
 lights:

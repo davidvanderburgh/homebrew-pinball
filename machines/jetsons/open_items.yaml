@@ -49,10 +49,20 @@ groups:
         why: The game already calls for the shaker on big moments, and has an output set aside for each. Ben looked and the machine has neither.
         next: Ben has ordered both, and a backglass lock with them. On 21 December he also ordered FAST's shaker controller, an FP-EXP-1313, which wires to the Cabinet I/O board. When they arrive he fits them and David checks them from the coil test.
       - who: David
-        state: open
+        state: done
         what: Move the shaker to the shaker controller in the wiring plan
-        why: The plan has the shaker on a playfield board output. Ben is now fitting FAST's shaker controller (FP-EXP-1313), wired to the Cabinet I/O board.
-        next: David reads FAST's page for the FP-EXP-1313, then changes the wiring plan and the game's config to match how it is driven.
+        why: The plan had the shaker on a playfield board output. Ben is fitting FAST's shaker controller (FP-EXP-1313) instead.
+        answer: Done on 21 December, draft 3 of the wiring plan. The controller is an expansion board. It takes its data from the expansion network over an Ethernet cable, and its 12 V from the Cabinet I/O board's J11, marked SHAKER PWR. The motor plugs into the controller. Driver D1 on the 3208 is now spare. The game, the coil test and the original game all drive the shaker through it.
+      - who: Ben
+        state: open
+        what: How the shaker controller's own plugs are laid out
+        why: FAST has not published a page for the FP-EXP-1313 yet, so the plan cannot name its connectors or pins. It also does not say which Ethernet socket the controller's cable goes to.
+        next: When the board arrives, Ben sends a photo of it and of anything in the box, and David adds the plugs to the wiring plan.
+      - who: Both
+        state: open
+        what: How hard the shaker shakes
+        why: The controller sets the motor's power. The game is set to 60 percent, a guess made without a motor.
+        next: Once it is fitted, run it from the coil test and in a game, and say whether it is too weak or too strong.
 
   - title: Power
     items:

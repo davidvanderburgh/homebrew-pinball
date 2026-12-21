@@ -414,15 +414,20 @@ class CoilTest(Screen):
     def __init__(self, menu):
         super().__init__(menu)
         self.coils = [entry.coil for entry in self.machine.service.get_coil_map()]
+        self.coils += list(getattr(self.machine, "shakers", {}).values())      # a shaker on its own board is tested here too
         self.fired = ""
 
     def rows(self):
-        return [[(coil.config.get("label") or coil.name).upper(), str(coil.hw_driver.number).upper()] for coil in self.coils]
+        return [[(coil.config.get("label") or coil.name).upper(),
+                 str(coil.hw_driver.number if hasattr(coil, "hw_driver") else coil.config["number"]).upper()] for coil in self.coils]
 
     def enter(self):
         if self.coils:
             coil = self.coils[self.at]
-            coil.pulse()
+            if hasattr(coil, "hw_driver"):
+                coil.pulse()
+            else:
+                coil.pulse(0.5)                     # a shaker: half a second
             self.fired = (coil.config.get("label") or coil.name).upper()
 
     def model(self):

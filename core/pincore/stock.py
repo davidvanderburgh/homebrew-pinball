@@ -25,7 +25,8 @@ Coils. The program switches a pin on and off, and the emulator runs in bursts, s
 read in the emulated board's own milliseconds, not ours:
 
     a coil named under hold     on when its pin rises, off when it falls
-    a coil named under pwm      held at the share of the time its pin is on
+    a coil named under pwm,     held at the share of the time its pin is on
+    or a shaker (shakers:)
     any other                   pulsed for as long as the pin was on. The first few times that is
                                 known only when the pin falls; after that the usual length is
                                 fired the moment the pin rises
@@ -188,6 +189,23 @@ def ask_again(machine_path):
     path.write_text("boot", encoding="utf-8")
 
 
+class ShakerDriver:
+    """A shaker on its own board (MPF's `shakers:`), driven as Coil drives a coil's driver."""
+    LONGEST_S = 10              # the board wants a length: this, and it is stopped when the pin stops
+
+    def __init__(self, shaker):
+        self.shaker = shaker
+
+    def enable(self, pulse_ms=1, hold_power=1.0):
+        self.shaker.pulse(self.LONGEST_S, hold_power)
+
+    def pulse(self, pulse_ms=100):
+        self.shaker.pulse(pulse_ms / 1000, 1.0)
+
+    def disable(self):
+        self.shaker.stop()
+
+
 class Coil:
     """One coil's pin, followed in the emulated board's milliseconds."""
 
@@ -286,6 +304,10 @@ class Stock(CustomCode):
             kind = "hold" if name in self.config.get("hold", ()) else \
                 "pwm" if name in self.config.get("pwm", ()) else "pulse"
             self.coils[number] = Coil(self.machine.coils[name], kind)
+            port, bit = PINS[number]
+            pins[port].append((1 << bit, number))
+        for name, number in self.config.get("shakers", {}).items():
+            self.coils[number] = Coil(ShakerDriver(self.machine.shakers[name]), "pwm")
             port, bit = PINS[number]
             pins[port].append((1 << bit, number))
         for switch, coil in self.config.get("kicks", {}).items():

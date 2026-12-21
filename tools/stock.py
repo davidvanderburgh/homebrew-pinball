@@ -17,7 +17,7 @@ from ruamel.yaml import YAML
 
 from assemble import ROOT, assemble
 
-PARTS = ("switches", "coils", "lights")
+PARTS = ("switches", "coils", "lights", "shakers")
 
 
 def has_stock(game):

@@ -14,6 +14,7 @@
 #   pf1  FP-I/O-3208  32 switches, 8 drivers   switch columns 0-3, coil bank 0
 #   pf2  FP-I/O-1616  16 switches, 16 drivers  switch column 4 and the trough optos, coil banks 1 and 2
 #   exp  FP-EXP-0071  serial RGB lights, 4 servos (the Orbitty topper)
+#   shk  FP-EXP-1313  the shaker motor: on the expansion network, its 12 V from the Cabinet I/O's J11
 
 hardware:
   platform: fast
@@ -33,6 +34,8 @@ fast:
         model: FP-EXP-0071
         led_ports:
           - {port: 1, count: 64, type: ws2812}
+      shk:
+        model: FP-EXP-1313
 
 switches:
   s_start: {number: cab-0}
@@ -80,9 +83,11 @@ switches:
   s_spinner_left: {number: pf1-14}
   s_spinner_right: {number: pf1-15}
 
+shakers:
+  shaker: {number: shk-1}       # the 1313 has one output
+
 coils:
   c_knocker: {number: pf1-0, default_pulse_ms: 15}
-  c_shaker: {number: pf1-1, default_pulse_ms: 100}
   c_flipper_right_hold: {number: pf1-2, allow_enable: true}
   c_flipper_right_main: {number: pf1-3, default_pulse_ms: 25}
   c_trough_load: {number: pf1-4, default_pulse_ms: 20}

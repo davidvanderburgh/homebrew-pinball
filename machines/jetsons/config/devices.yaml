@@ -76,7 +76,6 @@ switches:
 
 coils:
   c_knocker:              {label: Knocker}                # stock coil 0
-  c_shaker:               {label: Shaker motor, tags: shaker, allow_enable: true, default_hold_power: 0.6}   # stock coil 1
   c_flipper_right_hold:   {label: Right flipper hold}     # stock coil 2  low winding
   c_flipper_right_main:   {label: Right flipper power}    # stock coil 3  high winding
   c_trough_load:          {label: Trough load}            # stock coil 4
@@ -91,6 +90,11 @@ coils:
   c_pop_left:             {label: Left pop bumper}        # stock coil 18
   c_saucer:               {label: Saucer eject}           # stock coil 19
   c_pop_right:            {label: Right pop bumper}       # stock coil 20
+
+# The shaker motor is on FAST's shaker controller (FP-EXP-1313), not a coil driver: it is told how
+# hard and for how long (core/pincore/shaker.py). default_power is how hard, 0 to 1.
+shakers:
+  shaker:                 {label: Shaker motor, default_power: 0.6}      # stock coil 1
 
 lights:
   # character names (stock lamp numbers)

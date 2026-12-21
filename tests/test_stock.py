@@ -39,9 +39,9 @@ class TestTheMap:
         self.devices = load(ROOT / "machines" / "jetsons" / "config" / "devices.yaml")
 
     def test_every_part_it_names_is_a_part_of_the_game(self):
-        for part in ("switches", "coils", "lights"):
+        for part in ("switches", "coils", "lights", "shakers"):
             assert not set(self.map[part]) - set(self.devices[part]), part
-        for name in self.map["hold"] + self.map["pwm"]:
+        for name in self.map["hold"] + self.map.get("pwm", []):
             assert name in self.map["coils"]
         named = list(self.map["strings"]) + list(self.map["rgb"]) + [self.map["start_lamp"]]
         assert not set(named) - set(self.devices["lights"])
@@ -59,7 +59,7 @@ class TestTheMap:
         where = [place[:2] for spec in self.map["switches"].values() for place in logic().places(spec)]
         assert len(where) == len(set(where))
         for part, most in (("coils", 24), ("lights", 64)):
-            numbers = list(self.map[part].values())
+            numbers = list(self.map[part].values()) + (list(self.map["shakers"].values()) if part == "coils" else [])
             assert len(numbers) == len(set(numbers)) and all(0 <= n < most for n in numbers), part
 
     def test_a_place_is_read_with_its_kind_number_and_direction(self):
@@ -288,6 +288,20 @@ class TestTheBridge(MpfMachineTestCase):
         self.pipe.heard.append(("edges", [(5000, 18, True), (5010, 18, False)], 5010))
         self.advance_time_and_run(0.1)
         coil.pulse.assert_called_once_with(pulse_ms=10)
+
+    def test_the_shaker_runs_at_the_share_of_the_time_its_pin_is_on(self):
+        shaker = self.machine.shakers["shaker"]
+        shaker.pulse, shaker.stop = MagicMock(), MagicMock()
+        edges = []
+        for start in range(5000, 5080, 8):                              # 1 ms on in every 8
+            edges += [(start, 1, True), (start + 1, 1, False)]
+        self.pipe.heard.append(("edges", edges, 5080))
+        self.advance_time_and_run(0.1)
+        self.assertAlmostEqual(0.125, shaker.pulse.call_args[0][1], places=2)
+        shaker.stop.assert_not_called()
+        self.pipe.heard.append(("edges", [], 5200))                     # the pin has stopped
+        self.advance_time_and_run(0.1)
+        shaker.stop.assert_called_once()
 
     def test_a_lamp_the_program_lights_is_lit_here(self):
         levels = [0.0] * 64

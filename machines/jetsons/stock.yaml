@@ -80,7 +80,6 @@ home: [s_trough_1, s_trough_2, s_trough_3]
 # The original game's coil numbers, 0-23.
 coils:
   c_knocker: 0
-  c_shaker: 1
   c_flipper_right_hold: 2
   c_flipper_right_main: 3
   c_trough_load: 4
@@ -98,8 +97,10 @@ coils:
 
 # Coils the original game keeps on for as long as it wants them: on the moment it says so.
 hold: [c_flipper_left_hold, c_flipper_right_hold, c_up_post]
-# Coils it runs at part power by switching them on and off quickly.
-pwm: [c_shaker]
+# The shaker is not on a coil driver here (it has its own board), but the original game drives it as
+# its coil 1, switched on and off quickly to run it at part power. Ours is told that share as its power.
+shakers:
+  shaker: 1
 
 # The original game's lamp numbers, 0-63 (column x 8 + row).
 lights:

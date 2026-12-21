@@ -4,7 +4,8 @@
 
 A warning: the sound group `warn`, and every lamp drops low for a moment, the general lighting too, so the
 whole machine flinches. A tilt: the sound group `tilt`, and the lamps go out until the ball is over.
-Player values, for the display: MPF keeps tilt_warnings; `tilted` is 1 from the tilt until the next ball starts.
+Player values, for the display: MPF keeps tilt_warnings; `tilted` is 1 from the tilt until that ball is over
+(the last ball has no next one, and what follows it, a record's initials, must not sit under TILT).
 """
 from pincore.voice import fx
 
@@ -54,11 +55,11 @@ def listen(machine):
     def clear(**kwargs):
         state["tilted"] = False
         _light(machine)
+        if machine.game and machine.game.player:
+            machine.game.player["tilted"] = 0
 
     def ball_started(**kwargs):
         clear()
-        if machine.game and machine.game.player:
-            machine.game.player["tilted"] = 0
 
     machine.events.add_handler("tilt_warning", warning)
     machine.events.add_handler("tilt", tilt)

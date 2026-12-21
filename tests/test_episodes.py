@@ -1201,6 +1201,26 @@ class TestTilt(EpisodeCase):
         self.assertGreater(max(self.lamp("l_gi_left")), 100)
 
 
+    def test_a_tilt_on_the_last_ball_ends_the_game(self):
+        self.begin(0)
+        for ball in (2, 3):
+            self.drain()
+            self.advance_time_and_run(12)
+            self.hit_and_release_switch("s_launch")
+            self.advance_time_and_run(3)
+            self.assertEqual(ball, self.player.ball)
+        for _ in range(3):
+            self.tap("s_tilt", 1)
+        self.assertTrue(self.machine.game.tilted)
+        player = self.player
+        self.assertEqual(1, player["tilted"])
+        self.drain()
+        self.advance_time_and_run(2)
+        self.assertEqual(0, player["tilted"])        # TILT is off the display: the game's end shows, a record's initials too
+        self.advance_time_and_run(40)
+        self.assertIsNone(self.machine.game)
+
+
 class TestDoubleRipAndWaitingClocks(EpisodeCase):
 
     def test_both_spinners_at_once_pay_three_times_a_turn(self):

@@ -41,19 +41,12 @@ def save(emu, last):
     return now
 
 
-def real_balls(emu):
-    """Real balls close real switches: the emulator's stand-in balls are taken out."""
-    balls = emu.balls
-    if not balls:
-        return
-    if balls._tick in emu.pic.on_ms:
-        emu.pic.on_ms.remove(balls._tick)
-    balls._show = lambda: None
-    for switch in list(balls.trough) + [balls.shooter_sw]:
-        emu.board.set(switch, False)
-    if balls.ready_bit is not None:
-        emu.board.cabinet.discard(balls.ready_bit)
-    emu.balls = None
+def others(emu):
+    """The board's outputs besides the coils and the lamps: the 16 lighting strings, the Start
+    button's lamp and the cabinet's colour lights."""
+    out = emu.outputs
+    return {"strings": [round(v, 2) for v in out.gi], "start": round(out.start, 2),
+            "rgb": [list(led) for led in out.rgb.get("cabinet", ())]}
 
 
 class Display:
@@ -118,10 +111,10 @@ class Display:
         last = None
         emu = self.emu
         while self.client is client:
-            try:        # no lock: the emulator's thread holds it nearly all the time, and a torn frame lasts 1/30 s
-                image = emu.av.frame(emu.pic.millis if emu.pic.millis_addr else 0)
+            try:
+                image = emu.frame()
                 raw = image.tobytes()
-            except Exception:                           # noqa: BLE001  the picture changed under us: next time
+            except Exception:                           # noqa: BLE001  no picture this time: the next one
                 raw = last
             if raw != last:
                 last = raw
@@ -137,21 +130,20 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
 
     pins: {port letter: [(mask, coil number)]}; cabinet: the cabinet inputs MPF will name, as numbers.
     To MPF: ("ready", title, their switches) ("edges", [(ms, coil, on)], ms) ("lamps", levels)
-            ("key", name, down) ("leave",) ("gone",) ("error", text) ("speed", share of real time)
+            ("others", {strings, start, rgb}) ("key", name, down) ("leave",) ("gone",) ("error", text) ("speed", share of real time)
     From it: ("sw", key, closed) ("drain",) ("volume", level) ("stop",)
     """
     try:
         from pinheck_emu.machine import Machine
-        emu = Machine(card, nvram=os.path.join(data, "nvram"), cache_dir=data)
+        # real balls close real switches: the emulator moves stand-in balls only on a desk PC
+        emu = Machine(card, nvram=os.path.join(data, "nvram"), cache_dir=data, balls=bool(virtual))
     except Exception as e:                              # noqa: BLE001
         conn.send(("error", "%s: %s" % (type(e).__name__, e)))
         return
     game = emu.game or {}
     theirs = []                                 # what the stand-in balls close, for a desk PC
-    if virtual and emu.balls:
+    if emu.balls:
         theirs = [("m", n) for n in game.get("trough", ())] + [("m", game.get("shooter")), ("c", game.get("ready"))]
-    else:
-        real_balls(emu)
     for number in cabinet:
         emu.board.names["c%d" % number] = number
     edges = collections.deque()
@@ -174,7 +166,7 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
     display = Display(emu, picture, tell, port)
     tell(("ready", emu.title, theirs))
     emu.start()
-    saved, lamps = None, None
+    saved, lamps, rest = None, None, None
     next_lamps = next_save = next_time = 0.0
     next_speed = time.monotonic() + 30
     try:
@@ -206,6 +198,10 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
                 if levels != lamps:
                     lamps = levels
                     tell(("lamps", levels))
+                more = others(emu)
+                if more != rest:
+                    rest = more
+                    tell(("others", more))
                 if emu.error:
                     tell(("error", emu.error))
                     return

@@ -42,8 +42,10 @@ class TestTheMap:
             assert not set(self.map[part]) - set(self.devices[part]), part
         for name in self.map["hold"] + self.map["pwm"]:
             assert name in self.map["coils"]
-        for name in self.map["lit"]:
-            assert name in self.devices["lights"]
+        named = list(self.map["strings"]) + list(self.map["rgb"]) + [self.map["start_lamp"]]
+        assert not set(named) - set(self.devices["lights"])
+        assert all(0 <= n < 16 for n in self.map["strings"].values())
+        assert len(set(named) | set(self.map["lights"])) == len(named) + len(self.map["lights"])
         for switch, coil in self.map["kicks"].items():
             assert switch in self.map["switches"] and coil in self.map["coils"]
         assert self.map["leave"] in self.map["switches"]
@@ -293,6 +295,25 @@ class TestTheBridge(MpfMachineTestCase):
         self.advance_time_and_run(0.1)
         self.assertEqual([255, 255, 255], list(self.machine.lights["l_george"].get_color()))
         self.assertEqual([0, 0, 0], list(self.machine.lights["l_jane"].get_color()))
+
+    def test_the_lighting_the_start_lamp_and_the_cabinet_follow_the_program(self):
+        strings = [0.0] * 16
+        strings[10] = 1.0                                               # left general lighting
+        strings[8] = 0.5                                                # ramp flasher, half the time
+        self.pipe.heard.append(("others", {"strings": strings, "start": 1.0, "rgb": [[255, 0, 0], [0, 0, 255]]}))
+        self.advance_time_and_run(0.1)
+        colour = lambda name: list(self.machine.lights[name].get_color())   # noqa: E731
+        self.assertEqual([255, 255, 255], colour("l_gi_left"))
+        self.assertEqual([0, 0, 0], colour("l_gi_right"))
+        self.assertEqual([127, 127, 127], colour("l_flasher_ramp"))
+        self.assertEqual([255, 255, 255], colour("l_start_button"))
+        self.assertEqual([255, 0, 0], colour("l_cabinet_left"))
+        self.assertEqual([0, 0, 255], colour("l_cabinet_right"))
+
+    def test_a_cabinet_light_the_program_has_not_set_is_left_alone(self):
+        self.pipe.heard.append(("others", {"strings": [0.0] * 16, "start": 0.0, "rgb": []}))
+        self.advance_time_and_run(0.1)
+        self.assertEqual([0, 0, 0], list(self.machine.lights["l_cabinet_left"].get_color()))
 
     def test_a_key_on_a_desk_pc_is_its_switch(self):
         self.pipe.said.clear()

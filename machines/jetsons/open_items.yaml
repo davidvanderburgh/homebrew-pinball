@@ -214,15 +214,25 @@ groups:
         why: The original game runs from Spooky's own Jetsons_Code.zip (335 MB), which is Spooky's and is not in our files.
         next: With the PC on the internet, open the service menu, choose The original game (it says Not on this PC) and say yes to the download from Spooky. It takes a few minutes. Then choose the row again to start the game.
       - who: David
-        state: waiting
-        what: The original game's screen is not complete
-        why: The emulator stands in for the chip that drew the picture. Videos show, but scores, some text and the small animations over them are missing or roughly placed.
-        next: David is finishing the emulator's picture. Nothing to do at the machine.
+        state: done
+        what: The original game's screen drawn as the old board drew it
+        why: The first version stood in for the chip that drew the picture, so scores and some text were missing.
+        answer: Done on 21 December. The picture now comes from a copy of that chip's own drawing code. Scores, ball number, credits, the attract pages, the old service menu, match and game over all show, in the game's own letters.
+      - who: David
+        state: done
+        what: General lighting, flashers, start button and cabinet lights in the original game
+        why: These were lit the whole time or left off, because the emulator did not say what the original program does with them.
+        answer: Done on 21 December. The left and right general lighting, the ramp and scoop flashers, the Start button's lamp and the two cabinet colour lights now follow the original program. Checked on a desk PC only.
+      - who: Both
+        state: open
+        what: Check the original game's lighting on the machine
+        why: Which of the old board's lighting outputs is which was read from its program, not seen on a machine. The cabinet's left and right colours may be the wrong way round.
+        next: With the boards connected, play the original and say whether the general lighting, the flashers and the cabinet colours look right.
       - who: David
         state: open
-        what: General lighting, flashers, cabinet lights and the Orbitty topper in the original game
-        why: The emulator does not yet say what the original program does with these. For now the general lighting and the start button are lit the whole time and the rest stay off.
-        next: Read those outputs from the emulator, then drive ours from them. The topper needs a servo output, which Ben's bundle does not have.
+        what: Orbitty's servo in the original game
+        why: The original program turns Orbitty with a servo, and the emulator now says where it points. Our machine has no servo output set up yet.
+        next: Add the servo once Ben has a servo output on the boards.
       - who: Ben
         state: open
         what: Is the mini PC fast enough for the original game

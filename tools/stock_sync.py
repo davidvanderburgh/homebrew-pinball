@@ -12,7 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / "core" / "pinheck_emu"
-FILES = ("audio", "av", "board", "games", "i2c", "machine", "pic32", "proplink", "run", "tinyfont")
+FILES = ("audio", "av", "board", "games", "i2c", "machine", "pic32", "propgfx", "proplink", "run",
+         "tinyfont")
 RENAMES = (("from pinball_decryptor.plugins.spooky import p3_video", "from pinheck_emu import p3_video"),
            ("tools.pinheck_emu", "pinheck_emu"))
 HEAD = ('"""The pinHeck emulator, copied from pinball-asset-decryptor (tools/pinheck_emu) by\n'

@@ -9,6 +9,11 @@ balls" at Start (the trough), which one shows its skill shot (the shooter
 lane), which dedicated input must report a ball at the trough's eject point
 before it loads the shooter lane, and which one launches. The games' switch
 test shows numbers only, so the rest of the matrix is unnamed here.
+
+The other outputs (PAD-2244) are named after PinMAME's simulators of these
+games (src/wpc/sims/pinheck): ``gi`` names GI strings by number, ``servos``
+names servos by number, and ``servo_us`` is the pulse range, in
+microseconds, that the game sweeps its servos across.
 """
 
 #: coil number 0..23 -> (port, bit)
@@ -24,7 +29,8 @@ PINS = (("C", 2), ("C", 3), ("E", 5), ("F", 3), ("E", 6), ("E", 7), ("E", 8),
 #: the shooter lane has a hand plunger (Domino's: no input launches it), and
 #: which coils load and launch. Rob Zombie's "missing balls" wants all of
 #: 1..7 closed; which of them are trough and which hold balls elsewhere is
-#: not known.
+#: not known. ``av``: the A/V firmware's command set when it is not AMH's
+#: (Jetsons' own: ``propgfx``).
 GAMES = {
     "JET": dict(
         title="Jetsons",
@@ -34,7 +40,9 @@ GAMES = {
                "BALL STOP", "BOTTOM POP", "LEFT POP", "SAUCER", "RIGHT POP",
                "SOL21", "SOL22", "SOL23"),
         trough=(34, 35), shooter=32, ready=10, launch=2,
-        load="LOAD COIL", plunge="PLUNGER"),
+        load="LOAD COIL", plunge="PLUNGER", av="jetsons",
+        gi={8: "RAMP FLASHER", 9: "SCOOP FLASHER", 10: "LEFT GI", 11: "RIGHT GI"},
+        servos={0: "ORBITTY"}, servo_us=(544, 2400)),
     "DOM": dict(
         title="Domino's Spectacular Pinball Adventure",
         coils=("KNOCKER", "SHAKER", "BTTM POP", "LEFT POP", "RIGHT POP",
@@ -43,14 +51,16 @@ GAMES = {
                "SOL15", "PLUNGER", "LOAD BALL", "RFLIP LOW", "RIGHT SLING",
                "RFLIP HIGH", "SOL21", "SOL22", "SOL23"),
         trough=(1, 2, 3), shooter=0, ready=10, launch=None, manual_plunger=True,
-        load="LOAD BALL", plunge="PLUNGER"),
+        load="LOAD BALL", plunge="PLUNGER",
+        servos={0: "NOID", 1: "TARGET BANK"}, servo_us=(1000, 2000)),
     "RZO": dict(
         title="Rob Zombie's Spookshow International",
         coils=tuple("SOL%d" % n for n in range(16)) + (
             "AUTOPLUNGER", "BALL LOAD", "RFLIP LOW", "RFLIP HIGH", "RIGHT SLING",
             "UR SLING", "UNUSED", "SOL23"),
         trough=(1, 2, 3, 4, 5, 6, 7), shooter=0, ready=10, launch=None,
-        load="BALL LOAD", plunge="AUTOPLUNGER"),
+        load="BALL LOAD", plunge="AUTOPLUNGER",
+        servos={0: "SPAULDING GATE", 1: "ROBOT"}, servo_us=(544, 2400)),
 }
 
 

@@ -206,6 +206,9 @@ class Stock(CustomCode):
         self.virtual = self.machine.options.get("force_platform") in ("virtual", "smart_virtual")
         self.coils = {}                             # coil number -> Coil
         self.lamps = {}                             # lamp number -> [light, last level]
+        self.strings = {}                           # lighting string number -> [light, last level]
+        self.start_lamp = None                      # [light, last level]
+        self.rgb = {}                               # cabinet colour light number -> [light, last colour]
         self.sticky = {}                            # coil number -> switches a kick lets go (desk PC only)
         self.owned = set()                          # our switches the emulator's stand-in balls answer for
         self.keys = self._keys()
@@ -232,7 +235,13 @@ class Stock(CustomCode):
             self.sticky.setdefault(self.config["coils"][coil], []).append(switch)
         for name, number in self.config.get("lights", {}).items():
             self.lamps[number] = [self.machine.lights[name], -1.0]
-        for name in self.config.get("lit", ()):
+        for name, number in self.config.get("strings", {}).items():
+            self.strings[number] = [self.machine.lights[name], -1.0]
+        if self.config.get("start_lamp"):
+            self.start_lamp = [self.machine.lights[self.config["start_lamp"]], -1.0]
+        for name, number in self.config.get("rgb", {}).items():
+            self.rgb[number] = [self.machine.lights[name], None]
+        for name in self.config.get("lit", ()):     # lights the old board has no say over: on throughout
             self.machine.lights[name].color(RGBColor("white"), key="stock")
         cabinet = sorted({number for spec in self.config.get("switches", {}).values()
                           for kind, number, _ in places(spec) if kind == "c"})
@@ -335,11 +344,17 @@ class Stock(CustomCode):
             self.now = message[2]
         elif what == "lamps":
             for number, entry in self.lamps.items():
-                level = message[1][number]
-                if abs(level - entry[1]) > 0.03:
-                    entry[1] = level
-                    value = int(255 * max(0.0, min(1.0, level)))
-                    entry[0].color(RGBColor((value, value, value)), key="stock")
+                self._light(entry, message[1][number])
+        elif what == "others":
+            more = message[1]
+            for number, entry in self.strings.items():
+                self._light(entry, more["strings"][number])
+            if self.start_lamp:
+                self._light(self.start_lamp, more["start"])
+            for number, entry in self.rgb.items():
+                if number < len(more["rgb"]) and more["rgb"][number] != entry[1]:
+                    entry[1] = more["rgb"][number]
+                    entry[0].color(RGBColor(tuple(entry[1])), key="stock")
         elif what == "key":
             self._key(message[1], message[2])
         elif what == "ready":
@@ -354,6 +369,14 @@ class Stock(CustomCode):
         elif what == "speed":                       # under 1 the PC cannot keep up, and the game runs slow
             (self.warning_log if message[1] < 0.95 else self.info_log)(
                 "The original game is running at %d%% of its real speed.", round(message[1] * 100))
+
+    @staticmethod
+    def _light(entry, level):
+        """One white light at the share of the time the old board has it on."""
+        if abs(level - entry[1]) > 0.03:
+            entry[1] = level
+            value = int(255 * max(0.0, min(1.0, level)))
+            entry[0].color(RGBColor((value, value, value)), key="stock")
 
     def _level(self):
         value = self.machine.variables.get_machine_var("master_volume")

@@ -127,8 +127,23 @@ lights:
   l_orbit_city_mb: 18
   l_spacely_cogswell_mb: 19
 
-# Lit the whole time: the emulator does not yet say what the original game does with these.
-lit: [l_gi_left, l_gi_right, l_start_button]
+# The original board's 16 lighting outputs, 0-15: the general lighting and the flashers.
+strings:
+  l_flasher_ramp: 8
+  l_flasher_scoop: 9
+  l_gi_left: 10
+  l_gi_right: 11
+
+# The lamp in the Start button.
+start_lamp: l_start_button
+
+# The cabinet's colour lights, in the order the original board sends them: 0 left, 1 right.
+rgb:
+  l_cabinet_left: 0
+  l_cabinet_right: 1
+
+# Not carried over: the original game also turns Orbitty with a servo, and this machine's config has
+# no servo yet.
 
 # On a desk PC with no boards, a ball that lands here stays until this coil kicks it out.
 kicks:

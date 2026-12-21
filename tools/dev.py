@@ -17,6 +17,11 @@ things start and stop together:
     playfield drawing, a button for every switch, and every event, mode and
     value as the game changes them.
 Close the display window or press Ctrl+C here to end it.
+
+A game with an original to play (machines/<game>/stock.yaml) changes over here as it does on the
+machine: when the game closes asking for the other one, or for the question of which to play (the
+service menu's row, or the held buttons), that one starts in its place, in a window. The console
+stays up; it has nothing to show while the original game or the question is the one running.
 """
 import os
 import subprocess
@@ -25,7 +30,7 @@ import time
 import tempfile
 
 from assemble import ROOT, assemble
-from run import bring_in, godot
+from run import asked, bring_in, godot
 
 WEB = 8052
 
@@ -117,28 +122,63 @@ def main(argv):
                                     "--port", str(field_port)] + stand_in,
                                    stdout=open(logs / "console.log", "w"), stderr=subprocess.STDOUT)
         running.append(console)
-        if "--no-display" not in rest:
-            if not (project / "addons" / "mpf-gmc").is_dir():
-                raise SystemExit("run tools/setup_gmc.py first")
-            bring_in(project)
-            # a window, not the whole screen, so the console can sit beside it
-            override.write_text("; written by tools/dev.py for one run; safe to delete\n[display]\n"
-                                "window/size/mode=0\nwindow/size/window_width_override=1280\nwindow/size/window_height_override=720\n"
-                                + ('\n[audio]\ndriver/driver="Dummy"\n' if "--quiet" in rest else ""))
-            running.append(subprocess.Popen([godot(), "--path", str(project)],
-                                            stdout=open(logs / "display.log", "w"), stderr=subprocess.STDOUT))
-            time.sleep(3)               # the display listens before MPF calls it
-        cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", "config," + link]
-        print("dev console: http://localhost:%d    logs: %s" % (web, logs))
-        print("Ctrl+C here, or closing the display window, ends it.")
-        game_proc = subprocess.Popen(cmd + extra, stdout=open(logs / "mpf.log", "w"), stderr=subprocess.STDOUT)
-        running.append(game_proc)
-        if "--no-browser" not in rest:
-            time.sleep(1.5)
-            if app_window("http://localhost:%d" % web) is None:
-                print("Edge was not found: open http://localhost:%d in a browser" % web)
-        while all(p.poll() is None for p in running):          # any one ending ends the lot
-            time.sleep(0.5)
+        import stock
+        asked(out)                          # nothing left over from the last time
+        which, first = "", True             # '' the new game, 'stock' the original, 'boot' the question
+        while True:
+            pair = []                       # the display and MPF of the game running now
+            if which:                       # the original game or the question: their own small display and config
+                stock.write(game, out)
+                if "--no-display" not in rest:
+                    view = ROOT / "core" / "stockview"
+                    bring_in(view)
+                    quiet = ["--audio-driver", "Dummy"] if "--quiet" in rest else []
+                    pair.append(subprocess.Popen([godot(), "--path", str(view)] + quiet,
+                                                 stdout=open(logs / "display.log", "w"), stderr=subprocess.STDOUT))
+                cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", which, "-b"]
+            else:
+                if "--no-display" not in rest:
+                    if not (project / "addons" / "mpf-gmc").is_dir():
+                        raise SystemExit("run tools/setup_gmc.py first")
+                    bring_in(project)
+                    # a window, not the whole screen, so the console can sit beside it
+                    override.write_text("; written by tools/dev.py for one run; safe to delete\n[display]\n"
+                                        "window/size/mode=0\nwindow/size/window_width_override=1280\nwindow/size/window_height_override=720\n"
+                                        + ('\n[audio]\ndriver/driver="Dummy"\n' if "--quiet" in rest else ""))
+                    pair.append(subprocess.Popen([godot(), "--path", str(project)],
+                                                 stdout=open(logs / "display.log", "w"), stderr=subprocess.STDOUT))
+                    time.sleep(3)           # the display listens before MPF calls it
+                cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t", "-X", "-c", "config," + link]
+            if first:
+                print("dev console: http://localhost:%d    logs: %s" % (web, logs))
+                print("Ctrl+C here, or closing the display window, ends it.")
+            game_proc = subprocess.Popen(cmd + extra, stdout=open(logs / "mpf.log", "w"), stderr=subprocess.STDOUT)
+            pair.append(game_proc)
+            running[1:] = pair
+            if first and "--no-browser" not in rest:
+                time.sleep(1.5)
+                if app_window("http://localhost:%d" % web) is None:
+                    print("Edge was not found: open http://localhost:%d in a browser" % web)
+            first = False
+            while all(p.poll() is None for p in running):       # any one ending ends the lot...
+                time.sleep(0.5)
+            which = asked(out) if game_proc.poll() is not None and console.poll() is None else None
+            if which is None:
+                break
+            if which == "boot" and not stock.card(game, out):
+                which = ""
+            print("starting %s" % {"": "the new game", "stock": "the original game", "boot": "the question: which game?"}[which])
+            for p in pair:                                      # ...unless the game closed asking for another one
+                if p.poll() is None:
+                    p.terminate()
+                    try:
+                        p.wait(10)
+                    except subprocess.TimeoutExpired:
+                        pass
+            for _ in range(40):                                 # its ports, before the next one wants them
+                if all(free(port) for port in (base, 5051)):
+                    break
+                time.sleep(0.25)
     except KeyboardInterrupt:
         pass
     finally:

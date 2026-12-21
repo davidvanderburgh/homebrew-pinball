@@ -674,3 +674,55 @@ class TestTheQuestionRemembers(TestTheQuestionAtPowerOn):
     test_start_plays_the_new_game = test_a_flipper_then_start_plays_the_original = None
     test_a_key_on_a_desk_pc_is_its_button = test_a_flipper_starts_the_wait_again = test_no_game_of_mpfs_own_starts = None
     test_each_tile_says_who_made_its_game_and_the_new_one_has_its_picture = None
+
+
+class TestTheDevSession:
+    """tools/dev.py changes games as the machine does: it starts whichever one the last asked for."""
+
+    def run(self, tmp_path, asks, card=True):
+        import dev
+        (tmp_path / "config").mkdir()
+        started = []
+
+        class Proc:
+            def __init__(self, cmd, **kwargs):
+                self.cmd, self.code = [str(c) for c in cmd], None
+                self.game = "mpf" in self.cmd
+                if self.game:
+                    started.append(self.cmd[self.cmd.index("-c") + 1])
+
+            def poll(self):
+                if self.game and self.code is None:             # the game closes at once, asking for the next
+                    if asks:
+                        (tmp_path / "data").mkdir(exist_ok=True)
+                        (tmp_path / "data" / "boot_next").write_text(asks.pop(0))
+                    self.code = 0
+                return self.code
+
+            def terminate(self):
+                self.code = 1
+
+            def wait(self, timeout=None):
+                return self.code
+
+        with patch.object(dev.subprocess, "Popen", Proc), patch.object(dev, "assemble", lambda *a: tmp_path), \
+                patch.object(dev, "bring_in", lambda p: None), patch.object(dev, "godot", lambda: "godot"), \
+                patch.object(dev, "free", lambda port: True), patch.object(dev, "app_window", lambda url: True), \
+                patch.object(dev.time, "sleep", lambda s: None), patch.object(stock_tool, "write", lambda *a: None), \
+                patch.object(stock_tool, "card", lambda game, out: Path(__file__) if card else None), \
+                patch.object(Path, "is_dir", lambda self: True), \
+                patch.object(dev, "open", lambda *a, **k: None, create=True):     # no log of a real session is touched
+            dev.main(["jetsons", "--no-display"])
+        return started
+
+    def test_the_original_asked_for_from_the_menu_starts(self, tmp_path):
+        assert self.run(tmp_path, ["stock"]) == ["config,playfield_view", "stock"]
+
+    def test_the_question_and_back_to_the_new_game(self, tmp_path):
+        assert self.run(tmp_path, ["stock", "boot", "new"]) == ["config,playfield_view", "stock", "boot", "config,playfield_view"]
+
+    def test_no_question_without_the_makers_file(self, tmp_path):
+        assert self.run(tmp_path, ["boot"], card=False) == ["config,playfield_view", "config,playfield_view"]
+
+    def test_a_game_that_just_closes_ends_the_session(self, tmp_path):
+        assert self.run(tmp_path, []) == ["config,playfield_view"]

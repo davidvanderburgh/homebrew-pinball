@@ -47,7 +47,8 @@ switches:
   s_captive_ball: m1
   s_orbit_left: m37
   s_elroy_loop: m5
-  s_saucer: m6
+  s_saucer: m7                  # Spooky's chart says 6 (Kickout Hole) and calls 7 unused, but version 4 of the
+                                # program ignores 6 and kicks the saucer 1.8 seconds after 7 closes
   s_orbit_right: m0
   s_target_g1: m16
   s_target_e1: m17

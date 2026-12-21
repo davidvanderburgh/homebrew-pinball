@@ -258,6 +258,21 @@ groups:
         what: Orbitty's servo in the original game
         why: The original program turns Orbitty with a servo, and the emulator now says where it points. Our machine has no servo output set up yet.
         next: The FP-EXP-0071 that runs the servo was ordered on 21 December. David adds the servo to the game's config, then the original game turns it too.
+      - who: David
+        state: done
+        what: A ball stayed in the right saucer in the original game
+        why: Spooky's switch chart puts the saucer on switch 6 and calls switch 7 unused. The original program ignores 6. It scores and kicks the saucer 1.8 seconds after switch 7 closes.
+        answer: Fixed on 21 December. The original game is now told about the saucer on switch 7. Found by trying every input on the emulator.
+      - who: Ben
+        state: open
+        what: Which switch position the saucer is really wired to
+        why: The chart and the program disagree (6 against 7), and the machine worked, so the chart is probably wrong for this one. The wiring plan was drawn from the chart.
+        next: Before moving the saucer's wires, Ben follows them to the old board and says which row wire they are on. David then checks the plan.
+      - who: David
+        state: open
+        what: Switch 39 scores in the original game and is on no chart
+        why: Closing switch 39 scores 1,500 points in the original program. Spooky's chart has no ramp or spinner switch, so it may be one of those.
+        next: Ben says whether the ramp or a spinner has a switch and which wires it is on. Then David maps it so the original game hears it.
       - who: Ben
         state: open
         what: Is the mini PC fast enough for the original game

@@ -334,15 +334,42 @@ class TestTheBridge(MpfMachineTestCase):
         self.advance_time_and_run(0.1)
         self.assertSwitchState("s_scoop", 0)
 
-    def test_the_red_button_held_goes_back_to_the_new_game(self):
+    def test_the_red_button_held_asks_which_game_again(self):
         self.stock.choose(self.get_machine_path(), "stock")
         self.machine.stop = MagicMock()
         self.hit_switch_and_run("s_service_red", 1)
         self.machine.stop.assert_not_called()
         self.advance_time_and_run(2.5)
         self.machine.stop.assert_called_once()
-        self.assertEqual("", self.stock.boot_file(self.get_machine_path()).read_text())
-        self.assertEqual("new", self.stock.next_file(self.get_machine_path()).read_text())
+        self.assertEqual("stock", self.stock.last(self.get_machine_path()))         # still the one played last
+        self.assertEqual("boot", self.stock.next_file(self.get_machine_path()).read_text())
+        self.stock.choose(self.get_machine_path(), "", now=False)
+        self.stock.next_file(self.get_machine_path()).unlink()
+
+    def both_flippers(self, virtual, home):
+        code = next(c for c in self.machine.custom_code if isinstance(c, self.stock.Stock))
+        code.virtual = virtual
+        self.machine.stop = MagicMock()
+        self.stock.next_file(self.get_machine_path()).unlink(missing_ok=True)
+        for name in ("s_trough_1", "s_trough_2", "s_trough_3"):
+            (self.hit_switch_and_run if home else self.release_switch_and_run)(name, 0.01)
+        self.hit_switch_and_run("s_flipper_left", 0.2)
+        self.hit_switch_and_run("s_flipper_right", 3.5)
+        return self.machine.stop.called
+
+    def test_both_flippers_held_between_games_ask_too(self):
+        self.assertTrue(self.both_flippers(virtual=False, home=True))
+        self.assertEqual("boot", self.stock.next_file(self.get_machine_path()).read_text())
+        self.stock.next_file(self.get_machine_path()).unlink()
+
+    def test_both_flippers_held_during_a_game_do_nothing(self):
+        self.assertFalse(self.both_flippers(virtual=False, home=False))
+
+    def test_one_flipper_held_does_nothing(self):
+        self.machine.stop = MagicMock()
+        next(c for c in self.machine.custom_code if isinstance(c, self.stock.Stock)).virtual = False
+        self.hit_switch_and_run("s_flipper_left", 4)
+        self.machine.stop.assert_not_called()
 
     def test_everything_goes_off_when_the_emulator_stops(self):
         hold = self.machine.coils["c_flipper_left_hold"]
@@ -405,6 +432,42 @@ class TestTheMenuRow(ServiceCase):
         self.assertEqual("stock", stock.next_file(self.machine.machine_path).read_text())
         stock.choose(self.machine.machine_path, "")
 
+    def held(self, *switches):
+        from pincore import stock
+        self.machine.stop = MagicMock()
+        stock.next_file(self.machine.machine_path).unlink(missing_ok=True)
+        with patch.object(stock, "card", lambda *a, **k: Path(__file__)):
+            for name in switches:
+                self.hit_switch_and_run(name, 0.1)
+            self.advance_time_and_run(4)
+        path = stock.next_file(self.machine.machine_path)
+        asked = path.read_text() if path.exists() else None
+        path.unlink(missing_ok=True)
+        return asked
+
+    def test_both_flippers_held_in_attract_ask_which_game_again(self):
+        self.assertEqual("boot", self.held("s_flipper_left", "s_flipper_right"))
+        self.machine.stop.assert_called_once()
+
+    def test_the_red_button_held_asks_too(self):
+        self.assertEqual("boot", self.held("s_service_red"))
+
+    def test_one_flipper_held_asks_nothing(self):
+        self.assertIsNone(self.held("s_flipper_left"))
+        self.machine.stop.assert_not_called()
+
+    def test_flippers_held_during_a_game_ask_nothing(self):
+        self.start()
+        self.assertIsNotNone(self.machine.game)
+        self.assertIsNone(self.held("s_flipper_left", "s_flipper_right"))
+
+    def test_held_with_no_original_on_the_pc_asks_nothing(self):
+        from pincore import stock
+        self.machine.stop = MagicMock()
+        with patch.object(stock, "card", lambda *a, **k: None):
+            self.hit_switch_and_run("s_service_red", 4)
+        self.machine.stop.assert_not_called()
+
     def test_red_at_the_question_changes_nothing(self):
         from pincore import stock
         self.machine.stop = MagicMock()
@@ -439,8 +502,11 @@ class TestWhatStartsWhat:
         assert self.run(tmp_path, [], ["stock"]) == ["boot", "stock"]
         assert self.run(tmp_path, [], ["new"]) == ["boot", ""]
 
-    def test_the_red_button_in_the_original_comes_back_without_the_question(self, tmp_path):
-        assert self.run(tmp_path, [], ["stock", "new"]) == ["boot", "stock", ""]
+    def test_held_buttons_in_a_game_bring_the_question_back(self, tmp_path):
+        assert self.run(tmp_path, [], ["stock", "boot", "new", "boot", "stock"]) == ["boot", "stock", "boot", "", "boot", "stock"]
+
+    def test_a_game_that_cannot_run_goes_to_the_new_one_without_the_question(self, tmp_path):
+        assert self.run(tmp_path, ["--stock"], ["new"]) == ["stock", ""]
 
     def test_no_question_while_the_makers_file_is_not_on_the_pc(self, tmp_path):
         assert self.run(tmp_path, [], [], card=False) == [""]
@@ -542,8 +608,8 @@ class TestTheQuestionAtPowerOn(MpfMachineTestCase):
 
     def test_each_tile_says_who_made_its_game_and_the_new_one_has_its_picture(self):
         (name, by, picture), (theirs, their_by, _) = self.boot.tiles
-        self.assertEqual(("THE NEW GAME", "by BaD Pinball"), (name, by))
-        self.assertEqual(("THE ORIGINAL GAME", "by Spooky"), (theirs, their_by))
+        self.assertEqual(("", "by BaD Pinball"), (name, by))
+        self.assertEqual(("", "by Spooky"), (theirs, their_by))
         self.assertEqual((1024, 512), picture.size)
 
 
@@ -576,7 +642,7 @@ class TestTheOriginalsPicture:
         finally:
             sys.path.remove(str(ROOT / "core"))
         assert boot.from_card(tmp_path / "none.zip", "DMD/X.VID", 0, tmp_path / "tile.png") is None
-        tiles = [("THE NEW GAME", "by BaD Pinball", None), ("THE ORIGINAL GAME", "by Spooky", None)]
+        tiles = [("", "by BaD Pinball", None), ("", "by Spooky", None)]
         assert boot.draw((924, 462), tiles, 1, ["A", "B"]).size == (924, 462)
 
 

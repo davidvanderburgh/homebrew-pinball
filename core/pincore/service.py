@@ -35,6 +35,9 @@ THE SCREENS
     Tests           switches (live), coils (one pulse at a time), lights (one or all, four colours)
     Network         this PC's address, and joining a Wi-Fi network (pincore.system)
     The original game   on a converted machine: closes this game and starts the one it shipped with
+
+On such a machine, with no game on and the menu shut, holding both flippers or the red button for
+three seconds closes this game for the question asked at power on: which game to play (pincore/boot.py).
     System          the version, update and restart, restart or shut down the PC; started from a USB
                     stick, also copying the game onto the PC's own drive
 """
@@ -51,6 +54,7 @@ MOVE = "FLIPPERS MOVE  -  GREEN SELECTS  -  RED GOES BACK"
 CHARS = ("abcdefghijklmnopqrstuvwxyz" "ABCDEFGHIJKLMNOPQRSTUVWXYZ" "0123456789" " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 COLOURS = (("WHITE", "ffffff"), ("RED", "ff0000"), ("GREEN", "00ff00"), ("BLUE", "0000ff"))
 FIRST, AGAIN = 420, 90          # ms a flipper is held before it repeats, and between repeats
+HOLD = 3000                     # ms both flippers, or the red button, are held to be asked which game to play
 HOME = 2000                     # ms after the menu is left before, with no boards, the balls are put home
 ONLY_MACHINE = "ONLY ON THE MACHINE'S OWN PC"
 SOUND_NAMES = {"auto": "AUTOMATIC", "hdmi": "HDMI", "jack": "THE PC'S JACK"}
@@ -613,8 +617,7 @@ class Main(Items):
 
         return [("THE ORIGINAL GAME", "", lambda: menu.push(Confirm(
             menu, "THE ORIGINAL GAME",
-            "THIS GAME CLOSES AND THE ORIGINAL ONE STARTS. TO COME BACK, HOLD THE RED BUTTON FOR THREE SECONDS, "
-            "OR SWITCH THE MACHINE OFF AND ON AND CHOOSE.", lambda: start_original(menu))))]
+            "THIS GAME CLOSES AND THE ORIGINAL ONE STARTS. TO CHOOSE AGAIN, HOLD THE RED BUTTON FOR THREE SECONDS.", lambda: start_original(menu))))]
 
     def _fetch(self):
         """The maker's game file is not here: offer to download it from the maker."""
@@ -663,6 +666,11 @@ class Service(CustomCode):
             events.add_handler("sw_%s_active" % tag, lambda side=side, tag=tag, **kwargs: self.held(side, tag))
         events.add_handler("sw_service_door_open_active", lambda **kwargs: self._door(True))
         events.add_handler("sw_service_door_open_inactive", lambda **kwargs: self._door(False))
+        for tag in ("left_flipper", "right_flipper"):
+            events.add_handler("sw_%s_active" % tag, lambda **kwargs: self._hold("flippers", ("left_flipper", "right_flipper")))
+            events.add_handler("sw_%s_inactive" % tag, lambda **kwargs: self.machine.delay.remove("pincore_hold_flippers"))
+        events.add_handler("sw_service_esc_active", lambda **kwargs: self._hold("red", ("service_esc",)))
+        events.add_handler("sw_service_esc_inactive", lambda **kwargs: self.machine.delay.remove("pincore_hold_red"))
         events.add_handler("game_started", lambda **kwargs: self.show())
         events.add_handler("reset_complete", self._reset_done)
         self.machine.variables.set_machine_var(VAR, "")
@@ -710,6 +718,22 @@ class Service(CustomCode):
         self.closing = True
         self.show()
         self.machine.clock.loop.create_task(self.machine.service.stop_service())     # resets: attract starts again
+
+    def _down(self, tag):
+        return any(self.machine.switch_controller.is_active(s) for s in self.machine.switches.items_tagged(tag))
+
+    def _hold(self, name, tags):
+        if all(self._down(tag) for tag in tags):
+            self.machine.delay.reset(name="pincore_hold_" + name, ms=HOLD, callback=self.ask_again)
+
+    def ask_again(self):
+        """Held long enough: close this game so the machine asks which game to play."""
+        path = self.machine.machine_path
+        if self.open or self.closing or self.machine.game is not None or not stock.settings(path) or not stock.card(path):
+            return
+        stock.ask_again(path)
+        self.push(Message(self, "CHOOSE A GAME", "CLOSING THIS GAME...", busy=True))
+        self.machine.delay.add(ms=1000, callback=self.machine.stop, name="pincore_service_leave")
 
     def _reset_done(self, **kwargs):
         self.closing = False

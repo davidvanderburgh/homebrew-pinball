@@ -14,7 +14,8 @@ starts neither game at first. It starts the question (core/pincore/boot.py): whi
 choose, Start plays, and after ten seconds the one played last starts (build/<game>/data/boot_game
 names it). To change over, whatever is running writes 'stock' or 'new' in build/<game>/data/boot_next
 and closes, and this starts that game: the question does it, and so do the service menu's row in the
-new game and holding the red button in the original.
+new game. Holding the red button for three seconds in either game, or both flippers between games,
+writes 'boot': the question again.
 
 With the display up, the keys in machines/<game>/gmc.cfg stand in for the
 switches. Esc closes the display, which ends the game.
@@ -53,14 +54,15 @@ def bring_in(project):
 
 
 def asked(out):
-    """The game the one that just closed asked for, 'stock' or '' (the new one); None when it asked for none."""
+    """What the game that just closed asked for: 'stock', '' (the new game) or 'boot' (the question
+    again); None when it asked for nothing."""
     path = out / "data" / "boot_next"
     try:
         which = path.read_text(encoding="utf-8").strip()
         path.unlink()
     except OSError:
         return None
-    return "stock" if which == "stock" else ""
+    return which if which in ("stock", "boot") else ""
 
 
 def choose(out, which):
@@ -90,6 +92,8 @@ def main(argv):
         which = asked(out)
         if which is None:               # nobody asked for another game: this is the end
             return code
+        if which == "boot" and not stock.card(game, out):
+            which = ""                  # one game only: nothing to ask
         out = assemble(game)
 
 

@@ -67,13 +67,15 @@ choose:
   left: s_flipper_left
   right: s_flipper_right
   start: s_start
-  # What each game's tile says and shows. The new game's picture is these files, one over the other.
+  # What each game's tile shows, and who it says made it. The new game's picture is these files, one over the other.
   # The original's is one frame of a video in Spooky's own file, read from it on the PC.
-  new: {name: THE NEW GAME, by: by BaD Pinball, pictures: [art/sky.png, art/logo.png]}
-  original: {name: THE ORIGINAL GAME, by: by Spooky, video: DMD/_DA/ATK.VID, frame: 60}
+  new: {by: by BaD Pinball, pictures: [art/sky.png, art/logo.png]}
+  original: {by: by Spooky, video: DMD/_DA/ATK.VID, frame: 60}
 
-# Hold this button for three seconds to go back to the new game.
+# Hold this button for three seconds to be asked again which game to play. Holding both flippers
+# does the same while every ball is home (these switches), so never during a game.
 leave: s_service_red
+home: [s_trough_1, s_trough_2, s_trough_3]
 
 # The original game's coil numbers, 0-23.
 coils:

@@ -10,7 +10,7 @@ small display in core/stockview, which is sent the picture drawn here.
 
 The answer goes in data/boot_game and data/boot_next (stock.choose), MPF closes, and tools/run.py
 starts that game. machines/<game>/stock.yaml names the buttons under `choose:`, and what each game's
-tile says and shows: the new game on the left, the original on the right.
+tile shows and who it says made it: the new game on the left, the original on the right.
 """
 import os
 from pathlib import Path
@@ -104,7 +104,9 @@ def draw(size, tiles, at, foot, font_file=None):
     tile_wide, top, edge = wide * 0.41, high * 0.165, int(high * 0.022)
     shot_wide = int(tile_wide - 2 * edge)
     shot_high = shot_wide // 2
-    tile_high = shot_high + 2 * edge + high * 0.175
+    words = high * (0.175 if any(name for name, _, _ in tiles) else 0.11)
+    tile_high = shot_high + 2 * edge + words
+    top += (high * 0.175 - words) / 2                   # shorter tiles sit in the middle of the same space
     for n, (name, by, picture) in enumerate(tiles):
         chosen = n == at
         x = wide * (0.06 if n == 0 else 0.53)
@@ -121,8 +123,11 @@ def draw(size, tiles, at, foot, font_file=None):
             pen.rectangle((place[0], place[1], place[0] + shot_wide, place[1] + shot_high), fill=NAVY)
         centre = x + tile_wide / 2
         below = top + edge + shot_high
-        middle(name, centre, below + high * 0.07, 0.06, CREAM if chosen else DIM)
-        middle(by, centre, below + high * 0.135, 0.04, NAVY if chosen else DIM)
+        if name:
+            middle(name, centre, below + high * 0.07, 0.06, CREAM if chosen else DIM)
+            middle(by, centre, below + high * 0.135, 0.04, NAVY if chosen else DIM)
+        else:                                           # only who made it
+            middle(by, centre, below + words / 2 + edge / 2, 0.058, CREAM if chosen else DIM)
     for line, text in enumerate(foot):
         middle(text, wide / 2, high * (0.865 + 0.07 * line), 0.042, AQUA)
     return image
@@ -145,8 +150,8 @@ class Boot(CustomCode):
         said = self.config.get("choose", {})
         new, original = said.get("new") or {}, said.get("original") or {}
         self.tiles = [
-            (new.get("name", ROWS[0]), new.get("by", ""), layered(path, new.get("pictures"))),
-            (original.get("name", ROWS[1]), original.get("by", ""),
+            (new.get("name", ""), new.get("by", "") or ROWS[0], layered(path, new.get("pictures"))),
+            (original.get("name", ""), original.get("by", "") or ROWS[1],
              from_card(stock.card(path, self.config), original.get("video"), original.get("frame", 0),
                        Path(path) / "data" / "stock" / "tile.png") if original.get("video") else None)]
         self.image = None
@@ -160,7 +165,7 @@ class Boot(CustomCode):
 
     def _draw(self):
         if self.done:
-            foot = ["STARTING %s..." % self.tiles[self.at][0]]
+            foot = ["STARTING..."]
         else:
             foot = ["FLIPPERS CHOOSE  -  START PLAYS", "STARTS BY ITSELF IN %d" % self.left]
         self.image = draw((self.place["w"], self.place["h"]), self.tiles, self.at, foot, self.font)

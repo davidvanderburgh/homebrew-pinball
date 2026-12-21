@@ -10,7 +10,8 @@ keyboard on a desk PC are the same ones the new game uses.
     media/stock/<card>             the maker's update file (not in this repo)
     <machine>/data/stock/          the update unpacked, and the old board's memory
     <machine>/data/boot_game       'stock' when the original game was the one played last
-    <machine>/data/boot_next       'stock' or 'new': the game asked for just now (tools/run.py takes it)
+    <machine>/data/boot_next       'stock', 'new' or 'boot' (the question again): what was asked for just
+                                   now (tools/run.py takes it)
 
 Switched on, the machine asks which game to play before it starts either (pincore/boot.py): the
 flippers choose, Start plays, and left alone it starts the one played last.
@@ -180,6 +181,13 @@ def keys(machine_path):
     return found
 
 
+def ask_again(machine_path):
+    """Have whatever started this game (tools/run.py) ask which game to play, once this one closes."""
+    path = next_file(machine_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("boot", encoding="utf-8")
+
+
 class Coil:
     """One coil's pin, followed in the emulated board's milliseconds."""
 
@@ -270,7 +278,7 @@ class Stock(CustomCode):
         if not path:
             self.warning_log("The original game's file (%s) is not on this PC: back to the new game.",
                              self.config.get("card"))
-            return self.leave()
+            return self.leave(to_new=True)
         from pinheck_emu.games import PINS
         from pincore import stock_host
         pins = collections.defaultdict(list)
@@ -300,6 +308,10 @@ class Stock(CustomCode):
         self.machine.events.add_handler("machine_var_master_volume", self._volume)
         if self.config.get("leave"):
             self.machine.switch_controller.add_switch_handler(self.config["leave"], self.leave, state=1, ms=LEAVE_MS)
+        buttons = self.config.get("choose", {})
+        self.both = [name for name in (buttons.get("left"), buttons.get("right")) if name]
+        for name in self.both:                      # both flippers held, with every ball home: the same
+            self.machine.switch_controller.add_switch_handler(name, self._both, state=1, ms=LEAVE_MS)
         self.machine.clock.schedule_interval(self._tick, TICK)
 
     def _launch(self, *args):
@@ -360,9 +372,26 @@ class Stock(CustomCode):
         self.error_log("The original game stopped: %s", why)
         self.machine.stop("the original game stopped")
 
-    def leave(self, **kwargs):
-        """Back to the new game: tools/run.py starts it once this one has closed."""
-        choose(self.machine.machine_path, "")
+    def _both(self, **kwargs):
+        """Both flippers have been held. Only between games: on the boards that is every ball home;
+        on a desk PC, where no switch says so, the flippers never leave."""
+        switches = self.machine.switches
+
+        def active(name, ms=None):
+            return self.machine.switch_controller.is_active(switches[name], ms=ms)
+        home = self.config.get("home", ())
+        if self.virtual or not home or len(self.both) < 2:
+            return
+        if all(active(name, ms=LEAVE_MS - 200) for name in self.both) and all(active(name) for name in home):
+            self.leave()
+
+    def leave(self, to_new=False, **kwargs):
+        """Out of the original game: tools/run.py asks which game to play once this one has closed
+        (`to_new`: or starts the new one, when this one cannot run)."""
+        if to_new:
+            choose(self.machine.machine_path, "")
+        else:
+            ask_again(self.machine.machine_path)
         self._all_off()
         self.machine.stop("the new game was asked for")
 

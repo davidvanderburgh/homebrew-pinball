@@ -62,6 +62,9 @@ switches:
   s_pop_right: m21
   s_pop_lower: m19
 
+# Switched on, the machine asks which game to play (core/pincore/boot.py): the buttons that answer.
+choose: {left: s_flipper_left, right: s_flipper_right, start: s_start}
+
 # Hold this button for three seconds to go back to the new game.
 leave: s_service_red
 

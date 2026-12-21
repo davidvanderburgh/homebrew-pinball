@@ -417,130 +417,135 @@ class TestTheMenuRow(ServiceCase):
         self.assertEqual("", stock.boot_file(self.machine.machine_path).read_text())
 
 
-def tidy(stock, path):
-    """The test build is shared: leave it as a machine whose new game was played last."""
-    stock.choose(path, "", now=False)
-    stock.next_file(path).unlink(missing_ok=True)
-
-
-class TestTheQuestionAtPowerOn(ServiceCase):
-    """Switched on, a machine with its original game on the PC asks which game to play."""
-
-    def setUp(self):
-        from pincore import stock
-        self.stock = stock
-        os.environ["PINBALL_CHOOSE"] = "1"
-        self.addCleanup(os.environ.pop, "PINBALL_CHOOSE", None)
-        from pincore import service
-        for patcher in (patch.object(stock, "card", lambda *a, **k: Path(__file__)), patch.object(service, "CHOOSE_S", 60)):
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        with patch.object(stock, "last", lambda path: ""):
-            super().setUp()
-        self.machine.stop = MagicMock()
-        self.addCleanup(tidy, stock, self.machine.machine_path)
-
-    def test_it_asks_and_the_new_game_is_the_first_choice(self):
-        self.assertEqual("CHOOSE A GAME", self.said["title"])
-        self.assertEqual([["THE NEW GAME", ""], ["THE ORIGINAL GAME", ""]], self.said["rows"])
-        self.assertEqual(0, self.said["at"])
-        self.assertIn("STARTS BY ITSELF IN", self.said["help"])
-
-    def test_start_there_starts_no_game_under_the_question(self):
-        self.assertIsNone(self.machine.game)
-
-    def test_start_on_the_new_game_goes_on_to_it(self):
-        self.press("s_start")
-        self.advance_time_and_run(5)
-        self.assertIsNone(self.said)
-        self.machine.stop.assert_not_called()
-        self.assertFalse(self.stock.next_file(self.machine.machine_path).exists())
-        self.assertModeRunning("attract")
-
-    def test_a_flipper_then_start_closes_this_game_for_the_original(self):
-        self.right()
-        self.assertEqual(1, self.said["at"])
-        self.press("s_start")
-        self.advance_time_and_run(2)
-        self.machine.stop.assert_called_once()
-        self.assertEqual("stock", self.stock.next_file(self.machine.machine_path).read_text())
-        self.assertEqual("stock", self.stock.last(self.machine.machine_path))
-
-    def test_left_alone_it_starts_the_game_played_last(self):
-        self.advance_time_and_run(62)
-        self.assertIsNone(self.said)
-        self.machine.stop.assert_not_called()
-
-    def test_a_flipper_starts_the_wait_again(self):
-        self.advance_time_and_run(40)
-        self.right()
-        self.left()
-        self.advance_time_and_run(40)
-        self.assertEqual("CHOOSE A GAME", self.said["title"])
-
-    def test_the_red_button_does_not_leave_it(self):
-        self.red()
-        self.assertEqual("CHOOSE A GAME", self.said["title"])
-
-
-class TestTheQuestionRemembers(ServiceCase):
-
-    def setUp(self):
-        from pincore import stock
-        self.stock = stock
-        os.environ["PINBALL_CHOOSE"] = "1"
-        self.addCleanup(os.environ.pop, "PINBALL_CHOOSE", None)
-        from pincore import service
-        for patcher in (patch.object(stock, "card", lambda *a, **k: Path(__file__)), patch.object(service, "CHOOSE_S", 60)):
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        with patch.object(stock, "last", lambda path: "stock"):
-            super().setUp()
-        self.machine.stop = MagicMock()
-        self.addCleanup(tidy, stock, self.machine.machine_path)
-
-    def test_the_original_is_first_when_it_was_played_last_and_starts_when_left_alone(self):
-        path = self.machine.machine_path
-        self.assertEqual(1, self.said["at"])
-        self.advance_time_and_run(62)
-        self.machine.stop.assert_called_once()
-        self.assertEqual("stock", self.stock.next_file(path).read_text())
-
-
-class TestNoQuestion(ServiceCase):
-
-    def test_none_without_the_makers_file_or_on_a_later_start(self):
-        self.assertIsNone(self.said)
-
-
 class TestWhatStartsWhat:
-    """tools/run.py: the first start asks, and a game that closes asking for the other one gets it."""
+    """tools/run.py: the question first, then whichever game the one that closed asked for."""
 
-    def run(self, tmp_path, argv, asks):
+    def run(self, tmp_path, argv, asks, card=True):
         import run
         plays = []
 
-        def play(game, out, rest, extra, which, ask=False):
-            plays.append((which, ask))
+        def play(game, out, rest, extra, which):
+            plays.append(which)
             if asks:
                 (out / "data").mkdir(exist_ok=True)
                 (out / "data" / "boot_next").write_text(asks.pop(0))
             return 0
-        with patch.object(run, "assemble", lambda game: tmp_path), patch.object(run, "play", play):
+        with patch.object(run, "assemble", lambda game: tmp_path), patch.object(run, "play", play), \
+                patch.object(stock_tool, "card", lambda game, out: Path(__file__) if card else None):
             run.main(["jetsons"] + argv)
         return plays
 
-    def test_the_first_start_is_the_new_game_and_asks(self, tmp_path):
-        assert self.run(tmp_path, [], []) == [("", True)]
+    def test_the_question_comes_first_then_the_game_it_was_answered_with(self, tmp_path):
+        assert self.run(tmp_path, [], ["stock"]) == ["boot", "stock"]
+        assert self.run(tmp_path, [], ["new"]) == ["boot", ""]
 
-    def test_the_original_chosen_there_starts_next_and_red_comes_back_without_asking(self, tmp_path):
-        assert self.run(tmp_path, [], ["stock", "new"]) == [("", True), ("stock", False), ("", False)]
+    def test_the_red_button_in_the_original_comes_back_without_the_question(self, tmp_path):
+        assert self.run(tmp_path, [], ["stock", "new"]) == ["boot", "stock", ""]
+
+    def test_no_question_while_the_makers_file_is_not_on_the_pc(self, tmp_path):
+        assert self.run(tmp_path, [], [], card=False) == [""]
 
     def test_straight_into_one_asks_nothing(self, tmp_path):
-        assert self.run(tmp_path, ["--stock"], []) == [("stock", False)]
-        assert self.run(tmp_path, ["--new"], []) == [("", False)]
+        assert self.run(tmp_path, ["--stock"], []) == ["stock"]
+        assert self.run(tmp_path, ["--new"], []) == [""]
 
     def test_a_request_left_over_from_last_time_is_forgotten(self, tmp_path):
         (tmp_path / "data").mkdir()
         (tmp_path / "data" / "boot_next").write_text("stock")
-        assert self.run(tmp_path, [], []) == [("", True)]
+        assert self.run(tmp_path, [], [], card=False) == [""]
+
+
+class TestTheQuestionAtPowerOn(MpfMachineTestCase):
+    """MPF under config/boot.yaml: no game, only the question and the buttons that answer it."""
+
+    last = ""
+
+    @staticmethod
+    def _load_mc_players(cls):
+        """MPF's own test base loads the old Kivy display's players here; we have none."""
+
+    def get_machine_path(self):
+        out = assemble("jetsons", ROOT / "build" / "test-jetsons")
+        stock_tool.write("jetsons", out)
+        return str(out)
+
+    def get_config_file(self):
+        return "boot.yaml"
+
+    def get_platform(self):
+        return "virtual"
+
+    def setUp(self):
+        from mpf.core import custom_code                # noqa: F401
+        sys.path.insert(0, self.get_machine_path())
+        self.addCleanup(sys.path.remove, self.get_machine_path())
+        from pincore import boot, stock, stock_host
+        self.stock, self.path = stock, self.get_machine_path()
+        self.tidy()
+        self.addCleanup(self.tidy)
+        stock.boot_file(self.path).write_text(self.last)
+        display = MagicMock()
+        for patcher in (patch.object(stock_host, "Display", display),):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        super().setUp()
+        self.boot = next(code for code in self.machine.custom_code if isinstance(code, boot.Boot))
+        self.told = display.call_args[0][2]             # what the display would call with a key
+        self.machine.stop = MagicMock()
+
+    def tidy(self):
+        self.stock.choose(self.path, "", now=False)
+        self.stock.next_file(self.path).unlink(missing_ok=True)
+
+    def asked(self):
+        path = self.stock.next_file(self.path)
+        return path.read_text() if path.exists() else None
+
+    def test_no_game_of_mpfs_own_starts(self):
+        self.assertIsNone(self.machine.game)
+        self.assertEqual((1848, 924), self.boot.frame().size)
+
+    def test_start_plays_the_new_game(self):
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1)
+        self.assertEqual("new", self.asked())
+        self.machine.stop.assert_called_once()
+
+    def test_a_flipper_then_start_plays_the_original(self):
+        before = self.boot.frame().tobytes()
+        self.hit_and_release_switch("s_flipper_right")
+        self.advance_time_and_run(0.1)
+        self.assertNotEqual(before, self.boot.frame().tobytes())
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1)
+        self.assertEqual("stock", self.asked())
+        self.assertEqual("stock", self.stock.last(self.path))
+
+    def test_left_alone_it_starts_the_game_played_last(self):
+        self.advance_time_and_run(8)
+        self.assertIsNone(self.asked())
+        self.advance_time_and_run(3)
+        self.assertEqual("new", self.asked())
+
+    def test_a_flipper_starts_the_wait_again(self):
+        self.advance_time_and_run(8)
+        self.hit_and_release_switch("s_flipper_left")
+        self.hit_and_release_switch("s_flipper_left")
+        self.advance_time_and_run(8)
+        self.assertIsNone(self.asked())
+
+    def test_a_key_on_a_desk_pc_is_its_button(self):
+        self.told(("key", "1", True))                   # Start, in gmc.cfg
+        self.advance_time_and_run(1)
+        self.assertEqual("new", self.asked())
+
+
+class TestTheQuestionRemembers(TestTheQuestionAtPowerOn):
+    last = "stock"
+
+    def test_left_alone_it_starts_the_game_played_last(self):
+        self.advance_time_and_run(11)
+        self.assertEqual("stock", self.asked())
+
+    test_start_plays_the_new_game = test_a_flipper_then_start_plays_the_original = None
+    test_a_key_on_a_desk_pc_is_its_button = test_a_flipper_starts_the_wait_again = test_no_game_of_mpfs_own_starts = None

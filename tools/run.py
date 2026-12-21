@@ -10,11 +10,11 @@
     python tools/run.py jetsons -- -v        anything after -- goes to mpf
 
 A machine with an original game (machines/<game>/stock.yaml), once that game's file is on the PC,
-first asks which one to play: the new game starts and shows the question (the flippers choose, Start
-plays, and after ten seconds it starts the one played last, which build/<game>/data/boot_game names).
-To change over, a game writes 'stock' or 'new' in build/<game>/data/boot_next and closes, and this
-starts the other one: the question does that, and so do the service menu's row in the new game and
-holding the red button in the original.
+starts neither game at first. It starts the question (core/pincore/boot.py): which game? The flippers
+choose, Start plays, and after ten seconds the one played last starts (build/<game>/data/boot_game
+names it). To change over, whatever is running writes 'stock' or 'new' in build/<game>/data/boot_next
+and closes, and this starts that game: the question does it, and so do the service menu's row in the
+new game and holding the red button in the original.
 
 With the display up, the keys in machines/<game>/gmc.cfg stand in for the
 switches. Esc closes the display, which ends the game.
@@ -83,27 +83,27 @@ def main(argv):
     if straight:
         choose(out, which)
     asked(out)                          # nothing left over from the last time
-    ask = not straight                  # the first start asks which game
+    import stock
+    which = which if straight or not stock.card(game, out) else "boot"      # the question first
     while True:
-        code = play(game, out, rest, extra, which, ask)
+        code = play(game, out, rest, extra, which)
         which = asked(out)
-        if which is None:               # nobody asked for the other game: this is the end
+        if which is None:               # nobody asked for another game: this is the end
             return code
-        ask = False
         out = assemble(game)
 
 
-def play(game, out, rest, extra, which, ask=False):
+def play(game, out, rest, extra, which):
+    """`which`: 'stock' the original game, 'boot' the question at power on, '' the new game."""
     import stock
-    os.environ["PINBALL_CHOOSE"] = "1" if ask and stock.has_stock(game) else "0"
-    original = which == "stock" and stock.has_stock(game)
+    original = which in ("stock", "boot") and stock.has_stock(game)
     cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t"]
     if "--real" not in rest:
         cmd.append("-X")            # smart virtual: coils move the balls
     display = None
     if original:
         stock.write(game, out)
-        cmd += ["-c", "stock", "-b"]        # its own config, and no MPF display: core/stockview shows it
+        cmd += ["-c", which, "-b"]          # its own config, and no MPF display: core/stockview shows it
         project = ROOT / "core" / "stockview"
     else:
         project = ROOT / "machines" / game

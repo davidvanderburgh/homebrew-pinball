@@ -12,7 +12,7 @@ keyboard on a desk PC are the same ones the new game uses.
     <machine>/data/boot_game       'stock' when the original game was the one played last
     <machine>/data/boot_next       'stock' or 'new': the game asked for just now (tools/run.py takes it)
 
-Switched on, the machine asks which game to play (the service menu's Chooser, in the new game): the
+Switched on, the machine asks which game to play before it starts either (pincore/boot.py): the
 flippers choose, Start plays, and left alone it starts the one played last.
 
 tools/run.py starts MPF with config/stock.yaml (tools/stock.py writes it: the same switches, coils
@@ -150,6 +150,36 @@ def places(spec):
     return out
 
 
+def picture(machine):
+    """Where the cabinet's cut-out is on the monitor: display.cfg, or the Screen size setting."""
+    fit = machine.variables.get_machine_var("screen_fit")
+    try:
+        x, y, w, h = (int(v) for v in str(fit).split(","))
+    except ValueError:
+        cfg = configparser.ConfigParser()
+        cfg.read(Path(machine.machine_path) / "display.cfg", encoding="utf-8")
+        x = cfg.getint("visible", "x", fallback=0)
+        y = cfg.getint("visible", "y", fallback=60)
+        w = cfg.getint("visible", "width", fallback=DESIGN[0])
+        h = w // 2
+    return {"x": x, "y": y, "w": w, "h": h}
+
+
+def keys(machine_path):
+    """The desk PC's keys, as the new game's display has them (gmc.cfg): {key: (switch, a ball lands there)}."""
+    cfg = configparser.ConfigParser(comment_prefixes=(";",), interpolation=None)
+    cfg.read(Path(machine_path) / "gmc.cfg", encoding="utf-8")
+    found = {}
+    for key, value in (cfg.items("keyboard") if cfg.has_section("keyboard") else ()):
+        try:
+            what = json.loads(value)
+        except ValueError:
+            continue
+        if what and what[0] == "switch":
+            found[key.upper()] = (what[1], len(what) > 2 and what[2] == "active")
+    return found
+
+
 class Coil:
     """One coil's pin, followed in the emulated board's milliseconds."""
 
@@ -230,7 +260,7 @@ class Stock(CustomCode):
         self.rgb = {}                               # cabinet colour light number -> [light, last colour]
         self.sticky = {}                            # coil number -> switches a kick lets go (desk PC only)
         self.owned = set()                          # our switches the emulator's stand-in balls answer for
-        self.keys = self._keys()
+        self.keys = keys(self.machine.machine_path)
         self.machine.events.add_handler("init_done", self._start)
         self.machine.events.add_handler("shutdown", self._stop)
 
@@ -265,7 +295,7 @@ class Stock(CustomCode):
         cabinet = sorted({number for spec in self.config.get("switches", {}).values()
                           for kind, number, _ in places(spec) if kind == "c"})
         data = Path(self.machine.machine_path) / "data" / "stock"
-        self.conn = self._launch(str(path), str(data), self.virtual, dict(pins), cabinet, self._picture(), self._level(),
+        self.conn = self._launch(str(path), str(data), self.virtual, dict(pins), cabinet, picture(self.machine), self._level(),
                                  int(os.environ.get("PINBALL_STOCK_PORT", stock_host.PORT)))
         self.machine.events.add_handler("machine_var_master_volume", self._volume)
         if self.config.get("leave"):
@@ -403,34 +433,6 @@ class Stock(CustomCode):
 
     def _volume(self, **kwargs):
         self._tell(("volume", self._level()))
-
-    def _picture(self):
-        """Where the cabinet's cut-out is on the monitor: display.cfg, or the Screen size setting."""
-        fit = self.machine.variables.get_machine_var("screen_fit")
-        try:
-            x, y, w, h = (int(v) for v in str(fit).split(","))
-        except ValueError:
-            cfg = configparser.ConfigParser()
-            cfg.read(Path(self.machine.machine_path) / "display.cfg", encoding="utf-8")
-            x = cfg.getint("visible", "x", fallback=0)
-            y = cfg.getint("visible", "y", fallback=60)
-            w = cfg.getint("visible", "width", fallback=DESIGN[0])
-            h = w // 2
-        return {"x": x, "y": y, "w": w, "h": h}
-
-    def _keys(self):
-        """The desk PC's keys, as the new game's display has them (gmc.cfg)."""
-        cfg = configparser.ConfigParser(comment_prefixes=(";",), interpolation=None)
-        cfg.read(Path(self.machine.machine_path) / "gmc.cfg", encoding="utf-8")
-        keys = {}
-        for key, value in (cfg.items("keyboard") if cfg.has_section("keyboard") else ()):
-            try:
-                what = json.loads(value)
-            except ValueError:
-                continue
-            if what and what[0] == "switch":
-                keys[key.upper()] = (what[1], len(what) > 2 and what[2] == "active")
-        return keys
 
     def _key(self, key, down):
         """A key on a desk PC: the switch it stands for, as the new game's display would send it."""

@@ -3,6 +3,7 @@
 These tests stand in for the emulator: none of them needs the maker's game file.
 """
 import importlib.util
+import os
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -341,6 +342,7 @@ class TestTheBridge(MpfMachineTestCase):
         self.advance_time_and_run(2.5)
         self.machine.stop.assert_called_once()
         self.assertEqual("", self.stock.boot_file(self.get_machine_path()).read_text())
+        self.assertEqual("new", self.stock.next_file(self.get_machine_path()).read_text())
 
     def test_everything_goes_off_when_the_emulator_stops(self):
         hold = self.machine.coils["c_flipper_left_hold"]
@@ -400,6 +402,7 @@ class TestTheMenuRow(ServiceCase):
             self.advance_time_and_run(2)
         self.machine.stop.assert_called_once()
         self.assertEqual("stock", stock.boot_file(self.machine.machine_path).read_text())
+        self.assertEqual("stock", stock.next_file(self.machine.machine_path).read_text())
         stock.choose(self.machine.machine_path, "")
 
     def test_red_at_the_question_changes_nothing(self):
@@ -412,3 +415,132 @@ class TestTheMenuRow(ServiceCase):
             self.advance_time_and_run(2)
         self.machine.stop.assert_not_called()
         self.assertEqual("", stock.boot_file(self.machine.machine_path).read_text())
+
+
+def tidy(stock, path):
+    """The test build is shared: leave it as a machine whose new game was played last."""
+    stock.choose(path, "", now=False)
+    stock.next_file(path).unlink(missing_ok=True)
+
+
+class TestTheQuestionAtPowerOn(ServiceCase):
+    """Switched on, a machine with its original game on the PC asks which game to play."""
+
+    def setUp(self):
+        from pincore import stock
+        self.stock = stock
+        os.environ["PINBALL_CHOOSE"] = "1"
+        self.addCleanup(os.environ.pop, "PINBALL_CHOOSE", None)
+        from pincore import service
+        for patcher in (patch.object(stock, "card", lambda *a, **k: Path(__file__)), patch.object(service, "CHOOSE_S", 60)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        with patch.object(stock, "last", lambda path: ""):
+            super().setUp()
+        self.machine.stop = MagicMock()
+        self.addCleanup(tidy, stock, self.machine.machine_path)
+
+    def test_it_asks_and_the_new_game_is_the_first_choice(self):
+        self.assertEqual("CHOOSE A GAME", self.said["title"])
+        self.assertEqual([["THE NEW GAME", ""], ["THE ORIGINAL GAME", ""]], self.said["rows"])
+        self.assertEqual(0, self.said["at"])
+        self.assertIn("STARTS BY ITSELF IN", self.said["help"])
+
+    def test_start_there_starts_no_game_under_the_question(self):
+        self.assertIsNone(self.machine.game)
+
+    def test_start_on_the_new_game_goes_on_to_it(self):
+        self.press("s_start")
+        self.advance_time_and_run(5)
+        self.assertIsNone(self.said)
+        self.machine.stop.assert_not_called()
+        self.assertFalse(self.stock.next_file(self.machine.machine_path).exists())
+        self.assertModeRunning("attract")
+
+    def test_a_flipper_then_start_closes_this_game_for_the_original(self):
+        self.right()
+        self.assertEqual(1, self.said["at"])
+        self.press("s_start")
+        self.advance_time_and_run(2)
+        self.machine.stop.assert_called_once()
+        self.assertEqual("stock", self.stock.next_file(self.machine.machine_path).read_text())
+        self.assertEqual("stock", self.stock.last(self.machine.machine_path))
+
+    def test_left_alone_it_starts_the_game_played_last(self):
+        self.advance_time_and_run(62)
+        self.assertIsNone(self.said)
+        self.machine.stop.assert_not_called()
+
+    def test_a_flipper_starts_the_wait_again(self):
+        self.advance_time_and_run(40)
+        self.right()
+        self.left()
+        self.advance_time_and_run(40)
+        self.assertEqual("CHOOSE A GAME", self.said["title"])
+
+    def test_the_red_button_does_not_leave_it(self):
+        self.red()
+        self.assertEqual("CHOOSE A GAME", self.said["title"])
+
+
+class TestTheQuestionRemembers(ServiceCase):
+
+    def setUp(self):
+        from pincore import stock
+        self.stock = stock
+        os.environ["PINBALL_CHOOSE"] = "1"
+        self.addCleanup(os.environ.pop, "PINBALL_CHOOSE", None)
+        from pincore import service
+        for patcher in (patch.object(stock, "card", lambda *a, **k: Path(__file__)), patch.object(service, "CHOOSE_S", 60)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        with patch.object(stock, "last", lambda path: "stock"):
+            super().setUp()
+        self.machine.stop = MagicMock()
+        self.addCleanup(tidy, stock, self.machine.machine_path)
+
+    def test_the_original_is_first_when_it_was_played_last_and_starts_when_left_alone(self):
+        path = self.machine.machine_path
+        self.assertEqual(1, self.said["at"])
+        self.advance_time_and_run(62)
+        self.machine.stop.assert_called_once()
+        self.assertEqual("stock", self.stock.next_file(path).read_text())
+
+
+class TestNoQuestion(ServiceCase):
+
+    def test_none_without_the_makers_file_or_on_a_later_start(self):
+        self.assertIsNone(self.said)
+
+
+class TestWhatStartsWhat:
+    """tools/run.py: the first start asks, and a game that closes asking for the other one gets it."""
+
+    def run(self, tmp_path, argv, asks):
+        import run
+        plays = []
+
+        def play(game, out, rest, extra, which, ask=False):
+            plays.append((which, ask))
+            if asks:
+                (out / "data").mkdir(exist_ok=True)
+                (out / "data" / "boot_next").write_text(asks.pop(0))
+            return 0
+        with patch.object(run, "assemble", lambda game: tmp_path), patch.object(run, "play", play):
+            run.main(["jetsons"] + argv)
+        return plays
+
+    def test_the_first_start_is_the_new_game_and_asks(self, tmp_path):
+        assert self.run(tmp_path, [], []) == [("", True)]
+
+    def test_the_original_chosen_there_starts_next_and_red_comes_back_without_asking(self, tmp_path):
+        assert self.run(tmp_path, [], ["stock", "new"]) == [("", True), ("stock", False), ("", False)]
+
+    def test_straight_into_one_asks_nothing(self, tmp_path):
+        assert self.run(tmp_path, ["--stock"], []) == [("stock", False)]
+        assert self.run(tmp_path, ["--new"], []) == [("", False)]
+
+    def test_a_request_left_over_from_last_time_is_forgotten(self, tmp_path):
+        (tmp_path / "data").mkdir()
+        (tmp_path / "data" / "boot_next").write_text("stock")
+        assert self.run(tmp_path, [], []) == [("", True)]

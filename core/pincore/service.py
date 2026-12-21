@@ -35,10 +35,14 @@ THE SCREENS
     Tests           switches (live), coils (one pulse at a time), lights (one or all, four colours)
     Network         this PC's address, and joining a Wi-Fi network (pincore.system)
     The original game   on a converted machine: closes this game and starts the one it shipped with
+
+Switched on, such a machine first asks which game to play (Chooser, below): tools/run.py sets
+PINBALL_CHOOSE=1 for the first start, so a restart from the menu or a check never asks.
     System          the version, update and restart, restart or shut down the PC; started from a USB
                     stick, also copying the game onto the PC's own drive
 """
 import json
+import os
 
 from mpf.core.custom_code import CustomCode
 from mpf.core.utility_functions import Util
@@ -51,6 +55,7 @@ MOVE = "FLIPPERS MOVE  -  GREEN SELECTS  -  RED GOES BACK"
 CHARS = ("abcdefghijklmnopqrstuvwxyz" "ABCDEFGHIJKLMNOPQRSTUVWXYZ" "0123456789" " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 COLOURS = (("WHITE", "ffffff"), ("RED", "ff0000"), ("GREEN", "00ff00"), ("BLUE", "0000ff"))
 FIRST, AGAIN = 420, 90          # ms a flipper is held before it repeats, and between repeats
+CHOOSE_S = 10                   # seconds the power-on question waits before it starts the game played last
 HOME = 2000                     # ms after the menu is left before, with no boards, the balls are put home
 ONLY_MACHINE = "ONLY ON THE MACHINE'S OWN PC"
 SOUND_NAMES = {"auto": "AUTOMATIC", "hdmi": "HDMI", "jack": "THE PC'S JACK"}
@@ -581,6 +586,59 @@ class System(Items):
                            lambda: self._leave("SHUTTING DOWN...", lambda: system.power("off"))))]
 
 
+def start_original(menu):
+    """Close this game for the original one: whatever started this one starts it (pincore/stock.py)."""
+    menu.push(Message(menu, "THE ORIGINAL GAME", "CLOSING THIS GAME TO START IT...", busy=True))
+    stock.choose(menu.machine.machine_path, "stock")
+    menu.machine.delay.add(ms=1500, callback=menu.machine.stop, name="pincore_service_leave")
+
+
+class Chooser(Screen):
+    """Asked once when the machine is switched on: the new game or the one it shipped with. Left
+    alone, it starts the one played last."""
+
+    title = "CHOOSE A GAME"
+
+    def __init__(self, menu):
+        super().__init__(menu)
+        self.at = 1 if stock.last(self.machine.machine_path) == "stock" else 0
+        self.left = CHOOSE_S
+
+    @property
+    def help(self):
+        return "FLIPPERS CHOOSE  -  START PLAYS  -  STARTS BY ITSELF IN %d" % self.left
+
+    def rows(self):
+        return [["THE NEW GAME", ""], ["THE ORIGINAL GAME", ""]]
+
+    def opened(self):
+        self.machine.delay.reset(name="pincore_choose", ms=1000, callback=self._second)
+
+    def closed(self):
+        self.machine.delay.remove("pincore_choose")
+
+    def _second(self):
+        self.left -= 1
+        if self.left <= 0:
+            return self.enter()
+        self.menu.show()
+        self.opened()
+
+    def key(self, key):
+        if key in ("left", "right"):
+            self.at = 1 - self.at
+            self.left = CHOOSE_S
+        elif key in ("enter", "start"):
+            self.enter()
+
+    def enter(self):
+        self.machine.delay.remove("pincore_choose")
+        if self.at:
+            return start_original(self.menu)
+        stock.choose(self.machine.machine_path, "", now=False)
+        self.menu.close()
+
+
 class Main(Items):
     title = "SERVICE MENU"
     help = "FLIPPERS MOVE  -  GREEN SELECTS  -  RED LEAVES THE MENU"
@@ -604,14 +662,10 @@ class Main(Items):
         if not stock.card(path):
             return [("THE ORIGINAL GAME", "NOT ON THIS PC", self._fetch)]
 
-        def go():
-            menu.push(Message(menu, "THE ORIGINAL GAME", "CLOSING THIS GAME TO START IT...", busy=True))
-            stock.choose(path, "stock")
-            self.machine.delay.add(ms=1500, callback=self.machine.stop, name="pincore_service_leave")
         return [("THE ORIGINAL GAME", "", lambda: menu.push(Confirm(
             menu, "THE ORIGINAL GAME",
-            "THIS GAME CLOSES AND THE ORIGINAL ONE STARTS, NOW AND EVERY TIME THE MACHINE IS SWITCHED ON. "
-            "TO COME BACK, HOLD THE RED BUTTON FOR THREE SECONDS.", go)))]
+            "THIS GAME CLOSES AND THE ORIGINAL ONE STARTS. TO COME BACK, HOLD THE RED BUTTON FOR THREE SECONDS, "
+            "OR SWITCH THE MACHINE OFF AND ON AND CHOOSE.", lambda: start_original(menu))))]
 
     def _fetch(self):
         """The maker's game file is not here: offer to download it from the maker."""
@@ -652,6 +706,7 @@ class Service(CustomCode):
         self.closing = False
         self.shown = False
         self.door = False
+        self.choosing = os.environ.get("PINBALL_CHOOSE") == "1"     # the first start after power on
         events = self.machine.events
         events.add_handler("sw_service_enter_active", lambda **kwargs: self.pressed("enter"))
         events.add_handler("sw_service_esc_active", lambda **kwargs: self.pressed("back"))
@@ -708,8 +763,20 @@ class Service(CustomCode):
         self.show()
         self.machine.clock.loop.create_task(self.machine.service.stop_service())     # resets: attract starts again
 
+    def choose(self):
+        """Power on, on a machine that can also play its original game: ask which."""
+        path = self.machine.machine_path
+        if self.open or self.closing or self.machine.game is not None or not stock.settings(path) or not stock.card(path):
+            return
+        self.machine.service.start_service()        # no game starts and no mode answers the buttons meanwhile
+        self.machine.events.post("music_stop")
+        self.push(Chooser(self))
+
     def _reset_done(self, **kwargs):
         self.closing = False
+        if self.choosing:
+            self.choosing = False
+            self.machine.delay.add(ms=500, callback=self.choose, name="pincore_choose_open")   # once attract is up
         self.door = any(self.machine.switch_controller.is_active(s) for s in self.machine.switches.items_tagged("service_door_open"))
         self.show()
         if self.machine.options.get("force_platform") in ("virtual", "smart_virtual"):

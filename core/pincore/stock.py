@@ -9,7 +9,11 @@ keyboard on a desk PC are the same ones the new game uses.
     machines/<game>/stock.yaml     which of our parts stands where on the old board
     media/stock/<card>             the maker's update file (not in this repo)
     <machine>/data/stock/          the update unpacked, and the old board's memory
-    <machine>/data/boot_game       'stock' while the original game is the one that starts
+    <machine>/data/boot_game       'stock' when the original game was the one played last
+    <machine>/data/boot_next       'stock' or 'new': the game asked for just now (tools/run.py takes it)
+
+Switched on, the machine asks which game to play (the service menu's Chooser, in the new game): the
+flippers choose, Start plays, and left alone it starts the one played last.
 
 tools/run.py starts MPF with config/stock.yaml (tools/stock.py writes it: the same switches, coils
 and lights, and none of the new game's rules) and the small display in core/stockview. The emulator
@@ -52,11 +56,26 @@ def boot_file(machine_path):
     return Path(machine_path) / "data" / "boot_game"
 
 
-def choose(machine_path, game):
-    """Which game starts next: 'stock', or '' for the new one."""
+def next_file(machine_path):
+    return Path(machine_path) / "data" / "boot_next"
+
+
+def last(machine_path):
+    """The game played last: 'stock', or '' for the new one."""
+    try:
+        return boot_file(machine_path).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def choose(machine_path, game, now=True):
+    """Remember `game` ('stock', or '' for the new one) as the one played last. `now`: it is not the
+    one running, so whatever started this one (tools/run.py) is asked to start it once this closes."""
     path = boot_file(machine_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(game, encoding="utf-8")
+    if now:
+        next_file(machine_path).write_text(game or "new", encoding="utf-8")
 
 
 def settings(machine_path):
@@ -312,7 +331,7 @@ class Stock(CustomCode):
         self.machine.stop("the original game stopped")
 
     def leave(self, **kwargs):
-        """Back to the new game: tools/run.py starts whatever data/boot_game names."""
+        """Back to the new game: tools/run.py starts it once this one has closed."""
         choose(self.machine.machine_path, "")
         self._all_off()
         self.machine.stop("the new game was asked for")

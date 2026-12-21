@@ -5,14 +5,16 @@
     python tools/run.py jetsons --real       the FAST boards, not virtual hardware
     python tools/run.py jetsons --headless   the display without a window (for checks)
     python tools/run.py jetsons --fullscreen the display over the whole screen (the machine's own PC)
-    python tools/run.py jetsons --stock      the machine's original game (tools/stock.py), from now on
-    python tools/run.py jetsons --new        the new game, from now on
+    python tools/run.py jetsons --stock      straight into the machine's original game (tools/stock.py)
+    python tools/run.py jetsons --new        straight into the new game
     python tools/run.py jetsons -- -v        anything after -- goes to mpf
 
-A machine with an original game (machines/<game>/stock.yaml) starts whichever one
-build/<game>/data/boot_game names. The service menu of the new game writes 'stock' there and closes
-the game; holding the red button in the original writes '' and closes it. Either way this starts the
-other one.
+A machine with an original game (machines/<game>/stock.yaml), once that game's file is on the PC,
+first asks which one to play: the new game starts and shows the question (the flippers choose, Start
+plays, and after ten seconds it starts the one played last, which build/<game>/data/boot_game names).
+To change over, a game writes 'stock' or 'new' in build/<game>/data/boot_next and closes, and this
+starts the other one: the question does that, and so do the service menu's row in the new game and
+holding the red button in the original.
 
 With the display up, the keys in machines/<game>/gmc.cfg stand in for the
 switches. Esc closes the display, which ends the game.
@@ -50,15 +52,19 @@ def bring_in(project):
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def chosen(out):
-    """'stock' when the original game is the one to start, else ''."""
+def asked(out):
+    """The game the one that just closed asked for, 'stock' or '' (the new one); None when it asked for none."""
+    path = out / "data" / "boot_next"
     try:
-        return (out / "data" / "boot_game").read_text(encoding="utf-8").strip()
+        which = path.read_text(encoding="utf-8").strip()
+        path.unlink()
     except OSError:
-        return ""
+        return None
+    return "stock" if which == "stock" else ""
 
 
 def choose(out, which):
+    """Remember `which` as the game played last: the one the question starts when left alone."""
     (out / "data").mkdir(parents=True, exist_ok=True)
     (out / "data" / "boot_game").write_text(which, encoding="utf-8")
 
@@ -72,18 +78,24 @@ def main(argv):
         extra = rest[rest.index("--") + 1:]
         rest = rest[:rest.index("--")]
     out = assemble(game)
-    if "--stock" in rest or "--new" in rest:
-        choose(out, "stock" if "--stock" in rest else "")
+    straight = "--stock" in rest or "--new" in rest
+    which = "stock" if "--stock" in rest else ""
+    if straight:
+        choose(out, which)
+    asked(out)                          # nothing left over from the last time
+    ask = not straight                  # the first start asks which game
     while True:
-        which = chosen(out)
-        code = play(game, out, rest, extra, which)
-        if chosen(out) == which:        # nobody asked for the other game: this is the end
+        code = play(game, out, rest, extra, which, ask)
+        which = asked(out)
+        if which is None:               # nobody asked for the other game: this is the end
             return code
+        ask = False
         out = assemble(game)
 
 
-def play(game, out, rest, extra, which):
+def play(game, out, rest, extra, which, ask=False):
     import stock
+    os.environ["PINBALL_CHOOSE"] = "1" if ask and stock.has_stock(game) else "0"
     original = which == "stock" and stock.has_stock(game)
     cmd = [sys.executable, "-m", "mpf", "game", str(out), "-t"]
     if "--real" not in rest:

@@ -207,12 +207,12 @@ groups:
         state: done
         what: Run the original Spooky game on the new boards, chosen from the service menu
         why: The machine should still be able to play what it shipped with.
-        answer: Built on 21 December. Spooky's own game program runs unchanged in an emulator of its board, and a bridge carries its switches, coils and lamps to our boards through the same wiring. The service menu has a row, The original game, that closes the new game and starts it. It then starts at every power on. Holding the red button for three seconds goes back. Checked on a desk PC only, with a keyboard. That covered coin, start, ball served and launched, flippers, slingshot, pop bumper, scoop kick, shaker, picture and sound.
+        answer: Built on 21 December. Spooky's own game program runs unchanged in an emulator of its board, and a bridge carries its switches, coils and lamps to our boards through the same wiring. Switched on, the machine asks which game to play. The flippers choose, Start plays, and after ten seconds it starts the one played last. The service menu also has a row, The original game, that closes the new game and starts it. Holding the red button for three seconds goes back. Checked on a desk PC only, with a keyboard. That covered coin, start, ball served and launched, flippers, slingshot, pop bumper, scoop kick, shaker, picture and sound.
       - who: Ben
         state: open
         what: Download Spooky's update file on the mini PC
         why: The original game runs from Spooky's own Jetsons_Code.zip (335 MB), which is Spooky's and is not in our files.
-        next: With the PC on the internet, open the service menu, choose The original game (it says Not on this PC) and say yes to the download from Spooky. It takes a few minutes. Then choose the row again to start the game.
+        next: With the PC on the internet, open the service menu, choose The original game (it says Not on this PC) and say yes to the download from Spooky. It takes a few minutes. Then choose the row again to start the game. From then on the machine asks which game to play each time it is switched on.
       - who: David
         state: done
         what: The original game's screen drawn as the old board drew it

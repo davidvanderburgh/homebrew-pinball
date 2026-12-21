@@ -8,7 +8,7 @@
 #   next    what to do about it
 #   answer  what was found or decided (for done items)
 
-updated: 2026-12-18
+updated: 2026-12-21
 
 groups:
   - title: Parts still to buy
@@ -201,10 +201,35 @@ groups:
         why: The Supers (40 spinner turns, 30 pop bumper hits, 8 combos), the combo clock of 5 seconds, the double rip, the GEORGE multiplier and the three scoop locks were all set without a real machine.
         next: Play the dev mode and say what feels too easy or too hard.
 
-  - title: Backlog, for later
+  - title: The original 2017 game
     items:
+      - who: David
+        state: done
+        what: Run the original Spooky game on the new boards, chosen from the service menu
+        why: The machine should still be able to play what it shipped with.
+        answer: Built on 21 December. Spooky's own game program runs unchanged in an emulator of its board, and a bridge carries its switches, coils and lamps to our boards through the same wiring. The service menu has a row, The original game, that closes the new game and starts it. It then starts at every power on. Holding the red button for three seconds goes back. Checked on a desk PC only, with a keyboard. That covered coin, start, ball served and launched, flippers, slingshot, pop bumper, scoop kick, shaker, picture and sound.
       - who: Both
         state: open
-        what: A way to play the original Spooky game
-        why: David asked about choosing between the new game and the stock code at start. The stock code is firmware for Spooky's own board, not PC software, so the mini PC and the FAST boards cannot run it.
-        next: Nothing for now. If it is wanted later, the practical route is a classic choice at game start, written on our own engine with the stock music and sounds and simpler rules. Running the real stock code would mean emulating Spooky's board, which is months of work.
+        what: Get Spooky's update file onto the mini PC
+        why: The original game runs from Spooky's own Jetsons_Code.zip (351 MB), which is Spooky's and is not in our files. Until it is on the PC the menu row says Not on this PC.
+        next: Decide how it gets there. The simplest is for the game to download it from Spooky's support page the first time the row is chosen.
+      - who: David
+        state: waiting
+        what: The original game's screen is not complete
+        why: The emulator stands in for the chip that drew the picture. Videos show, but scores, some text and the small animations over them are missing or roughly placed.
+        next: David is finishing the emulator's picture. Nothing to do at the machine.
+      - who: David
+        state: open
+        what: General lighting, flashers, cabinet lights and the Orbitty topper in the original game
+        why: The emulator does not yet say what the original program does with these. For now the general lighting and the start button are lit the whole time and the rest stay off.
+        next: Read those outputs from the emulator, then drive ours from them. The topper needs a servo output, which Ben's bundle does not have.
+      - who: Ben
+        state: open
+        what: Is the mini PC fast enough for the original game
+        why: The emulator needs most of one processor core. David's desk PC runs it at full speed with room to spare, and the mini PC is slower.
+        next: Once the file is on the PC, start the original game and send David state/game.log. It says after 30 seconds how fast the game is running.
+      - who: Both
+        state: open
+        what: First games of the original with the FAST boards connected
+        why: Every flip goes from the button through the emulator to the coil, about 15 thousandths of a second on a desk PC. Flipper feel, coil strength and the flipper end-of-stroke switches can only be judged on the machine.
+        next: After the new game has had its first start on the boards, play the original and say how the flippers, slingshots and pop bumpers feel.

@@ -34,6 +34,7 @@ THE SCREENS
     Audits          MPF's auditor: games and balls, switches, shots, scores
     Tests           switches (live), coils (one pulse at a time), lights (one or all, four colours)
     Network         this PC's address, and joining a Wi-Fi network (pincore.system)
+    The original game   on a converted machine: closes this game and starts the one it shipped with
     System          the version, update and restart, restart or shut down the PC; started from a USB
                     stick, also copying the game onto the PC's own drive
 """
@@ -42,7 +43,7 @@ import json
 from mpf.core.custom_code import CustomCode
 from mpf.core.utility_functions import Util
 
-from pincore import system
+from pincore import stock, system
 
 VAR = "pincore_service"
 KEY = "pincore_service"
@@ -592,8 +593,26 @@ class Main(Items):
                 ("AUDITS", "", lambda: menu.push(Audits(menu))),
                 ("TESTS", "", lambda: menu.push(Tests(menu))),
                 ("NETWORK", "", lambda: menu.push(Network(menu))),
-                ("SYSTEM", "", lambda: menu.push(System(menu))),
+                ("SYSTEM", "", lambda: menu.push(System(menu)))] + self.original() + [
                 ("LEAVE THE MENU", "", menu.close)]
+
+    def original(self):
+        """A machine converted from another maker's board can play the game it shipped with (pincore/stock.py)."""
+        menu, path = self.menu, self.machine.machine_path
+        if not stock.settings(path):
+            return []
+        if not stock.card(path):
+            return [("THE ORIGINAL GAME", "NOT ON THIS PC", lambda: menu.push(Message(
+                menu, "THE ORIGINAL GAME", "ITS MAKER'S GAME FILE IS NOT ON THIS PC YET.")))]
+
+        def go():
+            menu.push(Message(menu, "THE ORIGINAL GAME", "CLOSING THIS GAME TO START IT...", busy=True))
+            stock.choose(path, "stock")
+            self.machine.delay.add(ms=1500, callback=self.machine.stop, name="pincore_service_leave")
+        return [("THE ORIGINAL GAME", "", lambda: menu.push(Confirm(
+            menu, "THE ORIGINAL GAME",
+            "THIS GAME CLOSES AND THE ORIGINAL ONE STARTS, NOW AND EVERY TIME THE MACHINE IS SWITCHED ON. "
+            "TO COME BACK, HOLD THE RED BUTTON FOR THREE SECONDS.", go)))]
 
 
 class Service(CustomCode):

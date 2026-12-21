@@ -1,0 +1,129 @@
+# The original 2017 game on this machine's boards (core/pincore/stock.py).
+#
+# Spooky's own game program runs unchanged in an emulator of its board, and this file says which of
+# our parts stands where on that board. The numbers are Spooky's, from its switch, lamp and wiring
+# charts (docs/research/jetsons_machine.md), the same ones noted beside each part in
+# config/devices.yaml.
+#
+# Spooky's update file is not part of this repo. The game looks for it in media/stock/.
+
+program: JET                    # the game program's name starts with this
+card: Jetsons_Code.zip          # Spooky's update, as downloaded
+
+# Where the original game reads each switch: c = cabinet input 0-15, m = playfield matrix 0-63.
+# A ! in front means the other way round: closed there while ours is open.
+switches:
+  s_start: c12
+  s_launch: c2
+  s_flipper_left: c4
+  s_flipper_right: c3
+  s_tilt: c8
+  s_coin: c7
+  s_door_open: "!c1"            # the original game's door switch is closed while the door is shut
+  s_service_red: c5             # its Menu button
+  s_service_green: c6           # its Enter button
+  s_trough_1: c10
+  s_trough_2: m34
+  s_trough_3: m35
+  s_trough_jam: c11
+  s_shooter_lane: m32
+  s_flipper_left_eos: m13
+  s_flipper_right_eos: m36
+  s_outlane_left: m12
+  s_inlane_left: m11
+  s_sling_left: m10
+  s_sling_right: m27
+  s_inlane_right: m28
+  s_outlane_right: m29
+  s_extra_ball: m9
+  s_scoop: [c14, m8]
+  s_captive_ball: m1
+  s_orbit_left: m37
+  s_elroy_loop: m5
+  s_saucer: m6
+  s_orbit_right: m0
+  s_target_g1: m16
+  s_target_e1: m17
+  s_target_o: m18
+  s_target_r: m24
+  s_target_g2: m25
+  s_target_e2: m26
+  s_lane_left: m4
+  s_lane_middle: m3
+  s_lane_right: m2
+  s_pop_left: m20
+  s_pop_right: m21
+  s_pop_lower: m19
+
+# Hold this button for three seconds to go back to the new game.
+leave: s_service_red
+
+# The original game's coil numbers, 0-23.
+coils:
+  c_knocker: 0
+  c_shaker: 1
+  c_flipper_right_hold: 2
+  c_flipper_right_main: 3
+  c_trough_load: 4
+  c_plunger: 5
+  c_flipper_left_main: 6
+  c_flipper_left_hold: 7
+  c_scoop: 8
+  c_sling_left: 9
+  c_sling_right: 10
+  c_up_post: 16
+  c_pop_lower: 17
+  c_pop_left: 18
+  c_saucer: 19
+  c_pop_right: 20
+
+# Coils the original game keeps on for as long as it wants them: on the moment it says so.
+hold: [c_flipper_left_hold, c_flipper_right_hold, c_up_post]
+# Coils it runs at part power by switching them on and off quickly.
+pwm: [c_shaker]
+
+# The original game's lamp numbers, 0-63 (column x 8 + row).
+lights:
+  l_george: 16
+  l_jane: 15
+  l_judy: 7
+  l_elroy: 14
+  l_astro: 6
+  l_rosie: 5
+  l_orbitty: 13
+  l_jane_j: 0
+  l_jane_a: 1
+  l_jane_n: 9
+  l_jane_e: 8
+  l_target_g1: 30
+  l_target_e1: 31
+  l_target_o: 32
+  l_target_r: 12
+  l_target_g2: 11
+  l_target_e2: 10
+  l_scoop_arrow: 3
+  l_scoop_s: 4
+  l_orbit_left_arrow: 25
+  l_astro_j: 24
+  l_ramp_arrow: 27
+  l_judy_j: 26
+  l_elroy_arrow: 29
+  l_elroy_j: 28
+  l_jackpot: 33
+  l_saucer_arrow: 35
+  l_saucer_c: 34
+  l_orbit_right_arrow: 37
+  l_orbitty_j: 36
+  l_extra_ball: 2
+  l_jet_again: 20
+  l_jet_screamer: 17
+  l_orbit_city_mb: 18
+  l_spacely_cogswell_mb: 19
+
+# Lit the whole time: the emulator does not yet say what the original game does with these.
+lit: [l_gi_left, l_gi_right, l_start_button]
+
+# On a desk PC with no boards, a ball that lands here stays until this coil kicks it out.
+kicks:
+  s_scoop: c_scoop
+  s_saucer: c_saucer

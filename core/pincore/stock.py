@@ -1,0 +1,370 @@
+"""The machine's original game, run from its maker's own program on this machine's boards.
+
+A game that was converted from another maker's board can still play what it shipped with: the
+original game program runs unchanged in an emulator of that board (core/pinheck_emu, Spooky's
+pinHeck), and this stands between the two. A switch MPF hears is closed on the emulated board; a coil
+or lamp the program drives there is driven here through MPF. So the wiring, the boards and the
+keyboard on a desk PC are the same ones the new game uses.
+
+    machines/<game>/stock.yaml     which of our parts stands where on the old board
+    media/stock/<card>             the maker's update file (not in this repo)
+    <machine>/data/stock/          the update unpacked, and the old board's memory
+    <machine>/data/boot_game       'stock' while the original game is the one that starts
+
+tools/run.py starts MPF with config/stock.yaml (tools/stock.py writes it: the same switches, coils
+and lights, and none of the new game's rules) and the small display in core/stockview. The emulator
+runs in a process of its own (pincore/stock_host.py), which also sends that display its picture and
+sound; this talks to it over a pipe.
+
+Coils. The program switches a pin on and off, and the emulator runs in bursts, so a pin's times are
+read in the emulated board's own milliseconds, not ours:
+
+    a coil named under hold     on when its pin rises, off when it falls
+    a coil named under pwm      held at the share of the time its pin is on
+    any other                   pulsed for as long as the pin was on. The first few times that is
+                                known only when the pin falls; after that the usual length is
+                                fired the moment the pin rises
+    one of those left on        held (a post, a diverter) until its pin falls
+
+If the emulator stops, every coil is switched off.
+"""
+import collections
+import configparser
+import json
+import multiprocessing
+import os
+import statistics
+from pathlib import Path
+
+from mpf.core.custom_code import CustomCode
+from mpf.core.rgb_color import RGBColor
+
+LONG_MS = 60                # a pulse coil still on after this is being held
+MOST_MS = 200               # the longest single pulse sent
+KNOWN = 3                   # pulses seen before a coil's usual length is trusted
+PWM_GAP_MS = 40             # a pwm coil with no pulse for this long is off
+LEAVE_MS = 3000
+TICK = 0.001                # how often the pipe from the emulator is read, in seconds
+DESIGN = (1920, 1080)
+
+
+def boot_file(machine_path):
+    return Path(machine_path) / "data" / "boot_game"
+
+
+def choose(machine_path, game):
+    """Which game starts next: 'stock', or '' for the new one."""
+    path = boot_file(machine_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(game, encoding="utf-8")
+
+
+def settings(machine_path):
+    """stock.yaml as a dict, or None for a game with no original to run."""
+    path = Path(machine_path) / "stock.yaml"
+    if not path.is_file():
+        return None
+    from ruamel.yaml import YAML
+    return YAML(typ="safe").load(path.read_text(encoding="utf-8"))
+
+
+def card(machine_path, config=None):
+    """The maker's update file, or None when it is not on this PC."""
+    config = config or settings(machine_path)
+    if not config:
+        return None
+    named = os.environ.get("PINBALL_STOCK_CARD")
+    places = [Path(named)] if named else []
+    places.append(Path(machine_path).resolve().parent.parent / "media" / "stock" / config["card"])
+    places.append(Path(machine_path) / "data" / "stock" / config["card"])
+    return next((p for p in places if p.is_file()), None)
+
+
+def places(spec):
+    """'c12', '!m3' or a list of them -> [(kind, number, other way round)]."""
+    out = []
+    for one in spec if isinstance(spec, list) else [spec]:
+        one = str(one)
+        flip = one.startswith("!")
+        one = one.lstrip("!")
+        out.append((one[0], int(one[1:]), flip))
+    return out
+
+
+class Coil:
+    """One coil's pin, followed in the emulated board's milliseconds."""
+
+    def __init__(self, driver, kind):
+        self.driver = driver
+        self.kind = kind                # 'hold', 'pwm' or 'pulse'
+        self.since = None               # when the pin rose
+        self.lengths = collections.deque(maxlen=5)
+        self.fired = False              # pulsed at the rise, from its usual length
+        self.held = False
+        self.last_rise = None
+        self.power = 0.0
+
+    def usual(self):
+        return int(statistics.median(self.lengths)) if len(self.lengths) >= KNOWN else None
+
+    def rise(self, now):
+        if self.kind == "hold":
+            self._hold()
+        elif self.kind == "pwm":
+            if self.last_rise is not None and self.lengths and now > self.last_rise:
+                power = max(0.05, min(1.0, self.lengths[-1] / (now - self.last_rise)))
+                if not self.held or abs(power - self.power) > 0.1:
+                    self.power = power
+                    self._hold(power)
+            self.last_rise = now
+        else:
+            usual = self.usual()
+            self.fired = usual is not None
+            if usual:
+                self.driver.pulse(pulse_ms=usual)
+        self.since = now
+
+    def fall(self, now):
+        if self.since is None:
+            return
+        length = max(1, now - self.since)
+        self.since = None
+        if self.kind == "pwm":
+            self.lengths.append(length)
+        elif self.held:
+            self.off()
+        elif self.kind == "pulse":
+            if not self.fired:
+                self.driver.pulse(pulse_ms=min(length, MOST_MS))
+            if length < LONG_MS:
+                self.lengths.append(length)
+
+    def tick(self, now):
+        if self.kind == "pwm":
+            if self.held and self.last_rise is not None and now - self.last_rise > PWM_GAP_MS:
+                self.off()
+                self.last_rise = None
+        elif self.kind == "pulse" and self.since is not None and not self.held and now - self.since > LONG_MS:
+            self._hold()
+
+    def _hold(self, power=1.0):
+        self.held = True
+        self.driver.enable(pulse_ms=1, hold_power=power)
+
+    def off(self):
+        if self.held:
+            self.held = False
+            self.driver.disable()
+
+
+class Stock(CustomCode):
+    def on_load(self):
+        self.host = self.conn = None
+        self.dead = False
+        self.now = 0                                # the emulated board's clock, in ms
+        self.config = settings(self.machine.machine_path) or {}
+        self.virtual = self.machine.options.get("force_platform") in ("virtual", "smart_virtual")
+        self.coils = {}                             # coil number -> Coil
+        self.lamps = {}                             # lamp number -> [light, last level]
+        self.sticky = {}                            # coil number -> switches a kick lets go (desk PC only)
+        self.owned = set()                          # our switches the emulator's stand-in balls answer for
+        self.keys = self._keys()
+        self.machine.events.add_handler("init_done", self._start)
+        self.machine.events.add_handler("shutdown", self._stop)
+
+    # ---- starting and stopping ---------------------------------------------------------------
+    def _start(self, **kwargs):
+        path = card(self.machine.machine_path, self.config)
+        if not path:
+            self.warning_log("The original game's file (%s) is not on this PC: back to the new game.",
+                             self.config.get("card"))
+            return self.leave()
+        from pinheck_emu.games import PINS
+        from pincore import stock_host
+        pins = collections.defaultdict(list)
+        for name, number in self.config.get("coils", {}).items():
+            kind = "hold" if name in self.config.get("hold", ()) else \
+                "pwm" if name in self.config.get("pwm", ()) else "pulse"
+            self.coils[number] = Coil(self.machine.coils[name], kind)
+            port, bit = PINS[number]
+            pins[port].append((1 << bit, number))
+        for switch, coil in self.config.get("kicks", {}).items():
+            self.sticky.setdefault(self.config["coils"][coil], []).append(switch)
+        for name, number in self.config.get("lights", {}).items():
+            self.lamps[number] = [self.machine.lights[name], -1.0]
+        for name in self.config.get("lit", ()):
+            self.machine.lights[name].color(RGBColor("white"), key="stock")
+        cabinet = sorted({number for spec in self.config.get("switches", {}).values()
+                          for kind, number, _ in places(spec) if kind == "c"})
+        data = Path(self.machine.machine_path) / "data" / "stock"
+        self.conn = self._launch(str(path), str(data), self.virtual, dict(pins), cabinet, self._picture(), self._level(),
+                                 int(os.environ.get("PINBALL_STOCK_PORT", stock_host.PORT)))
+        self.machine.events.add_handler("machine_var_master_volume", self._volume)
+        if self.config.get("leave"):
+            self.machine.switch_controller.add_switch_handler(self.config["leave"], self.leave, state=1, ms=LEAVE_MS)
+        self.machine.clock.schedule_interval(self._tick, TICK)
+
+    def _launch(self, *args):
+        """Start the emulator's process; the pipe to it."""
+        from pincore import stock_host
+        spawn = multiprocessing.get_context("spawn")
+        ours, theirs = spawn.Pipe()
+        self.host = spawn.Process(target=stock_host.host, name="stock-host", daemon=True, args=(theirs,) + args)
+        self.host.start()
+        theirs.close()
+        return ours
+
+    def _ready(self, title, theirs):
+        """The emulator is up: tell it every switch as it stands, and every change from now on."""
+        theirs = {tuple(one) for one in theirs}
+        for name, spec in self.config.get("switches", {}).items():
+            switch = self.machine.switches[name]
+            where = places(spec)
+            if any((kind, number) in theirs for kind, number, _ in where):
+                self.owned.add(name)
+                continue
+            for kind, number, flip in where:
+                key = number if kind == "m" else "c%d" % number
+                for state in (1, 0):
+                    self.machine.switch_controller.add_switch_handler_obj(
+                        switch, self._switch, state=state, callback_kwargs={"key": key, "closed": bool(state) != flip})
+                self._switch(key, bool(switch.state) != flip)
+        self.info_log("The original game is running (%s).", title)
+
+    def _switch(self, key, closed):
+        self._tell(("sw", key, closed))
+
+    def _tell(self, message):
+        if self.conn and not self.dead:
+            try:
+                self.conn.send(message)
+            except (OSError, ValueError):
+                self._died("the emulator went away")
+
+    def _stop(self, **kwargs):
+        self._tell(("stop",))
+        self.dead = True
+        self._all_off()
+        if self.host:
+            self.host.join(5)                       # it writes the old board's memory on its way out
+
+    def _all_off(self):
+        for coil in self.coils.values():
+            coil.since = None
+            coil.off()
+
+    def _died(self, why):
+        """No emulator, no game: everything off, and MPF closes so whatever started it starts it again."""
+        if self.dead:
+            return
+        self.dead = True
+        self._all_off()
+        self.error_log("The original game stopped: %s", why)
+        self.machine.stop("the original game stopped")
+
+    def leave(self, **kwargs):
+        """Back to the new game: tools/run.py starts whatever data/boot_game names."""
+        choose(self.machine.machine_path, "")
+        self._all_off()
+        self.machine.stop("the new game was asked for")
+
+    # ---- every millisecond --------------------------------------------------------------------
+    def _tick(self):
+        if self.dead:
+            return
+        try:
+            while self.conn.poll():
+                self._heard(self.conn.recv())
+        except (EOFError, OSError):
+            return self._died("the emulator went away")
+        for coil in self.coils.values():
+            coil.tick(self.now)
+
+    def _heard(self, message):
+        what = message[0]
+        if what == "edges":
+            for now, number, on in message[1]:
+                coil = self.coils[number]
+                if on:
+                    coil.rise(now)
+                    for name in self.sticky.get(number, ()):
+                        if self.virtual and self.machine.switches[name].state:
+                            self.machine.switch_controller.process_switch(name, 0, logical=True)
+                else:
+                    coil.fall(now)
+            self.now = message[2]
+        elif what == "lamps":
+            for number, entry in self.lamps.items():
+                level = message[1][number]
+                if abs(level - entry[1]) > 0.03:
+                    entry[1] = level
+                    value = int(255 * max(0.0, min(1.0, level)))
+                    entry[0].color(RGBColor((value, value, value)), key="stock")
+        elif what == "key":
+            self._key(message[1], message[2])
+        elif what == "ready":
+            self._ready(message[1], message[2])
+        elif what == "leave":
+            self.leave()
+        elif what == "gone":
+            if self.virtual:                        # a desk PC: closing the window ends the game
+                self.machine.stop("the display was closed")
+        elif what == "error":
+            self._died(message[1])
+        elif what == "speed":                       # under 1 the PC cannot keep up, and the game runs slow
+            (self.warning_log if message[1] < 0.95 else self.info_log)(
+                "The original game is running at %d%% of its real speed.", round(message[1] * 100))
+
+    def _level(self):
+        value = self.machine.variables.get_machine_var("master_volume")
+        return float(value) if isinstance(value, (int, float)) else 1.0
+
+    def _volume(self, **kwargs):
+        self._tell(("volume", self._level()))
+
+    def _picture(self):
+        """Where the cabinet's cut-out is on the monitor: display.cfg, or the Screen size setting."""
+        fit = self.machine.variables.get_machine_var("screen_fit")
+        try:
+            x, y, w, h = (int(v) for v in str(fit).split(","))
+        except ValueError:
+            cfg = configparser.ConfigParser()
+            cfg.read(Path(self.machine.machine_path) / "display.cfg", encoding="utf-8")
+            x = cfg.getint("visible", "x", fallback=0)
+            y = cfg.getint("visible", "y", fallback=60)
+            w = cfg.getint("visible", "width", fallback=DESIGN[0])
+            h = w // 2
+        return {"x": x, "y": y, "w": w, "h": h}
+
+    def _keys(self):
+        """The desk PC's keys, as the new game's display has them (gmc.cfg)."""
+        cfg = configparser.ConfigParser(comment_prefixes=(";",), interpolation=None)
+        cfg.read(Path(self.machine.machine_path) / "gmc.cfg", encoding="utf-8")
+        keys = {}
+        for key, value in (cfg.items("keyboard") if cfg.has_section("keyboard") else ()):
+            try:
+                what = json.loads(value)
+            except ValueError:
+                continue
+            if what and what[0] == "switch":
+                keys[key.upper()] = (what[1], len(what) > 2 and what[2] == "active")
+        return keys
+
+    def _key(self, key, down):
+        """A key on a desk PC: the switch it stands for, as the new game's display would send it."""
+        if not self.virtual or key not in self.keys:
+            return
+        name, lands = self.keys[key]
+        if name in self.owned:                      # a trough or shooter-lane key: a ball drains
+            if down:
+                self._tell(("drain",))
+            return
+        if name not in self.config.get("switches", {}):
+            return
+        process = self.machine.switch_controller.process_switch
+        if not lands:
+            process(name, 1 if down else 0, logical=True)
+        elif down:                                  # a ball lands there: it stays until its coil kicks it out
+            process(name, 1, logical=True)
+            if not any(name in names for names in self.sticky.values()):
+                self.machine.delay.add(ms=150, callback=lambda: process(name, 0, logical=True))

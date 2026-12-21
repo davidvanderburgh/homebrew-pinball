@@ -2,3 +2,6 @@ mpf==0.81.0
 packaging==23.2
 pytest
 pillow
+# the machine's original game (core/pinheck_emu): the emulator of its old board, and its picture and sound
+unicorn==2.1.4
+numpy

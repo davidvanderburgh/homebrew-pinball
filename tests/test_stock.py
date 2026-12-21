@@ -1,0 +1,329 @@
+"""The machine's original game: its maker's own program in an emulator, on this machine's boards (pincore/stock.py).
+
+These tests stand in for the emulator: none of them needs the maker's game file.
+"""
+import importlib.util
+import sys
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+from mpf.tests.MpfMachineTestCase import MpfMachineTestCase
+from ruamel.yaml import YAML
+
+from test_service import ServiceCase
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import stock as stock_tool          # noqa: E402  tools/stock.py
+from assemble import assemble       # noqa: E402
+
+
+def logic():
+    """core/pincore/stock.py by itself, for the parts that need no machine."""
+    spec = importlib.util.spec_from_file_location("stock_logic", ROOT / "core" / "pincore" / "stock.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load(path):
+    return YAML(typ="safe").load(Path(path).read_text(encoding="utf-8"))
+
+
+class TestTheMap:
+    """machines/jetsons/stock.yaml against the game's own parts."""
+
+    def setup_method(self):
+        self.map = load(ROOT / "machines" / "jetsons" / "stock.yaml")
+        self.devices = load(ROOT / "machines" / "jetsons" / "config" / "devices.yaml")
+
+    def test_every_part_it_names_is_a_part_of_the_game(self):
+        for part in ("switches", "coils", "lights"):
+            assert not set(self.map[part]) - set(self.devices[part]), part
+        for name in self.map["hold"] + self.map["pwm"]:
+            assert name in self.map["coils"]
+        for name in self.map["lit"]:
+            assert name in self.devices["lights"]
+        for switch, coil in self.map["kicks"].items():
+            assert switch in self.map["switches"] and coil in self.map["coils"]
+        assert self.map["leave"] in self.map["switches"]
+
+    def test_no_two_parts_stand_in_the_same_place(self):
+        where = [place[:2] for spec in self.map["switches"].values() for place in logic().places(spec)]
+        assert len(where) == len(set(where))
+        for part, most in (("coils", 24), ("lights", 64)):
+            numbers = list(self.map[part].values())
+            assert len(numbers) == len(set(numbers)) and all(0 <= n < most for n in numbers), part
+
+    def test_a_place_is_read_with_its_kind_number_and_direction(self):
+        places = logic().places
+        assert places("c12") == [("c", 12, False)]
+        assert places("!c1") == [("c", 1, True)]
+        assert places(["c14", "m8"]) == [("c", 14, False), ("m", 8, False)]
+
+
+class TestItsConfig:
+    """What tools/stock.py hands MPF: the parts and the boards, and nothing that acts by itself."""
+
+    def setup_method(self):
+        self.config = stock_tool.config("jetsons")
+
+    def test_it_has_the_parts_and_the_boards(self):
+        assert self.config["hardware"]["platform"] == "fast"
+        assert self.config["switches"]["s_start"]["number"] == "cab-0"
+        assert self.config["coils"]["c_plunger"]["number"] == "pf1-5"
+
+    def test_nothing_in_mpf_answers_a_switch(self):
+        for part in ("switches", "coils"):
+            assert not [name for name, entry in self.config[part].items() if "tags" in entry], part
+        for section in ("flippers", "autofire_coils", "modes", "config"):
+            assert section not in self.config
+        assert self.config["custom_code"] == ["pincore.stock.Stock"]
+
+    def test_the_original_program_may_hold_any_coil(self):
+        assert all(entry["allow_enable"] for entry in self.config["coils"].values())
+
+    def test_it_stays_off_the_new_games_port(self):
+        assert self.config["bcp"]["servers"]["url_style"]["port"] not in (5050, 5051, 5052)
+
+
+class TestACoil:
+    """One coil's pin, followed in the emulated board's milliseconds."""
+
+    def coil(self, kind):
+        return logic().Coil(MagicMock(), kind)
+
+    def test_a_pulse_is_sent_when_the_pin_falls_until_its_length_is_known(self):
+        coil = self.coil("pulse")
+        coil.rise(1000)
+        coil.driver.pulse.assert_not_called()
+        coil.fall(1010)
+        coil.driver.pulse.assert_called_once_with(pulse_ms=10)
+
+    def test_a_known_length_is_fired_the_moment_the_pin_rises(self):
+        coil = self.coil("pulse")
+        for start in (1000, 2000, 3000):
+            coil.rise(start)
+            coil.fall(start + 10)
+        coil.driver.pulse.reset_mock()
+        coil.rise(4000)
+        coil.driver.pulse.assert_called_once_with(pulse_ms=10)
+        coil.fall(4010)
+        assert coil.driver.pulse.call_count == 1          # not fired twice
+
+    def test_a_pulse_coil_left_on_is_held_until_its_pin_falls(self):
+        coil = self.coil("pulse")
+        coil.rise(1000)
+        coil.tick(1030)
+        coil.driver.enable.assert_not_called()
+        coil.tick(1100)
+        coil.driver.enable.assert_called_once()
+        coil.fall(4000)
+        coil.driver.disable.assert_called_once()
+        coil.driver.pulse.assert_not_called()
+
+    def test_a_hold_coil_is_on_from_the_rise_to_the_fall(self):
+        coil = self.coil("hold")
+        coil.rise(1000)
+        coil.driver.enable.assert_called_once_with(pulse_ms=1, hold_power=1.0)
+        coil.fall(3000)
+        coil.driver.disable.assert_called_once()
+
+    def test_a_pwm_coil_is_held_at_the_share_of_time_its_pin_is_on(self):
+        coil = self.coil("pwm")
+        for start in range(1000, 1080, 8):          # 1 ms on in every 8
+            coil.rise(start)
+            coil.fall(start + 1)
+        coil.driver.enable.assert_called_once_with(pulse_ms=1, hold_power=0.125)
+        coil.tick(1100)
+        coil.driver.disable.assert_not_called()
+        coil.tick(1200)                             # no pulse for a while: off
+        coil.driver.disable.assert_called_once()
+
+    def test_off_switches_a_held_coil_off_once(self):
+        coil = self.coil("hold")
+        coil.rise(1000)
+        coil.off()
+        coil.off()
+        coil.driver.disable.assert_called_once()
+
+
+class Pipe:
+    """Stands in for the pipe to the emulator's process."""
+
+    def __init__(self):
+        self.heard, self.said = [], []
+
+    def poll(self):
+        return bool(self.heard)
+
+    def recv(self):
+        return self.heard.pop(0)
+
+    def send(self, message):
+        self.said.append(message)
+
+
+class TestTheBridge(MpfMachineTestCase):
+    """MPF under the original game's config, with the emulator stood in for."""
+
+    @staticmethod
+    def _load_mc_players(cls):
+        """MPF's own test base loads the old Kivy display's players here; we have none."""
+
+    def get_machine_path(self):
+        out = assemble("jetsons", ROOT / "build" / "test-jetsons")
+        stock_tool.write("jetsons", out)
+        return str(out)
+
+    def get_config_file(self):
+        return "stock.yaml"
+
+    def get_platform(self):
+        return "virtual"
+
+    def setUp(self):
+        self.pipe = Pipe()
+        self.launched = []
+        from mpf.core import custom_code                # noqa: F401  (MPF is importable; pincore is not yet)
+        sys.path.insert(0, self.get_machine_path())
+        self.addCleanup(sys.path.remove, self.get_machine_path())
+        from pincore import stock
+        self.stock = stock
+        card = Path(self.get_machine_path()) / "data" / "stock" / "card-for-tests.zip"
+        card.parent.mkdir(parents=True, exist_ok=True)
+        card.write_bytes(b"")
+
+        def launch(code, *args):
+            self.launched.append(args)
+            return self.pipe
+        for patcher in (patch.object(stock, "card", lambda *a, **k: card), patch.object(stock.Stock, "_launch", launch),
+                        patch.object(stock, "TICK", 0.01)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        super().setUp()
+        self.pipe.heard.append(("ready", "Jetsons", [["m", 34], ["m", 35], ["m", 32], ["c", 10]]))
+        self.advance_time_and_run(0.1)
+
+    def test_the_emulator_is_told_where_everything_is(self):
+        _card, _data, virtual, pins, cabinet, picture, volume, port = self.launched[0]
+        self.assertTrue(virtual)
+        self.assertEqual(16, sum(len(v) for v in pins.values()))        # every coil's pin is watched
+        self.assertIn(12, cabinet)                                      # Start
+        self.assertEqual({"x": 36, "y": 78, "w": 1848, "h": 924}, picture)
+        self.assertTrue(0.0 <= volume <= 1.0)
+
+    def test_no_game_of_mpfs_own_starts(self):
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run(1)
+        self.assertIsNone(self.machine.game)
+
+    def test_a_switch_is_closed_on_the_old_board(self):
+        self.pipe.said.clear()
+        self.hit_switch_and_run("s_start", 0.1)
+        self.assertIn(("sw", "c12", True), self.pipe.said)
+        self.release_switch_and_run("s_start", 0.1)
+        self.assertIn(("sw", "c12", False), self.pipe.said)
+        self.hit_switch_and_run("s_pop_left", 0.1)
+        self.assertIn(("sw", 20, True), self.pipe.said)
+
+    def test_the_door_switch_is_the_other_way_round(self):
+        self.assertIn(("sw", "c1", True), self.pipe.said)               # door shut: closed on the old board
+        self.hit_switch_and_run("s_door_open", 0.1)
+        self.assertIn(("sw", "c1", False), self.pipe.said)
+
+    def test_the_stand_in_balls_keep_their_own_switches(self):
+        self.pipe.said.clear()
+        self.hit_switch_and_run("s_trough_2", 0.1)
+        self.assertEqual([], [m for m in self.pipe.said if m[0] == "sw"])
+
+    def test_a_coil_the_program_fires_is_fired_here(self):
+        coil = self.machine.coils["c_pop_left"]
+        coil.pulse = MagicMock()
+        self.pipe.heard.append(("edges", [(5000, 18, True), (5010, 18, False)], 5010))
+        self.advance_time_and_run(0.1)
+        coil.pulse.assert_called_once_with(pulse_ms=10)
+
+    def test_a_lamp_the_program_lights_is_lit_here(self):
+        levels = [0.0] * 64
+        levels[16] = 1.0                                                # George
+        self.pipe.heard.append(("lamps", levels))
+        self.advance_time_and_run(0.1)
+        self.assertEqual([255, 255, 255], list(self.machine.lights["l_george"].get_color()))
+        self.assertEqual([0, 0, 0], list(self.machine.lights["l_jane"].get_color()))
+
+    def test_a_key_on_a_desk_pc_is_its_switch(self):
+        self.pipe.said.clear()
+        self.pipe.heard.append(("key", "1", True))
+        self.advance_time_and_run(0.1)
+        self.assertIn(("sw", "c12", True), self.pipe.said)
+        self.pipe.heard.append(("key", "F1", True))                     # a trough key: a ball drains
+        self.advance_time_and_run(0.1)
+        self.assertIn(("drain",), self.pipe.said)
+
+    def test_a_ball_in_the_scoop_stays_until_the_program_kicks_it_out(self):
+        self.pipe.heard.append(("key", "D", True))
+        self.pipe.heard.append(("key", "D", False))
+        self.advance_time_and_run(1)
+        self.assertSwitchState("s_scoop", 1)
+        self.pipe.heard.append(("edges", [(9000, 8, True), (9013, 8, False)], 9013))
+        self.advance_time_and_run(0.1)
+        self.assertSwitchState("s_scoop", 0)
+
+    def test_the_red_button_held_goes_back_to_the_new_game(self):
+        self.stock.choose(self.get_machine_path(), "stock")
+        self.machine.stop = MagicMock()
+        self.hit_switch_and_run("s_service_red", 1)
+        self.machine.stop.assert_not_called()
+        self.advance_time_and_run(2.5)
+        self.machine.stop.assert_called_once()
+        self.assertEqual("", self.stock.boot_file(self.get_machine_path()).read_text())
+
+    def test_everything_goes_off_when_the_emulator_stops(self):
+        hold = self.machine.coils["c_flipper_left_hold"]
+        hold.disable = MagicMock()
+        self.machine.stop = MagicMock()
+        self.pipe.heard.append(("edges", [(5000, 7, True)], 5000))
+        self.advance_time_and_run(0.1)
+        self.pipe.heard.append(("error", "UcError: it fell over"))
+        self.advance_time_and_run(0.1)
+        hold.disable.assert_called_once()
+        self.machine.stop.assert_called_once()
+
+
+class TestTheMenuRow(ServiceCase):
+    """The new game's service menu is where the original game is started from."""
+
+    def row(self):
+        self.green()
+        return next(r for r in self.said["rows"] if r[0] == "THE ORIGINAL GAME")
+
+    def test_it_says_so_when_the_makers_file_is_not_here(self):
+        from pincore import stock
+        with patch.object(stock, "card", lambda *a, **k: None):
+            self.assertEqual("NOT ON THIS PC", self.row()[1])
+
+    def test_it_asks_then_closes_this_game_for_the_original(self):
+        from pincore import stock
+        self.machine.stop = MagicMock()
+        stock.choose(self.machine.machine_path, "")
+        with patch.object(stock, "card", lambda *a, **k: Path(__file__)):
+            self.go("THE ORIGINAL GAME")
+            self.assertIn("HOLD THE RED BUTTON", self.said["text"])
+            self.machine.stop.assert_not_called()
+            self.green()
+            self.advance_time_and_run(2)
+        self.machine.stop.assert_called_once()
+        self.assertEqual("stock", stock.boot_file(self.machine.machine_path).read_text())
+        stock.choose(self.machine.machine_path, "")
+
+    def test_red_at_the_question_changes_nothing(self):
+        from pincore import stock
+        self.machine.stop = MagicMock()
+        stock.choose(self.machine.machine_path, "")
+        with patch.object(stock, "card", lambda *a, **k: Path(__file__)):
+            self.go("THE ORIGINAL GAME")
+            self.red()
+            self.advance_time_and_run(2)
+        self.machine.stop.assert_not_called()
+        self.assertEqual("", stock.boot_file(self.machine.machine_path).read_text())

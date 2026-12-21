@@ -292,6 +292,8 @@ class Stock(CustomCode):
         self.rgb = {}                               # cabinet colour light number -> [light, last colour]
         self.sticky = {}                            # coil number -> switches a kick lets go (desk PC only)
         self.owned = set()                          # our switches the emulator's stand-in balls answer for
+        self.places = {}                            # (kind, number) on the old board -> one of those switches
+        self.stood = {}                             # each of those switches: closed, as the stand-in balls have it
         self.keys = keys(self.machine.machine_path)
         self.machine.events.add_handler("init_done", self._start)
         self.machine.events.add_handler("shutdown", self._stop)
@@ -360,6 +362,11 @@ class Stock(CustomCode):
             where = places(spec)
             if any((kind, number) in theirs for kind, number, _ in where):
                 self.owned.add(name)
+                for kind, number, _ in where:
+                    self.places[(kind, number)] = name
+                for state in (1, 0):                # closed or opened by hand (the dev console, a key): see _by_hand
+                    self.machine.switch_controller.add_switch_handler_obj(
+                        switch, self._by_hand, state=state, callback_kwargs={"name": name, "closed": bool(state)})
                 continue
             for kind, number, flip in where:
                 key = number if kind == "m" else "c%d" % number
@@ -371,6 +378,22 @@ class Stock(CustomCode):
 
     def _switch(self, key, closed):
         self._tell(("sw", key, closed))
+
+    def _stand(self):
+        """A desk PC: our trough and shooter-lane switches are set as the stand-in balls stand, so
+        whatever watches MPF's switches (the dev console's playfield) sees where the balls are."""
+        for name, closed in self.stood.items():
+            if bool(self.machine.switches[name].state) != closed:
+                self.machine.switch_controller.process_switch(name, 1 if closed else 0, logical=True)
+
+    def _by_hand(self, name, closed):
+        """One of those switches changed, and not to where the stand-in balls have it: someone set it.
+        Closing a trough switch drains the ball in play. Either way the switches go back to the truth."""
+        if name not in self.stood or self.stood[name] == closed:
+            return
+        if closed:
+            self._tell(("drain",))
+        self.machine.delay.reset(name="pincore_stock_stand", ms=1500, callback=self._stand)
 
     def _tell(self, message):
         if self.conn and not self.dead:
@@ -461,6 +484,12 @@ class Stock(CustomCode):
                 if number < len(more["rgb"]) and more["rgb"][number] != entry[1]:
                     entry[1] = more["rgb"][number]
                     entry[0].color(RGBColor(tuple(entry[1])), key="stock")
+        elif what == "balls":
+            for kind, number, closed in message[1]:
+                name = self.places.get((kind, number))
+                if name:
+                    self.stood[name] = bool(closed)
+            self._stand()
         elif what == "key":
             self._key(message[1], message[2])
         elif what == "ready":

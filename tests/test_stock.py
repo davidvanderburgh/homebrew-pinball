@@ -277,6 +277,29 @@ class TestTheBridge(MpfMachineTestCase):
         self.hit_switch_and_run("s_door_open", 0.1)
         self.assertIn(("sw", "c1", False), self.pipe.said)
 
+    def balls(self, trough_1, trough_2, trough_3, lane):
+        self.pipe.heard.append(("balls", [("c", 10, trough_1), ("m", 34, trough_2), ("m", 35, trough_3), ("m", 32, lane)]))
+        self.advance_time_and_run(0.1)
+
+    def test_our_switches_show_where_the_stand_in_balls_are(self):
+        self.balls(True, True, True, False)
+        self.assertSwitchState("s_trough_3", 1)
+        self.assertSwitchState("s_shooter_lane", 0)
+        self.balls(True, True, False, True)             # one loaded into the shooter lane
+        self.assertSwitchState("s_trough_3", 0)
+        self.assertSwitchState("s_shooter_lane", 1)
+        self.assertNotIn(("drain",), self.pipe.said)    # the emulator's own moves are not drains
+
+    def test_a_trough_switch_closed_by_hand_drains_the_ball_and_is_put_right(self):
+        self.balls(True, True, False, False)            # one ball in play
+        self.pipe.said.clear()
+        self.hit_switch_and_run("s_trough_3", 0.1)      # the dev console's Drain
+        self.assertIn(("drain",), self.pipe.said)
+        self.advance_time_and_run(2)
+        self.assertSwitchState("s_trough_3", 0)         # until the emulator says the ball is home
+        self.balls(True, True, True, False)
+        self.assertSwitchState("s_trough_3", 1)
+
     def test_the_stand_in_balls_keep_their_own_switches(self):
         self.pipe.said.clear()
         self.hit_switch_and_run("s_trough_2", 0.1)

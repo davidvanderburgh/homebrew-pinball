@@ -154,7 +154,8 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
 
     pins: {port letter: [(mask, coil number)]}; cabinet: the cabinet inputs MPF will name, as numbers.
     To MPF: ("ready", title, their switches) ("edges", [(ms, coil, on)], ms) ("lamps", levels)
-            ("others", {strings, start, rgb}) ("key", name, down) ("leave",) ("gone",) ("error", text) ("speed", share of real time)
+            ("others", {strings, start, rgb}) ("balls", [(kind, number, closed)]: the stand-in balls' switches)
+            ("key", name, down) ("leave",) ("gone",) ("error", text) ("speed", share of real time)
     From it: ("sw", key, closed) ("drain",) ("volume", level) ("stop",)
     """
     try:
@@ -190,7 +191,7 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
     display = Display(emu, picture, tell, port)
     tell(("ready", emu.title, theirs))
     emu.start()
-    saved, lamps, rest = None, None, None
+    saved, lamps, rest, stood = None, None, None, None
     next_lamps = next_save = next_time = 0.0
     next_speed = time.monotonic() + 30
     try:
@@ -222,6 +223,12 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
                 if levels != lamps:
                     lamps = levels
                     tell(("lamps", levels))
+                if theirs:                      # a desk PC: where the stand-in balls are, for MPF's own switches
+                    now_stood = [(kind, number, number in (emu.board.matrix if kind == "m" else emu.board.cabinet))
+                                 for kind, number in theirs]
+                    if now_stood != stood:
+                        stood = now_stood
+                        tell(("balls", now_stood))
                 more = others(emu)
                 if more != rest:
                     rest = more

@@ -59,10 +59,10 @@ groups:
         why: FAST has no page for the FP-EXP-1313, so the plan could not name its connectors.
         answer: Ben found photos on FAST's shop page on 21 December. J1 (PWR, 4 pins) takes the 12 V from the Cabinet I/O board. J3 (3 pins, minus, plus and a key) goes to the shaker motor. J2 and J4 are two Ethernet sockets, in and out. The wiring plan says so now.
       - who: Ben
-        state: open
+        state: done
         what: Chain the shaker controller with the expansion boards, not the I/O loop
-        why: Its two Ethernet sockets look like the I/O loop's, but the board says Expansion Board on its back and the game's software talks to it as one. The I/O loop is only the Neuron, the Cabinet I/O, the 3208 and the 1616.
-        next: Run its Ethernet cable from the Neuron's expansion port, or from the expansion board before it, not from an I/O board's loop socket. If FAST told Ben otherwise, say so and David checks.
+        why: Its two Ethernet sockets look like the I/O loop's, but the board says Expansion Board on its back and the game's software talks to it as one.
+        answer: Ben agreed on 21 December. It is treated as an expansion board, so its Ethernet cable chains with the other expansion boards from the Neuron's expansion port, as the wiring plan shows.
       - who: Ben
         state: open
         what: The labels beside the shaker controller's power pins

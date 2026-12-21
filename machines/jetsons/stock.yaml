@@ -63,7 +63,14 @@ switches:
   s_pop_lower: m19
 
 # Switched on, the machine asks which game to play (core/pincore/boot.py): the buttons that answer.
-choose: {left: s_flipper_left, right: s_flipper_right, start: s_start}
+choose:
+  left: s_flipper_left
+  right: s_flipper_right
+  start: s_start
+  # What each game's tile says and shows. The new game's picture is these files, one over the other.
+  # The original's is one frame of a video in Spooky's own file, read from it on the PC.
+  new: {name: THE NEW GAME, by: by BaD Pinball, pictures: [art/sky.png, art/logo.png]}
+  original: {name: THE ORIGINAL GAME, by: by Spooky, video: DMD/_DA/ATK.VID, frame: 60}
 
 # Hold this button for three seconds to go back to the new game.
 leave: s_service_red

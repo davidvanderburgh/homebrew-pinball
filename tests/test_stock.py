@@ -540,6 +540,46 @@ class TestTheQuestionAtPowerOn(MpfMachineTestCase):
         self.assertEqual("new", self.asked())
 
 
+    def test_each_tile_says_who_made_its_game_and_the_new_one_has_its_picture(self):
+        (name, by, picture), (theirs, their_by, _) = self.boot.tiles
+        self.assertEqual(("THE NEW GAME", "by BaD Pinball"), (name, by))
+        self.assertEqual(("THE ORIGINAL GAME", "by Spooky"), (theirs, their_by))
+        self.assertEqual((1024, 512), picture.size)
+
+
+class TestTheOriginalsPicture:
+    """It is read out of the maker's own file on the PC, once, and never comes from this repo."""
+
+    def test_one_frame_of_the_video_named_is_kept(self, tmp_path):
+        import zipfile
+        sys.path.insert(0, str(ROOT / "core"))
+        try:
+            from pincore import boot
+        finally:
+            sys.path.remove(str(ROOT / "core"))
+        head = bytearray(512)
+        with patch("pinheck_emu.av.p3_video.parse_vid_header",
+                   lambda *a: dict(width=128, height=32, bpp=8, subframes=2, max_brightness=15)):
+            card = tmp_path / "card.zip"
+            with zipfile.ZipFile(card, "w") as z:
+                z.writestr("Game/DMD/_DA/ATK.VID", bytes(head) + bytes([3]) * (128 * 64) + bytes([224]) * (128 * 64))
+            keep = tmp_path / "kept" / "tile.png"
+            picture = boot.from_card(card, "DMD/_DA/ATK.VID", 1, keep)
+            assert picture.size == (512, 256) and picture.getpixel((5, 5))[0] > 200 and keep.is_file()
+            card.unlink()
+            assert boot.from_card(card, "DMD/_DA/ATK.VID", 1, keep).size == (512, 256)     # from the kept one
+
+    def test_no_file_no_picture_and_the_question_is_still_drawn(self, tmp_path):
+        sys.path.insert(0, str(ROOT / "core"))
+        try:
+            from pincore import boot
+        finally:
+            sys.path.remove(str(ROOT / "core"))
+        assert boot.from_card(tmp_path / "none.zip", "DMD/X.VID", 0, tmp_path / "tile.png") is None
+        tiles = [("THE NEW GAME", "by BaD Pinball", None), ("THE ORIGINAL GAME", "by Spooky", None)]
+        assert boot.draw((924, 462), tiles, 1, ["A", "B"]).size == (924, 462)
+
+
 class TestTheQuestionRemembers(TestTheQuestionAtPowerOn):
     last = "stock"
 
@@ -549,3 +589,4 @@ class TestTheQuestionRemembers(TestTheQuestionAtPowerOn):
 
     test_start_plays_the_new_game = test_a_flipper_then_start_plays_the_original = None
     test_a_key_on_a_desk_pc_is_its_button = test_a_flipper_starts_the_wait_again = test_no_game_of_mpfs_own_starts = None
+    test_each_tile_says_who_made_its_game_and_the_new_one_has_its_picture = None

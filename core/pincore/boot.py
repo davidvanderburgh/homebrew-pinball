@@ -9,7 +9,8 @@ small display in core/stockview, which is sent the picture drawn here.
     left alone      after WAIT_S seconds, the game played last starts
 
 The answer goes in data/boot_game and data/boot_next (stock.choose), MPF closes, and tools/run.py
-starts that game. machines/<game>/stock.yaml names the buttons under `choose:`.
+starts that game. machines/<game>/stock.yaml names the buttons under `choose:`, and what each game's
+tile says and shows: the new game on the left, the original on the right.
 """
 import os
 from pathlib import Path
@@ -22,6 +23,8 @@ WAIT_S = 10
 NAVY, PANEL, LINE = (10, 20, 56), (18, 36, 92), (41, 64, 135)
 CREAM, YELLOW, AQUA, TEAL, DIM = (255, 247, 214), (255, 219, 77), (115, 230, 235), (46, 184, 171), (128, 158, 204)
 ROWS = ("THE NEW GAME", "THE ORIGINAL GAME")
+SHAPE = (512, 256)              # the original's picture is kept this size: its dots, four times over
+FULL = (1024, 512)              # the new game's, smooth
 
 
 class Silence:
@@ -33,8 +36,56 @@ class Silence:
         return numpy.zeros((frames, 2), numpy.int16)
 
 
-def draw(size, rows, at, foot, font_file=None):
-    """The question as a picture `size` wide and high."""
+def layered(folder, names):
+    """The new game's picture: the first file fills it, the rest sit in its middle, one over the other."""
+    from PIL import Image
+    picture = None
+    for name in names or ():
+        try:
+            layer = Image.open(Path(folder) / name).convert("RGBA")
+        except OSError:
+            continue
+        if picture is None:
+            wide = min(layer.width, layer.height * 2)
+            high = wide // 2
+            left, top = (layer.width - wide) // 2, (layer.height - high) // 2
+            picture = layer.crop((left, top, left + wide, top + high)).resize(FULL, Image.LANCZOS)
+        else:
+            layer.thumbnail((int(FULL[0] * 0.8), int(FULL[1] * 0.8)), Image.LANCZOS)
+            picture.alpha_composite(layer, ((FULL[0] - layer.width) // 2, (FULL[1] - layer.height) // 2))
+    return picture.convert("RGB") if picture else None
+
+
+def from_card(card, video, frame, keep):
+    """The original game's picture: one frame of a video in its maker's file. It is read out once and
+    kept at `keep` on this PC, since the maker's file is not ours to hand out."""
+    from PIL import Image
+    keep = Path(keep)
+    try:
+        return Image.open(keep).convert("RGB")
+    except OSError:
+        pass
+    try:
+        import zipfile
+        from pinheck_emu.av import Vid
+        with zipfile.ZipFile(card) as files:
+            member = next(n for n in files.namelist() if n.upper().endswith(str(video).upper()))
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            raw = keep.with_suffix(".vid")
+            raw.write_bytes(files.read(member))
+        try:
+            picture = Vid(raw).rgb(int(frame)).resize(SHAPE, Image.NEAREST)      # its dots stay dots
+        finally:
+            raw.unlink()
+        picture.save(keep)
+        return picture
+    except Exception:                                   # noqa: BLE001  no picture is no reason not to ask
+        return None
+
+
+def draw(size, tiles, at, foot, font_file=None):
+    """The question as a picture `size` wide and high. tiles: two of (name, who made it, picture or None),
+    the first on the left."""
     from PIL import Image, ImageDraw, ImageFont
     wide, high = size
     image = Image.new("RGB", size, NAVY)
@@ -47,18 +98,33 @@ def draw(size, rows, at, foot, font_file=None):
         except (OSError, TypeError):
             return ImageFont.load_default(points)
 
-    def middle(text, y, share, colour):
-        pen.text((wide / 2, y), text, font=font(share), fill=colour, anchor="mm")
-    middle("CHOOSE A GAME", high * 0.14, 0.095, YELLOW)
-    box_high, gap, top = high * 0.2, high * 0.05, high * 0.27
-    for n, label in enumerate(rows):
-        y = top + n * (box_high + gap)
+    def middle(text, x, y, share, colour):
+        pen.text((x, y), text, font=font(share), fill=colour, anchor="mm")
+    middle("CHOOSE A GAME", wide / 2, high * 0.085, 0.085, YELLOW)
+    tile_wide, top, edge = wide * 0.41, high * 0.165, int(high * 0.022)
+    shot_wide = int(tile_wide - 2 * edge)
+    shot_high = shot_wide // 2
+    tile_high = shot_high + 2 * edge + high * 0.175
+    for n, (name, by, picture) in enumerate(tiles):
         chosen = n == at
-        pen.rounded_rectangle((wide * 0.14, y, wide * 0.86, y + box_high), radius=int(box_high * 0.2),
-                              fill=TEAL if chosen else PANEL, outline=CREAM if chosen else LINE, width=max(2, int(high * 0.006)))
-        middle(label, y + box_high / 2, 0.085, CREAM if chosen else DIM)
+        x = wide * (0.06 if n == 0 else 0.53)
+        pen.rounded_rectangle((x, top, x + tile_wide, top + tile_high), radius=int(high * 0.03),
+                              fill=TEAL if chosen else PANEL, outline=CREAM if chosen else LINE,
+                              width=max(2, int(high * (0.009 if chosen else 0.004))))
+        place = (int(x + edge), int(top + edge))
+        if picture is not None:
+            shot = picture.resize((shot_wide, shot_high), Image.NEAREST if picture.size == SHAPE else Image.LANCZOS)
+            if not chosen:
+                shot = Image.blend(shot, Image.new("RGB", shot.size, NAVY), 0.55)
+            image.paste(shot, place)
+        else:
+            pen.rectangle((place[0], place[1], place[0] + shot_wide, place[1] + shot_high), fill=NAVY)
+        centre = x + tile_wide / 2
+        below = top + edge + shot_high
+        middle(name, centre, below + high * 0.07, 0.06, CREAM if chosen else DIM)
+        middle(by, centre, below + high * 0.135, 0.04, NAVY if chosen else DIM)
     for line, text in enumerate(foot):
-        middle(text, high * (0.83 + 0.08 * line), 0.045, AQUA)
+        middle(text, wide / 2, high * (0.865 + 0.07 * line), 0.042, AQUA)
     return image
 
 
@@ -76,6 +142,13 @@ class Boot(CustomCode):
         self.place = stock.picture(self.machine)
         fonts = sorted((Path(path) / "fonts").glob(self.config.get("font", "*.ttf")))
         self.font = fonts[-1] if fonts else None
+        said = self.config.get("choose", {})
+        new, original = said.get("new") or {}, said.get("original") or {}
+        self.tiles = [
+            (new.get("name", ROWS[0]), new.get("by", ""), layered(path, new.get("pictures"))),
+            (original.get("name", ROWS[1]), original.get("by", ""),
+             from_card(stock.card(path, self.config), original.get("video"), original.get("frame", 0),
+                       Path(path) / "data" / "stock" / "tile.png") if original.get("video") else None)]
         self.image = None
         self._draw()
         self.machine.events.add_handler("init_done", self._start)
@@ -87,10 +160,10 @@ class Boot(CustomCode):
 
     def _draw(self):
         if self.done:
-            foot = ["STARTING %s..." % ROWS[self.at]]
+            foot = ["STARTING %s..." % self.tiles[self.at][0]]
         else:
             foot = ["FLIPPERS CHOOSE  -  START PLAYS", "STARTS BY ITSELF IN %d" % self.left]
-        self.image = draw((self.place["w"], self.place["h"]), ROWS, self.at, foot, self.font)
+        self.image = draw((self.place["w"], self.place["h"]), self.tiles, self.at, foot, self.font)
 
     # ---- starting and stopping ----------------------------------------------------------------
     def _start(self, **kwargs):

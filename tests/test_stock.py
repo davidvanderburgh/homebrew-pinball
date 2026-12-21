@@ -48,6 +48,10 @@ class TestTheMap:
             assert switch in self.map["switches"] and coil in self.map["coils"]
         assert self.map["leave"] in self.map["switches"]
 
+    def test_the_download_is_pinned_to_one_version(self):
+        assert self.map["from"].startswith("https://")
+        assert isinstance(self.map["sha256"], str) and len(self.map["sha256"]) == 64 and self.map["size"] > 0
+
     def test_no_two_parts_stand_in_the_same_place(self):
         where = [place[:2] for spec in self.map["switches"].values() for place in logic().places(spec)]
         assert len(where) == len(set(where))
@@ -146,6 +150,44 @@ class TestACoil:
         coil.off()
         coil.off()
         coil.driver.disable.assert_called_once()
+
+
+class TestTheDownload:
+    """The maker's file, fetched to where the game looks for it, and kept only if it is the known version."""
+
+    def machine(self, tmp_path, sha=None):
+        import hashlib
+        source = tmp_path / "at-the-maker.zip"
+        source.write_bytes(b"the maker's game " * 5000)
+        path = tmp_path / "build" / "game"
+        path.mkdir(parents=True)
+        (path / "stock.yaml").write_text(
+            "card: Game_Code.zip\nfrom: %s\nsize: %d\nsha256: '%s'\n" % (
+                source.as_uri(), source.stat().st_size, sha or hashlib.sha256(source.read_bytes()).hexdigest()))
+        return path, tmp_path / "media" / "stock" / "Game_Code.zip"
+
+    def test_the_file_lands_where_the_game_looks(self, tmp_path):
+        stock = logic()
+        path, dest = self.machine(tmp_path)
+        shares = []
+        worked, said = stock.fetch(path, shares.append)
+        assert worked and "ON THIS PC NOW" in said
+        assert stock.card(path) == dest and shares[-1] == 1.0
+
+    def test_another_version_is_not_kept(self, tmp_path):
+        stock = logic()
+        path, dest = self.machine(tmp_path, sha="0" * 64)
+        worked, said = stock.fetch(path)
+        assert not worked and "NOT THE VERSION" in said
+        assert not list(dest.parent.iterdir())
+
+    def test_a_download_that_stops_leaves_nothing(self, tmp_path):
+        stock = logic()
+        path, dest = self.machine(tmp_path)
+        (tmp_path / "at-the-maker.zip").unlink()
+        worked, said = stock.fetch(path)
+        assert not worked and "DID NOT FINISH" in said
+        assert stock.card(path) is None
 
 
 class Pipe:
@@ -302,6 +344,28 @@ class TestTheMenuRow(ServiceCase):
         from pincore import stock
         with patch.object(stock, "card", lambda *a, **k: None):
             self.assertEqual("NOT ON THIS PC", self.row()[1])
+
+    def test_green_there_offers_the_download_and_says_how_it_went(self):
+        from pincore import stock
+
+        def fetch(path, progress=None):
+            progress(0.5)
+            return True, "IT IS ON THIS PC NOW. CHOOSE THE ORIGINAL GAME AGAIN TO START IT."
+        with patch.object(stock, "card", lambda *a, **k: None), patch.object(stock, "fetch", fetch):
+            self.go("THE ORIGINAL GAME")
+            self.assertIn("DOWNLOAD IT FROM SPOOKY PINBALL NOW? IT IS 335 MB", self.said["text"])
+            self.green()
+            self.advance_time_and_run(1)
+            self.assertIn("ON THIS PC NOW", self.said["text"])
+
+    def test_red_at_the_download_question_downloads_nothing(self):
+        from pincore import stock
+        fetch = MagicMock()
+        with patch.object(stock, "card", lambda *a, **k: None), patch.object(stock, "fetch", fetch):
+            self.go("THE ORIGINAL GAME")
+            self.red()
+            self.advance_time_and_run(1)
+        fetch.assert_not_called()
 
     def test_it_asks_then_closes_this_game_for_the_original(self):
         from pincore import stock

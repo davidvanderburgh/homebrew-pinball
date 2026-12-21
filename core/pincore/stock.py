@@ -80,6 +80,46 @@ def card(machine_path, config=None):
     return next((p for p in places if p.is_file()), None)
 
 
+def fetch(machine_path, progress=None):
+    """Download the maker's update file to where card() looks. (worked, what to tell the operator).
+
+    stock.yaml names the address, the size and the SHA-256 of the one version that has been run here;
+    anything else is thrown away. `progress(share done, 0 to 1)` is called as it goes.
+    """
+    import hashlib
+    import urllib.request
+    config = settings(machine_path) or {}
+    if not config.get("from"):
+        return False, "THIS GAME HAS NO PLACE TO DOWNLOAD IT FROM."
+    dest = Path(machine_path).resolve().parent.parent / "media" / "stock" / config["card"]
+    part = dest.with_name(dest.name + ".part")
+    size, digest, done = int(config.get("size") or 0), hashlib.sha256(), 0
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        request = urllib.request.Request(config["from"], headers={"User-Agent": "pinball-game"})
+        with urllib.request.urlopen(request, timeout=30) as response, open(part, "wb") as out:
+            while True:
+                block = response.read(1 << 20)
+                if not block:
+                    break
+                out.write(block)
+                digest.update(block)
+                done += len(block)
+                if progress and size:
+                    progress(min(1.0, done / size))
+        if "sha256" in config and digest.hexdigest() != str(config["sha256"]).lower():
+            part.unlink()
+            return False, "THE FILE THERE IS NOT THE VERSION THIS GAME KNOWS. NOTHING WAS KEPT."
+        os.replace(part, dest)
+    except (OSError, ValueError) as e:
+        try:
+            part.unlink()
+        except OSError:
+            pass
+        return False, "THE DOWNLOAD DID NOT FINISH. CHECK THE INTERNET CONNECTION AND TRY AGAIN. (%s)" % type(e).__name__.upper()
+    return True, "IT IS ON THIS PC NOW. CHOOSE THE ORIGINAL GAME AGAIN TO START IT."
+
+
 def places(spec):
     """'c12', '!m3' or a list of them -> [(kind, number, other way round)]."""
     out = []

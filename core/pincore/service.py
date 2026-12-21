@@ -602,8 +602,7 @@ class Main(Items):
         if not stock.settings(path):
             return []
         if not stock.card(path):
-            return [("THE ORIGINAL GAME", "NOT ON THIS PC", lambda: menu.push(Message(
-                menu, "THE ORIGINAL GAME", "ITS MAKER'S GAME FILE IS NOT ON THIS PC YET.")))]
+            return [("THE ORIGINAL GAME", "NOT ON THIS PC", self._fetch)]
 
         def go():
             menu.push(Message(menu, "THE ORIGINAL GAME", "CLOSING THIS GAME TO START IT...", busy=True))
@@ -613,6 +612,36 @@ class Main(Items):
             menu, "THE ORIGINAL GAME",
             "THIS GAME CLOSES AND THE ORIGINAL ONE STARTS, NOW AND EVERY TIME THE MACHINE IS SWITCHED ON. "
             "TO COME BACK, HOLD THE RED BUTTON FOR THREE SECONDS.", go)))]
+
+    def _fetch(self):
+        """The maker's game file is not here: offer to download it from the maker."""
+        menu, path = self.menu, self.machine.machine_path
+        config = stock.settings(path) or {}
+        if not config.get("from"):
+            return menu.push(Message(menu, "THE ORIGINAL GAME", "ITS MAKER'S GAME FILE IS NOT ON THIS PC YET."))
+        size = "%d MB" % round(int(config.get("size") or 0) / 2 ** 20)
+        start = "DOWNLOADING IT FROM %s..." % config.get("maker", "ITS MAKER")
+
+        def download():
+            wait = Message(menu, "THE ORIGINAL GAME", start, busy=True)
+            menu.push(wait)
+            loop = self.machine.clock.loop
+
+            def show(share):
+                text = "%s %d%%" % (start, int(share * 100))
+                if text != wait.text:
+                    wait.text = text
+                    if wait in menu.stack:
+                        menu.show()
+
+            def downloaded(answer):
+                menu.pop()
+                menu.push(Message(menu, "THE ORIGINAL GAME", (answer or (False, "THE DOWNLOAD DID NOT FINISH."))[1]))
+            menu.background(lambda: stock.fetch(path, lambda share: loop.call_soon_threadsafe(show, share)), downloaded, wait)
+        menu.push(Confirm(
+            menu, "THE ORIGINAL GAME",
+            "THE GAME THIS MACHINE SHIPPED WITH RUNS FROM ITS MAKER'S OWN GAME FILE, WHICH IS NOT ON THIS PC YET. "
+            "DOWNLOAD IT FROM %s NOW? IT IS %s AND TAKES A FEW MINUTES." % (config.get("maker", "ITS MAKER"), size), download))
 
 
 class Service(CustomCode):

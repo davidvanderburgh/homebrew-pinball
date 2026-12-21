@@ -208,11 +208,11 @@ groups:
         what: Run the original Spooky game on the new boards, chosen from the service menu
         why: The machine should still be able to play what it shipped with.
         answer: Built on 21 December. Spooky's own game program runs unchanged in an emulator of its board, and a bridge carries its switches, coils and lamps to our boards through the same wiring. The service menu has a row, The original game, that closes the new game and starts it. It then starts at every power on. Holding the red button for three seconds goes back. Checked on a desk PC only, with a keyboard. That covered coin, start, ball served and launched, flippers, slingshot, pop bumper, scoop kick, shaker, picture and sound.
-      - who: Both
+      - who: Ben
         state: open
-        what: Get Spooky's update file onto the mini PC
-        why: The original game runs from Spooky's own Jetsons_Code.zip (351 MB), which is Spooky's and is not in our files. Until it is on the PC the menu row says Not on this PC.
-        next: Decide how it gets there. The simplest is for the game to download it from Spooky's support page the first time the row is chosen.
+        what: Download Spooky's update file on the mini PC
+        why: The original game runs from Spooky's own Jetsons_Code.zip (335 MB), which is Spooky's and is not in our files.
+        next: With the PC on the internet, open the service menu, choose The original game (it says Not on this PC) and say yes to the download from Spooky. It takes a few minutes. Then choose the row again to start the game.
       - who: David
         state: waiting
         what: The original game's screen is not complete
@@ -227,7 +227,7 @@ groups:
         state: open
         what: Is the mini PC fast enough for the original game
         why: The emulator needs most of one processor core. David's desk PC runs it at full speed with room to spare, and the mini PC is slower.
-        next: Once the file is on the PC, start the original game and send David state/game.log. It says after 30 seconds how fast the game is running.
+        next: After the download, start the original game and send David state/game.log. It says after 30 seconds how fast the game is running.
       - who: Both
         state: open
         what: First games of the original with the FAST boards connected

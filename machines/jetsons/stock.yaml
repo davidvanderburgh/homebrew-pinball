@@ -5,10 +5,17 @@
 # charts (docs/research/jetsons_machine.md), the same ones noted beside each part in
 # config/devices.yaml.
 #
-# Spooky's update file is not part of this repo. The game looks for it in media/stock/.
+# Spooky's update file is not part of this repo. The game looks for it in media/stock/, and the
+# service menu's row downloads it there from Spooky when it is missing.
 
 program: JET                    # the game program's name starts with this
 card: Jetsons_Code.zip          # Spooky's update, as downloaded
+# Where the service menu fetches it from (the Code Update link on spookypinball.com/game-support),
+# and what version 4 of it is: a different file is not kept, since only this one has been run here.
+maker: SPOOKY PINBALL
+from: https://spookypinball.s3.us-east-2.amazonaws.com/jetsons/code/Jetsons_Code.zip
+size: 351227479
+sha256: "051ffe21875f846bb07a12097a0de567a422d6521a031beffc4348d6b6269604"
 
 # Where the original game reads each switch: c = cabinet input 0-15, m = playfield matrix 0-63.
 # A ! in front means the other way round: closed there while ours is open.

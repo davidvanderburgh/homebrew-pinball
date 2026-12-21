@@ -631,9 +631,13 @@ class TestTheOriginalsPicture:
                 z.writestr("Game/DMD/_DA/ATK.VID", bytes(head) + bytes([3]) * (128 * 64) + bytes([224]) * (128 * 64))
             keep = tmp_path / "kept" / "tile.png"
             picture = boot.from_card(card, "DMD/_DA/ATK.VID", 1, keep)
-            assert picture.size == (512, 256) and picture.getpixel((5, 5))[0] > 200 and keep.is_file()
+            assert picture.size == (128, 64) and picture.getpixel((5, 5))[0] > 200 and keep.is_file()
             card.unlink()
-            assert boot.from_card(card, "DMD/_DA/ATK.VID", 1, keep).size == (512, 256)     # from the kept one
+            assert boot.from_card(card, "DMD/_DA/ATK.VID", 1, keep).size == (128, 64)      # from the kept one
+            dots = boot.dotted(picture, 717, 358)           # 5 pixels a dot, on black
+            assert dots.size == (717, 358) and dots.getpixel((0, 0)) == (0, 0, 0)
+            left, top = (717 - 640) // 2, (358 - 320) // 2
+            assert dots.getpixel((left + 2, top + 2))[0] > 200 and dots.getpixel((left, top))[0] < 80
 
     def test_no_file_no_picture_and_the_question_is_still_drawn(self, tmp_path):
         sys.path.insert(0, str(ROOT / "core"))

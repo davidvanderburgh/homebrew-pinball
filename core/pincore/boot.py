@@ -23,7 +23,7 @@ WAIT_S = 10
 NAVY, PANEL, LINE = (10, 20, 56), (18, 36, 92), (41, 64, 135)
 CREAM, YELLOW, AQUA, TEAL, DIM = (255, 247, 214), (255, 219, 77), (115, 230, 235), (46, 184, 171), (128, 158, 204)
 ROWS = ("THE NEW GAME", "THE ORIGINAL GAME")
-SHAPE = (512, 256)              # the original's picture is kept this size: its dots, four times over
+DOTS = 256                      # a picture no wider than this is a dot display's, one pixel a dot
 FULL = (1024, 512)              # the new game's, smooth
 
 
@@ -74,13 +74,34 @@ def from_card(card, video, frame, keep):
             raw = keep.with_suffix(".vid")
             raw.write_bytes(files.read(member))
         try:
-            picture = Vid(raw).rgb(int(frame)).resize(SHAPE, Image.NEAREST)      # its dots stay dots
+            picture = Vid(raw).rgb(int(frame))              # one pixel a dot: draw() makes them dots
         finally:
             raw.unlink()
         picture.save(keep)
         return picture
     except Exception:                                   # noqa: BLE001  no picture is no reason not to ask
         return None
+
+
+def dotted(picture, wide, high):
+    """A dot display's picture as its dots: round, a whole number of pixels each, on black, in the
+    middle of a `wide` by `high` space."""
+    from PIL import Image, ImageDraw
+    each = max(2, min(wide // picture.width, high // picture.height))
+    size = (picture.width * each, picture.height * each)
+    big = each * 4                                      # drawn large and shrunk, so the dots are smooth
+    one = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(one).ellipse((big * 0.08, big * 0.08, big * 0.92, big * 0.92), fill=255)
+    one = one.resize((each, each), Image.LANCZOS)
+    holes = Image.new("L", size, 0)
+    for x in range(0, size[0], each):
+        holes.paste(one, (x, 0))
+    row = holes.crop((0, 0, size[0], each))
+    for y in range(each, size[1], each):
+        holes.paste(row, (0, y))
+    out = Image.new("RGB", (wide, high), (0, 0, 0))
+    out.paste(picture.resize(size, Image.NEAREST), ((wide - size[0]) // 2, (high - size[1]) // 2), holes)
+    return out
 
 
 def draw(size, tiles, at, foot, font_file=None):
@@ -115,7 +136,10 @@ def draw(size, tiles, at, foot, font_file=None):
                               width=max(2, int(high * (0.009 if chosen else 0.004))))
         place = (int(x + edge), int(top + edge))
         if picture is not None:
-            shot = picture.resize((shot_wide, shot_high), Image.NEAREST if picture.size == SHAPE else Image.LANCZOS)
+            if picture.width <= DOTS:
+                shot = dotted(picture, shot_wide, shot_high)
+            else:
+                shot = picture.resize((shot_wide, shot_high), Image.LANCZOS)
             if not chosen:
                 shot = Image.blend(shot, Image.new("RGB", shot.size, NAVY), 0.55)
             image.paste(shot, place)
@@ -153,7 +177,7 @@ class Boot(CustomCode):
             (new.get("name", ""), new.get("by", "") or ROWS[0], layered(path, new.get("pictures"))),
             (original.get("name", ""), original.get("by", "") or ROWS[1],
              from_card(stock.card(path, self.config), original.get("video"), original.get("frame", 0),
-                       Path(path) / "data" / "stock" / "tile.png") if original.get("video") else None)]
+                       Path(path) / "data" / "stock" / "tile_dots.png") if original.get("video") else None)]
         self.image = None
         self._draw()
         self.machine.events.add_handler("init_done", self._start)

@@ -32,7 +32,7 @@ groups:
         state: waiting
         what: Something to drive the Orbitty topper servo
         why: The expansion board in the Starter Bundle is the 256-LED one (FP-EXP-0081). It has no servo header.
-        next: Ben will add an FP-EXP-0071 in the backbox. It runs the topper servo and the backbox and topper light strips.
+        next: Ordered on 21 December. Ben's follow-on FAST order has an FP-EXP-0071. It mounts in the backbox and runs the Orbitty servo and the backbox and topper light strips. Waiting for it to arrive.
       - who: Ben
         state: done
         what: Connector housings, pins and wire
@@ -42,12 +42,17 @@ groups:
         state: waiting
         what: Enough RGB LEDs for the inserts, the flashers and the general lighting
         why: Ben counted 38 inserts (3 of them the J-E-T letters on the back panel), 33 general lighting lamps and 3 pop bumper lamps. There are 2 flashers as well. The bundle comes with 50 insert LEDs and 10 for general lighting.
-        next: About 23 more LEDs are needed for the general lighting. Whether they can be RGBW is its own item below.
+        next: Ordered on 21 December. Ben ordered 20 more general lighting LEDs. They are the same LED as the insert ones, with a bullet shaped cap on top. So Ben will use spare insert LEDs for the J-E-T letters and anywhere else the lamp is hidden, and keep the bullet ones for lamps that can be seen. Whether they can be RGBW is its own item below.
       - who: Ben
         state: waiting
         what: A shaker motor and a knocker
         why: The game already calls for the shaker on big moments, and has an output set aside for each. Ben looked and the machine has neither.
-        next: Ben has ordered both, and a backglass lock with them. When they arrive he fits them and David checks them from the coil test.
+        next: Ben has ordered both, and a backglass lock with them. On 21 December he also ordered FAST's shaker controller, an FP-EXP-1313, which wires to the Cabinet I/O board. When they arrive he fits them and David checks them from the coil test.
+      - who: David
+        state: open
+        what: Move the shaker to the shaker controller in the wiring plan
+        why: The plan has the shaker on a playfield board output. Ben is now fitting FAST's shaker controller (FP-EXP-1313), wired to the Cabinet I/O board.
+        next: David reads FAST's page for the FP-EXP-1313, then changes the wiring plan and the game's config to match how it is driven.
 
   - title: Power
     items:
@@ -232,7 +237,7 @@ groups:
         state: open
         what: Orbitty's servo in the original game
         why: The original program turns Orbitty with a servo, and the emulator now says where it points. Our machine has no servo output set up yet.
-        next: Add the servo once Ben has a servo output on the boards.
+        next: The FP-EXP-0071 that runs the servo was ordered on 21 December. David adds the servo to the game's config, then the original game turns it too.
       - who: Ben
         state: open
         what: Is the mini PC fast enough for the original game

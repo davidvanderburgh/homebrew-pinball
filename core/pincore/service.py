@@ -37,7 +37,7 @@ THE SCREENS
     Network         this PC's address, and joining a Wi-Fi network (pincore.system)
     The original game   on a converted machine: closes this game and starts the one it shipped with
 
-On such a machine, with no game on and the menu shut, holding both flippers or the red button for
+On such a machine, with no game on and the menu shut, holding the red button for
 three seconds closes this game for the question asked at power on: which game to play (pincore/boot.py).
 After the first second the display says so, with a bar that fills until it happens: let go and nothing does.
     System          the version, update and restart, restart or shut down the PC; started from a USB
@@ -56,7 +56,7 @@ MOVE = "FLIPPERS MOVE  -  GREEN SELECTS  -  RED GOES BACK"
 CHARS = ("abcdefghijklmnopqrstuvwxyz" "ABCDEFGHIJKLMNOPQRSTUVWXYZ" "0123456789" " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 COLOURS = (("WHITE", "ffffff"), ("RED", "ff0000"), ("GREEN", "00ff00"), ("BLUE", "0000ff"))
 FIRST, AGAIN = 420, 90          # ms a flipper is held before it repeats, and between repeats
-HOLD = 3000                     # ms both flippers, or the red button, are held to be asked which game to play
+HOLD = 3000                     # ms the red button is held to be asked which game to play (both flippers: the game menu, challenge.py)
 WARN = 1000                     # ms of that before the display says what holding on will do
 HOME = 2000                     # ms after the menu is left before, with no boards, the balls are put home
 ONLY_MACHINE = "ONLY ON THE MACHINE'S OWN PC"
@@ -666,7 +666,7 @@ class Service(CustomCode):
         self.closing = False
         self.shown = False
         self.door = False
-        self.warned = set()         # the holds (flippers, red) the display is counting down now
+        self.warned = set()         # the holds (red) the display is counting down now
         events = self.machine.events
         events.add_handler("sw_service_enter_active", lambda **kwargs: self.pressed("enter"))
         events.add_handler("sw_service_esc_active", lambda **kwargs: self.pressed("back"))
@@ -675,9 +675,6 @@ class Service(CustomCode):
             events.add_handler("sw_%s_active" % tag, lambda side=side, tag=tag, **kwargs: self.held(side, tag))
         events.add_handler("sw_service_door_open_active", lambda **kwargs: self._door(True))
         events.add_handler("sw_service_door_open_inactive", lambda **kwargs: self._door(False))
-        for tag in ("left_flipper", "right_flipper"):
-            events.add_handler("sw_%s_active" % tag, lambda **kwargs: self._hold("flippers", ("left_flipper", "right_flipper")))
-            events.add_handler("sw_%s_inactive" % tag, lambda **kwargs: self._let_go("flippers"))
         events.add_handler("sw_service_esc_active", lambda **kwargs: self._hold("red", ("service_esc",)))
         events.add_handler("sw_service_esc_inactive", lambda **kwargs: self._let_go("red"))
         events.add_handler("game_started", lambda **kwargs: self.show())

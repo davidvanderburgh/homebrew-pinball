@@ -232,7 +232,7 @@ groups:
         state: done
         what: Run the original Spooky game on the new boards, chosen from the service menu
         why: The machine should still be able to play what it shipped with.
-        answer: Built on 21 December. Spooky's own game program runs unchanged in an emulator of its board, and a bridge carries its switches, coils and lamps to our boards through the same wiring. Switched on, the machine asks which game to play. The flippers choose, Start plays, and after ten seconds it starts the one played last. Holding the red button for three seconds in either game, or both flippers for three seconds between games, brings that question back. The service menu also has a row, The original game, that closes the new game and starts it. Checked on a desk PC only, with a keyboard. That covered coin, start, ball served and launched, flippers, slingshot, pop bumper, scoop kick, shaker, picture and sound.
+        answer: Built on 21 December. Spooky's own game program runs unchanged in an emulator of its board, and a bridge carries its switches, coils and lamps to our boards through the same wiring. Switched on, the machine asks which game to play. The flippers choose, Start plays, and after ten seconds it starts the one played last. Holding the red button for three seconds in either game brings that question back. The service menu also has a row, The original game, that closes the new game and starts it. Checked on a desk PC only, with a keyboard. That covered coin, start, ball served and launched, flippers, slingshot, pop bumper, scoop kick, shaker, picture and sound.
       - who: Ben
         state: open
         what: Download Spooky's update file on the mini PC

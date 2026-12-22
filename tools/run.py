@@ -14,7 +14,7 @@ starts neither game at first. It starts the question (core/pincore/boot.py): whi
 choose, Start plays, and after ten seconds the one played last starts (build/<game>/data/boot_game
 names it). To change over, whatever is running writes 'stock' or 'new' in build/<game>/data/boot_next
 and closes, and this starts that game: the question does it, and so do the service menu's row in the
-new game. Holding the red button for three seconds in either game, or both flippers between games,
+new game. Holding the red button for three seconds in either game, or both flippers between games of the original,
 writes 'boot': the question again.
 
 With the display up, the keys in machines/<game>/gmc.cfg stand in for the

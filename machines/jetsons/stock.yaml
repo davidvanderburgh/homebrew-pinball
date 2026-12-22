@@ -81,8 +81,8 @@ choose:
     original: "card:SFX/_FV/VAG.wav"
     wait: 2.5
 
-# Hold this button for three seconds to be asked again which game to play. Holding both flippers
-# does the same while every ball is home (these switches), so never during a game.
+# Hold this button for three seconds to be asked again which game to play. In the original game,
+# holding both flippers does the same while every ball is home (these switches), so never during a game.
 leave: s_service_red
 home: [s_trough_1, s_trough_2, s_trough_3]
 

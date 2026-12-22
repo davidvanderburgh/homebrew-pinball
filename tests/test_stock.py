@@ -383,6 +383,18 @@ class TestTheBridge(MpfMachineTestCase):
         self.stock.choose(self.get_machine_path(), "", now=False)
         self.stock.next_file(self.get_machine_path()).unlink()
 
+    def test_the_display_is_told_while_the_red_button_is_held(self):
+        self.machine.stop = MagicMock()
+        self.pipe.said.clear()
+        self.hit_switch_and_run("s_service_red", 0.5)
+        self.assertNotIn(("hold", 2000), self.pipe.said)
+        self.advance_time_and_run(1)
+        self.assertIn(("hold", 2000), self.pipe.said)
+        self.release_switch_and_run("s_service_red", 0.1)
+        self.assertIn(("hold", 0), self.pipe.said)
+        self.advance_time_and_run(4)
+        self.machine.stop.assert_not_called()
+
     def both_flippers(self, virtual, home):
         code = next(c for c in self.machine.custom_code if isinstance(c, self.stock.Stock))
         code.virtual = virtual
@@ -390,17 +402,21 @@ class TestTheBridge(MpfMachineTestCase):
         self.stock.next_file(self.get_machine_path()).unlink(missing_ok=True)
         for name in ("s_trough_1", "s_trough_2", "s_trough_3"):
             (self.hit_switch_and_run if home else self.release_switch_and_run)(name, 0.01)
+        self.pipe.said.clear()
         self.hit_switch_and_run("s_flipper_left", 0.2)
         self.hit_switch_and_run("s_flipper_right", 3.5)
+        self.warned = ("hold", 2000) in self.pipe.said
         return self.machine.stop.called
 
     def test_both_flippers_held_between_games_ask_too(self):
         self.assertTrue(self.both_flippers(virtual=False, home=True))
+        self.assertTrue(self.warned)
         self.assertEqual("boot", self.stock.next_file(self.get_machine_path()).read_text())
         self.stock.next_file(self.get_machine_path()).unlink()
 
     def test_both_flippers_held_during_a_game_do_nothing(self):
         self.assertFalse(self.both_flippers(virtual=False, home=False))
+        self.assertFalse(self.warned)
 
     def test_one_flipper_held_does_nothing(self):
         self.machine.stop = MagicMock()
@@ -488,6 +504,29 @@ class TestTheMenuRow(ServiceCase):
 
     def test_the_red_button_held_asks_too(self):
         self.assertEqual("boot", self.held("s_service_red"))
+
+    def test_the_display_counts_down_while_they_are_held(self):
+        from pincore import stock
+        self.machine.stop = MagicMock()
+        with patch.object(stock, "card", lambda *a, **k: Path(__file__)):
+            self.hit_switch_and_run("s_flipper_left", 0.1)
+            self.hit_switch_and_run("s_flipper_right", 0.5)
+            self.assertIsNone(self.said)                    # a tap says nothing
+            self.advance_time_and_run(1)
+            self.assertEqual("hold", self.said["kind"])
+            self.assertEqual(2000, self.said["ms"])
+            self.release_switch_and_run("s_flipper_right", 0.1)
+            self.assertIsNone(self.said)                    # let go: it is gone, and nothing happens
+            self.advance_time_and_run(4)
+        self.machine.stop.assert_not_called()
+        self.release_switch_and_run("s_flipper_left", 0.1)
+
+    def test_nothing_counts_down_during_a_game(self):
+        from pincore import stock
+        self.start()
+        with patch.object(stock, "card", lambda *a, **k: Path(__file__)):
+            self.hit_switch_and_run("s_service_red", 2)
+        self.assertNotEqual("hold", (self.said or {}).get("kind"))
 
     def test_one_flipper_held_asks_nothing(self):
         self.assertIsNone(self.held("s_flipper_left"))

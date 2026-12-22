@@ -12,6 +12,7 @@ Every message to or from the display is one letter, a 4-byte length and that man
               A  sound it asked for, 16-bit stereo at 44100
               P  a frame as a PNG file (a large, smooth picture: the question at power on)
               S  a sound file on this PC to play now (JSON: path, volume 0 to 1)
+              H  a button is held to leave this game (JSON: ms until it does; 0: it was let go)
     from it:  K  a key went down or up (JSON)        N  how many frames of sound it has room for
               Q  back to the new game
 """
@@ -112,6 +113,15 @@ class Display:
             data += more
         return data
 
+    def hold(self, ms):
+        """Say on the display that a held button leaves this game in `ms` (0: it was let go)."""
+        send = self.send
+        if send:
+            try:
+                send(b"H", json.dumps({"ms": ms}).encode())
+            except OSError:
+                pass
+
     def play(self, path, volume=1.0):
         """Have the display play a sound file that is on this PC."""
         send = self.send
@@ -156,7 +166,7 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
     To MPF: ("ready", title, their switches) ("edges", [(ms, coil, on)], ms) ("lamps", levels)
             ("others", {strings, start, rgb}) ("balls", [(kind, number, closed)]: the stand-in balls' switches)
             ("key", name, down) ("leave",) ("gone",) ("error", text) ("speed", share of real time)
-    From it: ("sw", key, closed) ("drain",) ("volume", level) ("stop",)
+    From it: ("sw", key, closed) ("drain",) ("volume", level) ("hold", ms) ("stop",)
     """
     try:
         from pinheck_emu.machine import Machine
@@ -205,6 +215,8 @@ def host(conn, card, data, virtual, pins, cabinet, picture, volume, port):
                     emu.drain()
                 elif what == "volume":
                     emu.sound.master = message[1]
+                elif what == "hold":
+                    display.hold(message[1])
                 elif what == "stop":
                     return
             now = emu.pic.millis if emu.pic.millis_addr else 0

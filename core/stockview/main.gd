@@ -4,6 +4,7 @@ extends Control
 ## Every message either way is one letter, a 4-byte length and that many bytes:
 ##   in:   C  where the picture goes (JSON)    F  a frame: width, height, RGB    A  sound, 16-bit stereo
 ##         P  a frame as a PNG file (shown smooth)    S  a sound file to play now (JSON: path, volume)
+##         H  a button is held to leave this game (JSON: ms until it does, 0 when it was let go)
 ##   out:  K  a key went down or up (JSON)     N  how many frames of sound there is room for
 ##         Q  back to the new game (F10)
 ##
@@ -37,6 +38,9 @@ var shot := ""
 var shot_after := 0.0
 var shown := 0.0             # seconds since the first frame
 var dots: ShaderMaterial
+var hold_ms := 0.0           # a held button leaves this game after this long (0: nothing is held)
+var held := 0.0              # seconds of that gone
+var over: Control            # drawn on top of the picture
 
 
 func _ready() -> void:
@@ -54,6 +58,10 @@ func _ready() -> void:
 	picture.position = Vector2(0, 60)
 	picture.size = Vector2(1920, 960)
 	add_child(picture)
+	over = Control.new()
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over.draw.connect(_over)
+	add_child(over)
 	var stream := AudioStreamGenerator.new()
 	stream.mix_rate = RATE
 	stream.buffer_length = 0.1
@@ -67,6 +75,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if hold_ms > 0.0:
+		held += delta
+		over.queue_redraw()
 	if texture != null:
 		shown += delta
 		if shot != "" and shown >= shot_after:
@@ -134,6 +145,11 @@ func _heard(kind: int, body: PackedByteArray) -> void:
 				picture.material = null
 				texture = ImageTexture.create_from_image(png)
 				picture.texture = texture
+		"H":
+			var what = JSON.parse_string(body.get_string_from_utf8())
+			hold_ms = float(what.get("ms", 0)) if what is Dictionary else 0.0
+			held = 0.0
+			over.queue_redraw()
 		"S":
 			var what = JSON.parse_string(body.get_string_from_utf8())
 			if what is Dictionary:
@@ -151,6 +167,33 @@ func _heard(kind: int, body: PackedByteArray) -> void:
 			if where is Dictionary:
 				picture.position = Vector2(where.get("x", 0), where.get("y", 60))
 				picture.size = Vector2(where.get("w", 1920), where.get("h", 960))
+
+
+func _over() -> void:
+	# a button is held to leave this game: a panel over the picture, and a bar that fills until it does
+	if hold_ms <= 0.0:
+		return
+	var font := ThemeDB.fallback_font
+	var navy := Color(0.04, 0.08, 0.22)
+	var panel := Rect2(picture.position + Vector2(picture.size.x / 2.0 - 600.0, picture.size.y - 350.0), Vector2(1200, 290))
+	_box(panel, Color(navy, 0.94), 40, Color(1.0, 0.97, 0.84), 6)
+	over.draw_string(font, panel.position + Vector2(0, 90), "SWITCH GAMES", HORIZONTAL_ALIGNMENT_CENTER, 1200, 64, Color(1.0, 0.86, 0.3))
+	over.draw_string(font, panel.position + Vector2(0, 150), "KEEP HOLDING  -  LET GO TO STAY", HORIZONTAL_ALIGNMENT_CENTER, 1200, 36, Color(0.45, 0.9, 0.92))
+	var bar := Rect2(panel.position + Vector2(100, 190), Vector2(1000, 48))
+	_box(bar, Color(0.07, 0.14, 0.36), 24, Color(0.16, 0.25, 0.53), 3)
+	var share := clampf(held * 1000.0 / hold_ms, 0.0, 1.0)
+	if share > 0.0:
+		_box(Rect2(bar.position, Vector2(maxf(48.0, bar.size.x * share), bar.size.y)), Color(1.0, 0.58, 0.2), 24)
+
+
+func _box(rect: Rect2, color: Color, round: int, border := Color(0, 0, 0, 0), thick := 0) -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(round)
+	if thick > 0:
+		box.border_color = border
+		box.set_border_width_all(thick)
+	over.draw_style_box(box, rect)
 
 
 func _play(path: String, volume: float) -> void:

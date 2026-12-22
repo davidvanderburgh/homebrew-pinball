@@ -50,6 +50,7 @@ MOST_MS = 200               # the longest single pulse sent
 KNOWN = 3                   # pulses seen before a coil's usual length is trusted
 PWM_GAP_MS = 40             # a pwm coil with no pulse for this long is off
 LEAVE_MS = 3000
+WARN_MS = 1000              # of LEAVE_MS, before the display says what holding on will do
 TICK = 0.001                # how often the pipe from the emulator is read, in seconds
 DESIGN = (1920, 1080)
 
@@ -338,10 +339,14 @@ class Stock(CustomCode):
         self.machine.events.add_handler("machine_var_master_volume", self._volume)
         if self.config.get("leave"):
             self.machine.switch_controller.add_switch_handler(self.config["leave"], self.leave, state=1, ms=LEAVE_MS)
+            self.machine.switch_controller.add_switch_handler(self.config["leave"], self._warn, state=1, ms=WARN_MS)
+            self.machine.switch_controller.add_switch_handler(self.config["leave"], self._calm, state=0)
         buttons = self.config.get("choose", {})
         self.both = [name for name in (buttons.get("left"), buttons.get("right")) if name]
         for name in self.both:                      # both flippers held, with every ball home: the same
             self.machine.switch_controller.add_switch_handler(name, self._both, state=1, ms=LEAVE_MS)
+            self.machine.switch_controller.add_switch_handler(name, self._both_warn, state=1, ms=WARN_MS)
+            self.machine.switch_controller.add_switch_handler(name, self._calm, state=0)
         self.machine.clock.schedule_interval(self._tick, TICK)
 
     def _launch(self, *args):
@@ -423,18 +428,35 @@ class Stock(CustomCode):
         self.error_log("The original game stopped: %s", why)
         self.machine.stop("the original game stopped")
 
-    def _both(self, **kwargs):
-        """Both flippers have been held. Only between games: on the boards that is every ball home;
-        on a desk PC, where no switch says so, the flippers never leave."""
+    def _held(self, ms):
+        """Have both flippers been held that long, between games? On the boards that is every ball
+        home; on a desk PC, where no switch says so, the flippers never leave."""
         switches = self.machine.switches
 
         def active(name, ms=None):
             return self.machine.switch_controller.is_active(switches[name], ms=ms)
         home = self.config.get("home", ())
         if self.virtual or not home or len(self.both) < 2:
-            return
-        if all(active(name, ms=LEAVE_MS - 200) for name in self.both) and all(active(name) for name in home):
+            return False
+        return all(active(name, ms=ms) for name in self.both) and all(active(name) for name in home)
+
+    def _both(self, **kwargs):
+        if self._held(LEAVE_MS - 200):
             self.leave()
+
+    def _both_warn(self, **kwargs):
+        if self._held(WARN_MS - 200):
+            self._warn()
+
+    def _warn(self, **kwargs):
+        """Held for a second: the display says what holding on does, and counts down to it."""
+        self.warned = True
+        self._tell(("hold", LEAVE_MS - WARN_MS))
+
+    def _calm(self, **kwargs):
+        if getattr(self, "warned", False):
+            self.warned = False
+            self._tell(("hold", 0))
 
     def leave(self, to_new=False, **kwargs):
         """Out of the original game: tools/run.py asks which game to play once this one has closed

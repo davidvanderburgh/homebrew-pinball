@@ -23,6 +23,7 @@ What is on the screen is the machine value `pincore_service`, JSON, '' when noth
     active  [label, ...] and recent [[label, 1 or 0], ...]  (switches)
     text, chars (the characters around the chosen one), pick (its place in chars)   (entry)
     text, busy                                              (message)
+    text, ms (how long until what is held for happens)      (hold: drawn over the game, not in its place)
 The events pincore_service_on and pincore_service_off say when that value starts and stops being
 shown; core.yaml puts the slide `service` up between them. The menu itself is drawn by
 core/addons/pincore/service_menu.gd.
@@ -38,6 +39,7 @@ THE SCREENS
 
 On such a machine, with no game on and the menu shut, holding both flippers or the red button for
 three seconds closes this game for the question asked at power on: which game to play (pincore/boot.py).
+After the first second the display says so, with a bar that fills until it happens: let go and nothing does.
     System          the version, update and restart, restart or shut down the PC; started from a USB
                     stick, also copying the game onto the PC's own drive
 """
@@ -55,6 +57,7 @@ CHARS = ("abcdefghijklmnopqrstuvwxyz" "ABCDEFGHIJKLMNOPQRSTUVWXYZ" "0123456789" 
 COLOURS = (("WHITE", "ffffff"), ("RED", "ff0000"), ("GREEN", "00ff00"), ("BLUE", "0000ff"))
 FIRST, AGAIN = 420, 90          # ms a flipper is held before it repeats, and between repeats
 HOLD = 3000                     # ms both flippers, or the red button, are held to be asked which game to play
+WARN = 1000                     # ms of that before the display says what holding on will do
 HOME = 2000                     # ms after the menu is left before, with no boards, the balls are put home
 ONLY_MACHINE = "ONLY ON THE MACHINE'S OWN PC"
 SOUND_NAMES = {"auto": "AUTOMATIC", "hdmi": "HDMI", "jack": "THE PC'S JACK"}
@@ -663,6 +666,7 @@ class Service(CustomCode):
         self.closing = False
         self.shown = False
         self.door = False
+        self.warned = set()         # the holds (flippers, red) the display is counting down now
         events = self.machine.events
         events.add_handler("sw_service_enter_active", lambda **kwargs: self.pressed("enter"))
         events.add_handler("sw_service_esc_active", lambda **kwargs: self.pressed("back"))
@@ -673,9 +677,9 @@ class Service(CustomCode):
         events.add_handler("sw_service_door_open_inactive", lambda **kwargs: self._door(False))
         for tag in ("left_flipper", "right_flipper"):
             events.add_handler("sw_%s_active" % tag, lambda **kwargs: self._hold("flippers", ("left_flipper", "right_flipper")))
-            events.add_handler("sw_%s_inactive" % tag, lambda **kwargs: self.machine.delay.remove("pincore_hold_flippers"))
+            events.add_handler("sw_%s_inactive" % tag, lambda **kwargs: self._let_go("flippers"))
         events.add_handler("sw_service_esc_active", lambda **kwargs: self._hold("red", ("service_esc",)))
-        events.add_handler("sw_service_esc_inactive", lambda **kwargs: self.machine.delay.remove("pincore_hold_red"))
+        events.add_handler("sw_service_esc_inactive", lambda **kwargs: self._let_go("red"))
         events.add_handler("game_started", lambda **kwargs: self.show())
         events.add_handler("reset_complete", self._reset_done)
         self.machine.variables.set_machine_var(VAR, "")
@@ -730,13 +734,32 @@ class Service(CustomCode):
     def _hold(self, name, tags):
         if all(self._down(tag) for tag in tags):
             self.machine.delay.reset(name="pincore_hold_" + name, ms=HOLD, callback=self.ask_again)
+            self.machine.delay.reset(name="pincore_warn_" + name, ms=WARN, callback=self._warn, held=name)
+
+    def _let_go(self, name):
+        self.machine.delay.remove("pincore_hold_" + name)
+        self.machine.delay.remove("pincore_warn_" + name)
+        if name in self.warned:
+            self.warned.discard(name)
+            self.show()
+
+    def _may_ask(self):
+        path = self.machine.machine_path
+        return not (self.open or self.closing or self.machine.game is not None
+                    or not stock.settings(path) or not stock.card(path))
+
+    def _warn(self, held):
+        """Held for a second: the display says what holding on does, and counts down to it."""
+        if self._may_ask():
+            self.warned.add(held)
+            self.show()
 
     def ask_again(self):
         """Held long enough: close this game so the machine asks which game to play."""
-        path = self.machine.machine_path
-        if self.open or self.closing or self.machine.game is not None or not stock.settings(path) or not stock.card(path):
-            return
-        stock.ask_again(path)
+        self.warned.clear()
+        if not self._may_ask():
+            return self.show()
+        stock.ask_again(self.machine.machine_path)
         self.push(Message(self, "CHOOSE A GAME", "CLOSING THIS GAME...", busy=True))
         self.machine.delay.add(ms=1000, callback=self.machine.stop, name="pincore_service_leave")
 
@@ -824,6 +847,9 @@ class Service(CustomCode):
             said = {"kind": screen.kind, "title": screen.title, "help": screen.help, "rows": screen.rows(), "at": screen.at,
                     "path": "  >  ".join(s.title for s in self.stack[:-1])}
             said.update(screen.model())
+        elif self.warned and self.machine.game is None:
+            said = {"kind": "hold", "title": "SWITCH GAMES", "text": "KEEP HOLDING  -  LET GO TO STAY",
+                    "ms": HOLD - WARN, "path": "", "help": "", "at": -1, "rows": []}
         elif self.door and not self.closing and self.machine.game is None:
             said = {"kind": "door", "title": "COIN DOOR OPEN", "path": "", "help": "", "at": -1,
                     "rows": [["GREEN BUTTON", "THE SERVICE MENU"], ["CLOSE THE DOOR", "BACK TO THE GAME"]]}

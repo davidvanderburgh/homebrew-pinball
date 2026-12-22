@@ -25,6 +25,7 @@ const TOP := 190.0
 var _raw := ""
 var _said := {}
 var _time := 0.0
+var _held := 0.0                # seconds the hold's countdown has been up
 
 
 func _process(delta: float) -> void:
@@ -34,6 +35,13 @@ func _process(delta: float) -> void:
 		_raw = raw
 		var parsed = JSON.parse_string(raw) if raw != "" else null
 		_said = parsed if parsed is Dictionary else {}
+		_held = 0.0
+		var black := get_node_or_null("../../Black")       # the slide's backdrop: a hold is drawn over the game
+		if black != null:
+			black.visible = str(_said.get("kind", "")) != "hold"
+		queue_redraw()
+	elif str(_said.get("kind", "")) == "hold":
+		_held += delta
 		queue_redraw()
 	elif _said.get("busy", 0) or _said.get("kind", "") == "entry":
 		queue_redraw()          # the waiting dots and the cursor move
@@ -56,8 +64,11 @@ func _box(rect: Rect2, color: Color, round := 18, border := Color(0, 0, 0, 0), t
 func _draw() -> void:
 	if _said.is_empty() or font == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), NAVY)
 	var kind := str(_said.get("kind", "list"))
+	if kind == "hold":
+		_hold()
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), NAVY)
 	if kind == "door":
 		_door()
 		return
@@ -168,3 +179,15 @@ func _door() -> void:
 		var row: Array = rows[index]
 		_text(str(row[0]), Vector2(440, 480 + index * 90), 44, AQUA)
 		_text(str(row[1]), Vector2(440, 480 + index * 90), 44, CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 1040)
+
+
+func _hold() -> void:
+	# a button is held to leave this game: a panel over the game, and a bar that fills until it does
+	var share := clampf(_held * 1000.0 / maxf(1.0, float(_said.get("ms", 2000))), 0.0, 1.0)
+	_box(Rect2(360, 610, 1200, 290), Color(NAVY, 0.94), 40, CREAM, 6)
+	_text(str(_said.get("title", "")), Vector2(360, 700), 64, YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 1200)
+	_text(str(_said.get("text", "")), Vector2(360, 760), 36, AQUA, HORIZONTAL_ALIGNMENT_CENTER, 1200)
+	var bar := Rect2(460, 800, 1000, 48)
+	_box(bar, PANEL, 24, LINE, 3)
+	if share > 0.0:
+		_box(Rect2(bar.position, Vector2(maxf(48.0, bar.size.x * share), bar.size.y)), ORANGE, 24)

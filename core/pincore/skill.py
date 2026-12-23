@@ -17,6 +17,8 @@ flippers move it. Three different skill shots are then on at once:
   - any other lane or shot, or `seconds` gone, and they are all off.
 Only the first launch of a ball arms them, never a ball added in a multiball.
 
+The events skill_shot_on and skill_shot_off say when they are on (pincore.post raises a post for them).
+
 For the display: player values skill_on, skill_lane (0 from the left),
 skill_made (this game), and skill_count / skill_last ("NAME|points") which
 change when one is made.
@@ -56,12 +58,16 @@ class Skill:
         self.player["skill_lane"] = dice(machine).randrange(max(1, len(self.settings.get("lanes", []))))
         self.player["skill_on"] = 1
         self._lamp()
+        machine.events.post("skill_shot_on")
         self.mode.delay.reset(name="skill_over", ms=int(self.settings.get("seconds", 10) * 1000), callback=self.over)
 
     def over(self):
         self.mode.delay.remove("skill_over")
+        was = self.player["skill_on"]
         self.player["skill_on"] = 0
         self._lamp()
+        if was == 1:
+            self.mode.machine.events.post("skill_shot_off")
 
     def _move(self, by=1, **kwargs):
         if self.player["skill_on"] == 1:

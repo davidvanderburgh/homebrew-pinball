@@ -169,6 +169,14 @@ mode_settings:
       ramp: [SUPER SKILL SHOT, 3000000]
       captive: [SECRET SKILL SHOT, 5000000]
     seconds: 10
+  # The up post on the orbit, above the top lanes (core/pincore/post.py). Up for the skill shot, so the
+  # launched ball drops to the lanes. Otherwise down, and an orbit shot raises it only while a mode or an
+  # episode's stage wants the ball fed to the top lanes or the pop bumpers (feed_top).
+  post:
+    coil: c_up_post
+    shots: [orbit_left, orbit_right]
+    seconds: 2.5
+    most: 12
   # The end-of-ball bonus (core/pincore/bonus.py): each of these, counted this ball, times its worth.
   bonus:
     items:

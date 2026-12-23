@@ -270,6 +270,7 @@ ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
 </ul></div>
 <div><h2>Skill shots</h2>
 <p>All on at once for %(skill_seconds)s seconds as the ball is launched. Only the first shot counts.</p>
+<p>The post on the orbit is up while they are on, so the launched ball drops to the top lanes. After that it is down, and an orbit shot raises it only while an episode wants the ball fed to the top lanes or the pop bumpers.</p>
 <table>%(skill_rows)s</table></div>
 %(combos)s
 <div><h2>Supers</h2>

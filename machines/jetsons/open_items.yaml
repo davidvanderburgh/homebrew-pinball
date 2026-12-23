@@ -8,7 +8,7 @@
 #   next    what to do about it
 #   answer  what was found or decided (for done items)
 
-updated: 2026-12-21
+updated: 2026-12-23
 
 groups:
   - title: Parts still to buy
@@ -225,6 +225,22 @@ groups:
         what: Play it and tune the numbers
         why: The Supers (40 spinner turns, 30 pop bumper hits, 8 combos), the combo clock of 5 seconds, the double rip, the GEORGE multiplier and the three scoop locks were all set without a real machine.
         next: Play the dev mode and say what feels too easy or too hard.
+
+      - who: David
+        state: done
+        what: The up post on the orbit, in our game
+        why: A post above the top lanes rises to stop a ball on the orbit. It was wired and the original game could drive it, but our rules never used it.
+        answer: Built on 23 December. It is up for the skill shot, so the launched ball drops to the top lanes. After that it stays down, and an orbit shot raises it for two and a half seconds only while a mode wants the ball fed to the top lanes or the pop bumpers.
+      - who: Both
+        state: open
+        what: Which episodes want orbit shots fed to the top lanes or the pop bumpers
+        why: No episode asks for it yet, so in play the post only rises for the skill shot.
+        next: Pick the episodes or stages, and David turns it on for them. It is one line each.
+      - who: Ben
+        state: open
+        what: The up post's timing and how long it can stay on
+        why: It is held at full power for up to 12 seconds for a skill shot and two and a half for an orbit shot. Those times are guesses, and nobody has checked how warm the coil gets.
+        next: On the machine, launch a few balls and shoot the orbits. Say whether the post catches the ball and whether the coil gets hot.
 
   - title: The original 2017 game
     items:

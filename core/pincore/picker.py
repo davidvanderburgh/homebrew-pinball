@@ -63,7 +63,7 @@ and uses this class as its code. Then, for each player:
 In a CHALLENGE game (pincore.challenge) none of that applies: the one mode
 chosen in attract starts by itself, and when it ends nothing follows.
 
-Skill shots (pincore.skill), the supers (pincore.supers), combos (pincore.combos) and the end-of-ball
+Skill shots (pincore.skill), the orbit's up post (pincore.post), the supers (pincore.supers), combos (pincore.combos) and the end-of-ball
 bonus (pincore.bonus) are set up here too, from the same mode_settings.
 """
 import copy
@@ -78,6 +78,7 @@ from pincore.guide import listen as guide_listen
 from pincore.lamps import flash
 from pincore.mystery import Lanes, Mystery
 from pincore.players import listen as players_listen
+from pincore.post import Post
 from pincore.records import listen as records_listen
 from pincore.shaker import listen as shaker_listen, shake
 from pincore.skill import Skill
@@ -195,6 +196,8 @@ class Picker(Mode):
             self._share_in()
         if self.settings.get("skill"):
             self.skill = Skill(self, self.settings["skill"], self._flippers)
+        if self.settings.get("post"):
+            self.post = Post(self, self.settings["post"])
         if self.settings.get("supers"):
             self.supers = Supers(self, self.settings["supers"])
         if self.settings.get("combos"):
@@ -284,7 +287,7 @@ class Picker(Mode):
         self.delay.remove("picker_intro")
         for n in range(len(TICKS)):
             self.delay.remove("picker_tick_%d" % n)
-        for part in ("combos", "supers"):                 # their lamps go back to what they were
+        for part in ("combos", "supers", "post"):         # their lamps go back to what they were, and the post goes down
             if getattr(self, part, None):
                 getattr(self, part).stop()
         for entry in self.episodes + self.wizards:

@@ -1,4 +1,6 @@
 """Every episode and wizard mode, and the picker that keeps the player in one, on virtual hardware."""
+from unittest.mock import MagicMock
+
 from test_space_car import GEORGE, SpaceCarCase
 
 #: character index: (the two episode modes, their titles)
@@ -303,6 +305,35 @@ class TestSkillShots(EpisodeCase):
         self.begin(0)
         self.assertEqual(1, self.player["skill_on"])
         return self.player["score"]
+
+    def test_the_up_post_is_up_for_the_skill_shot_and_down_after_it(self):
+        post = self.machine.coils["c_up_post"]
+        post.enable, post.disable = MagicMock(), MagicMock()
+        self.launched()
+        post.enable.assert_called_once()
+        post.disable.assert_not_called()
+        self.advance_time_and_run(6)                    # the skill shot runs out (ten seconds from the launch)
+        self.assertEqual(0, self.player["skill_on"])
+        post.disable.assert_not_called()                # the ball may still be on its way round
+        self.advance_time_and_run(3)
+        post.disable.assert_called_once()
+
+    def test_an_orbit_shot_raises_the_post_only_while_a_stage_wants_the_top_fed(self):
+        mode = self.launched_and_over()
+        post = self.machine.coils["c_up_post"]
+        post.enable, post.disable = MagicMock(), MagicMock()
+        self.tap("s_orbit_left", 0.3)
+        post.enable.assert_not_called()
+        self.machine.modes[mode].stage.feed_top = True
+        self.tap("s_orbit_right", 0.3)
+        post.enable.assert_called_once()
+        self.advance_time_and_run(3)
+        post.disable.assert_called_once()
+
+    def launched_and_over(self):
+        mode = self.begin(0)
+        self.advance_time_and_run(15)                   # the skill shot is over and the post is down
+        return mode
 
     def test_the_lit_lane_letter_blinks_until_the_skill_shot_is_over(self):
         self.launched()

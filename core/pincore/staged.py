@@ -51,6 +51,7 @@ class Stage:
     title = ""
     goal = ""          # one line telling the player what to shoot
     seconds = 0        # a clock for the stage; 0 for none
+    feed_top = False   # True: an orbit shot is stopped by the up post, so the ball drops to the top lanes and the pops (pincore.post)
 
     def __init__(self, mode):
         self.mode = mode

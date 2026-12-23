@@ -818,3 +818,9 @@ class TestTheDevSession:
 
     def test_a_game_that_just_closes_ends_the_session(self, tmp_path):
         assert self.run(tmp_path, []) == ["config,playfield_view"]
+
+
+def test_every_coil_the_original_holds_may_be_held_on_the_boards():
+    held = load(ROOT / "machines" / "jetsons" / "stock.yaml")["hold"]
+    coils = load(ROOT / "machines" / "jetsons" / "config" / "wiring_fast.yaml")["coils"]
+    assert [name for name in held if not coils[name].get("allow_enable")] == []

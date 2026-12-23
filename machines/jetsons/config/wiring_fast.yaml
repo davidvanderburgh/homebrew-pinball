@@ -97,7 +97,7 @@ coils:
   c_scoop: {number: pf2-0, default_pulse_ms: 20}
   c_sling_left: {number: pf2-1, default_pulse_ms: 15}
   c_sling_right: {number: pf2-2, default_pulse_ms: 15}
-  c_up_post: {number: pf2-8, default_pulse_ms: 20}
+  c_up_post: {number: pf2-8, default_pulse_ms: 20, allow_enable: true}     # the original game holds it up
   c_pop_lower: {number: pf2-9, default_pulse_ms: 15}
   c_pop_left: {number: pf2-10, default_pulse_ms: 15}
   c_saucer: {number: pf2-11, default_pulse_ms: 20}
